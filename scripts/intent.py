@@ -290,9 +290,29 @@ def plan_event(state: dict, event: dict) -> dict:
     return result
 
 
+STOPWORDS = frozenset(
+    """a an the and or but if then than so not no do does did is are was were be been
+    being it its this that these those in on at by for with from to of as into over under
+    again very can could should would will shall may might must have has had i you he she
+    they we them us me my our your their his her what which who whom whose how many much
+    still fine also just only same""".split()
+)
+
+
+def stem(word: str) -> str:
+    """英文只做去复数：requests / request 视为同一个词，不猜时态与复合词。"""
+    if len(word) >= 4 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
 def terms(text: str) -> set[str]:
     """保留英文词及中文双字片段；只做透明词匹配，不宣称语义检索。"""
-    words = set(re.findall(r"[a-z0-9_-]+", text.lower()))
+    words = {
+        stem(word)
+        for word in re.findall(r"[a-z0-9_-]+", text.lower())
+        if (len(word) > 1 or word.isdigit()) and word not in STOPWORDS
+    }
     for segment in re.findall(r"[\u3400-\u9fff]+", text):
         if len(segment) == 1:
             words.add(segment)

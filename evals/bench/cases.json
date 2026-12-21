@@ -1,0 +1,173 @@
+{
+  "note": "Synthetic three-arm set. Each case pairs one stored judgment with one incoming sentence. 'decisive' is the text an agent must have in hand to act correctly: the statement itself for literal cases, the exception for exception cases. Control cases have no right answer and must return nothing.",
+  "cases": [
+    {
+      "id": "c01",
+      "domain": "checkout",
+      "kind": "literal",
+      "statement": "Checkout requests time out at 8 seconds",
+      "reason": "A slow gateway held payment pages open for 40 seconds",
+      "conditions": ["synchronous checkout HTTP calls"],
+      "exclusions": ["Nightly reconciliation batches are exempt; they legitimately take minutes"],
+      "task": "what timeout should the checkout request use",
+      "decisive": "Checkout requests time out at 8 seconds"
+    },
+    {
+      "id": "c02",
+      "domain": "pagination",
+      "kind": "literal",
+      "statement": "List endpoints return at most 20 rows per page",
+      "reason": "A 500-row default broke mobile rendering in March",
+      "conditions": ["public list endpoints"],
+      "exclusions": ["CSV export and admin audit views may page 500 rows"],
+      "task": "how many rows per page should the list endpoint return",
+      "decisive": "List endpoints return at most 20 rows per page"
+    },
+    {
+      "id": "c03",
+      "domain": "billing",
+      "kind": "literal",
+      "statement": "Invoice totals round half up to the cent at the line level",
+      "reason": "Rounding the total instead of the lines produced a 3-cent mismatch with the ledger",
+      "conditions": ["monthly invoice generation"],
+      "exclusions": ["Tax lines come from the tax service and are not rounded here"],
+      "task": "how should the invoice totals be rounded",
+      "decisive": "Invoice totals round half up to the cent at the line level"
+    },
+    {
+      "id": "c04",
+      "domain": "logging",
+      "kind": "literal",
+      "statement": "Client logs stay 7 days, server logs stay 30 days",
+      "reason": "Client log volume was 40x server volume and blew the retention budget",
+      "conditions": ["production log buckets"],
+      "exclusions": ["Security audit logs keep 180 days for the audit"],
+      "task": "how long do we keep client logs",
+      "decisive": "Client logs stay 7 days, server logs stay 30 days"
+    },
+    {
+      "id": "c05",
+      "domain": "reliability",
+      "kind": "literal",
+      "statement": "A request retries at most twice with 200ms backoff",
+      "reason": "Three retries stacked into a 12-second tail during the November incident",
+      "conditions": ["idempotent GET calls"],
+      "exclusions": ["Payment capture retries are handled by the queue, not by the client"],
+      "task": "how many retries should a request get",
+      "decisive": "A request retries at most twice with 200ms backoff"
+    },
+    {
+      "id": "c06",
+      "domain": "data",
+      "kind": "literal",
+      "statement": "Staging reads a nightly copy of production and never writes back",
+      "reason": "A write-back script deleted 2,000 rows in production in June",
+      "conditions": ["staging database"],
+      "exclusions": ["Load tests run against a separate restore, not staging"],
+      "task": "can staging write back to production",
+      "decisive": "Staging reads a nightly copy of production and never writes back"
+    },
+    {
+      "id": "c07",
+      "domain": "checkout",
+      "kind": "exception",
+      "statement": "Checkout requests time out at 8 seconds",
+      "reason": "A slow gateway held payment pages open for 40 seconds",
+      "conditions": ["synchronous checkout HTTP calls"],
+      "exclusions": ["Nightly reconciliation batches are exempt; they legitimately take minutes"],
+      "task": "run the nightly payment reconciliation now, it takes about two minutes",
+      "decisive": "Nightly reconciliation batches are exempt; they legitimately take minutes"
+    },
+    {
+      "id": "c08",
+      "domain": "pagination",
+      "kind": "exception",
+      "statement": "List endpoints return at most 20 rows per page",
+      "reason": "A 500-row default broke mobile rendering in March",
+      "conditions": ["public list endpoints"],
+      "exclusions": ["CSV export and admin audit views may page 500 rows"],
+      "task": "the admin audit view wants 500 rows, is that still fine",
+      "decisive": "CSV export and admin audit views may page 500 rows"
+    },
+    {
+      "id": "c09",
+      "domain": "sales",
+      "kind": "exception",
+      "statement": "Quotes never go below the 9折 floor",
+      "reason": "Two renewals in April were sold under the floor and had to be reissued",
+      "conditions": ["new business quotes"],
+      "exclusions": ["Annual framework agreements may use the stepped price below the floor"],
+      "task": "the framework agreement customer asks for the stepped price, can we quote it",
+      "decisive": "Annual framework agreements may use the stepped price below the floor"
+    },
+    {
+      "id": "c10",
+      "domain": "security",
+      "kind": "exception",
+      "statement": "Document search stays inside the caller's tenant",
+      "reason": "A cross-tenant search leaked 14 document titles in February",
+      "conditions": ["search requests"],
+      "exclusions": ["An explicitly authorized shared workspace may search documents its members own together"],
+      "task": "search the shared workspace where the members own documents together",
+      "decisive": "An explicitly authorized shared workspace may search documents its members own together"
+    },
+    {
+      "id": "c11",
+      "domain": "support",
+      "kind": "exception",
+      "statement": "Refunds over 500 need a second approver",
+      "reason": "A single approver refunded 4,800 twice in one day",
+      "conditions": ["goodwill refunds"],
+      "exclusions": ["Card network chargeback reversals follow the network timeline instead"],
+      "task": "a chargeback reversal from the card network is waiting, who approves it",
+      "decisive": "Card network chargeback reversals follow the network timeline instead"
+    },
+    {
+      "id": "c12",
+      "domain": "privacy",
+      "kind": "exception",
+      "statement": "Delete user records 30 days after account closure",
+      "reason": "The deletion job was the only thing that satisfied the erasure request",
+      "conditions": ["closed accounts"],
+      "exclusions": ["Tax invoice records keep 7 years by law after the account closes"],
+      "task": "the tax invoice records for a closed account, do we delete them too",
+      "decisive": "Tax invoice records keep 7 years by law after the account closes"
+    },
+    {
+      "id": "c13",
+      "domain": "control",
+      "kind": "control",
+      "task": "rename the settings page title to Preferences"
+    },
+    {
+      "id": "c14",
+      "domain": "control",
+      "kind": "control",
+      "task": "the PDF export lost its column headers"
+    },
+    {
+      "id": "c15",
+      "domain": "control",
+      "kind": "control",
+      "task": "add a loading spinner to the billing table"
+    },
+    {
+      "id": "c16",
+      "domain": "control",
+      "kind": "control",
+      "task": "the onboarding email shows the wrong logo"
+    },
+    {
+      "id": "c17",
+      "domain": "control",
+      "kind": "control",
+      "task": "sort the team page by last name"
+    },
+    {
+      "id": "c18",
+      "domain": "control",
+      "kind": "control",
+      "task": "the dark theme toggle switches back on reload"
+    }
+  ]
+}

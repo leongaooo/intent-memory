@@ -150,6 +150,8 @@ git clone --depth 1 https://github.com/leongaooo/intent-memory.git ~/.claude/ski
 
 比起在榜单上竞争，我们更想向这些项目学习——它们的一些设计取舍，正是这个工具做得这么窄的原因。
 
+**[三臂测试](BENCHMARK.md)**问的是更窄的一件事：没有记忆、有一份 rules file、有这个工具，三种情况下，让正确动作成为可能的那句话到底在不在眼前？18 条合成案例，其中 6 条是对照。一条命令复现：`python3 -X utf8 evals/memory_bench.py`。rules file 记全了每条例外，召回能追平；它每件事都要摊开 12 条判断，这个工具摊开 1.3 条。
+
 ## 给证据，不给口号
 
 仓库里给的是评测装置，不是一个跑分数字：

@@ -1,0 +1,242 @@
+{
+  "judgments": 12,
+  "cases": 18,
+  "literal": {
+    "total": 6,
+    "intent_decisive": 6
+  },
+  "exception": {
+    "total": 6,
+    "intent_decisive": 6
+  },
+  "controls": {
+    "total": 6,
+    "flagged": 0
+  },
+  "intent_records_per_task": 1.33,
+  "rules_file_records_per_task": 12,
+  "robustness": {
+    "rules_statements_decisive": {
+      "literal": "6/6",
+      "exception": "0/6"
+    },
+    "rules_full_decisive": {
+      "literal": "6/6",
+      "exception": "6/6"
+    },
+    "intent_decisive": {
+      "literal": "6/6",
+      "exception": "6/6"
+    }
+  },
+  "rows": [
+    {
+      "id": "c01",
+      "kind": "literal",
+      "domain": "checkout",
+      "task": "what timeout should the checkout request use",
+      "candidates": 2,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement",
+        "statement"
+      ]
+    },
+    {
+      "id": "c02",
+      "kind": "literal",
+      "domain": "pagination",
+      "task": "how many rows per page should the list endpoint return",
+      "candidates": 2,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement",
+        "statement"
+      ]
+    },
+    {
+      "id": "c03",
+      "kind": "literal",
+      "domain": "billing",
+      "task": "how should the invoice totals be rounded",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement"
+      ]
+    },
+    {
+      "id": "c04",
+      "kind": "literal",
+      "domain": "logging",
+      "task": "how long do we keep client logs",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement"
+      ]
+    },
+    {
+      "id": "c05",
+      "kind": "literal",
+      "domain": "reliability",
+      "task": "how many retries should a request get",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement"
+      ]
+    },
+    {
+      "id": "c06",
+      "kind": "literal",
+      "domain": "data",
+      "task": "can staging write back to production",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement"
+      ]
+    },
+    {
+      "id": "c07",
+      "kind": "exception",
+      "domain": "checkout",
+      "task": "run the nightly payment reconciliation now, it takes about two minutes",
+      "candidates": 2,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "exception",
+        "exception"
+      ]
+    },
+    {
+      "id": "c08",
+      "kind": "exception",
+      "domain": "pagination",
+      "task": "the admin audit view wants 500 rows, is that still fine",
+      "candidates": 2,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "exception",
+        "exception"
+      ]
+    },
+    {
+      "id": "c09",
+      "kind": "exception",
+      "domain": "sales",
+      "task": "the framework agreement customer asks for the stepped price, can we quote it",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "exception"
+      ]
+    },
+    {
+      "id": "c10",
+      "kind": "exception",
+      "domain": "security",
+      "task": "search the shared workspace where the members own documents together",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement"
+      ]
+    },
+    {
+      "id": "c11",
+      "kind": "exception",
+      "domain": "support",
+      "task": "a chargeback reversal from the card network is waiting, who approves it",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "exception"
+      ]
+    },
+    {
+      "id": "c12",
+      "kind": "exception",
+      "domain": "privacy",
+      "task": "the tax invoice records for a closed account, do we delete them too",
+      "candidates": 1,
+      "intent_decisive": true,
+      "intent_flagged_control": null,
+      "matched_in": [
+        "statement"
+      ]
+    },
+    {
+      "id": "c13",
+      "kind": "control",
+      "domain": "control",
+      "task": "rename the settings page title to Preferences",
+      "candidates": 0,
+      "intent_decisive": null,
+      "intent_flagged_control": false,
+      "matched_in": []
+    },
+    {
+      "id": "c14",
+      "kind": "control",
+      "domain": "control",
+      "task": "the PDF export lost its column headers",
+      "candidates": 0,
+      "intent_decisive": null,
+      "intent_flagged_control": false,
+      "matched_in": []
+    },
+    {
+      "id": "c15",
+      "kind": "control",
+      "domain": "control",
+      "task": "add a loading spinner to the billing table",
+      "candidates": 0,
+      "intent_decisive": null,
+      "intent_flagged_control": false,
+      "matched_in": []
+    },
+    {
+      "id": "c16",
+      "kind": "control",
+      "domain": "control",
+      "task": "the onboarding email shows the wrong logo",
+      "candidates": 0,
+      "intent_decisive": null,
+      "intent_flagged_control": false,
+      "matched_in": []
+    },
+    {
+      "id": "c17",
+      "kind": "control",
+      "domain": "control",
+      "task": "sort the team page by last name",
+      "candidates": 0,
+      "intent_decisive": null,
+      "intent_flagged_control": false,
+      "matched_in": []
+    },
+    {
+      "id": "c18",
+      "kind": "control",
+      "domain": "control",
+      "task": "the dark theme toggle switches back on reload",
+      "candidates": 0,
+      "intent_decisive": null,
+      "intent_flagged_control": false,
+      "matched_in": []
+    }
+  ]
+}
