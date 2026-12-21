@@ -24,6 +24,8 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 
 The demo above is that exception arriving: the store refuses to write, the person consents in their own words, one judgment goes in, and the next question comes back with it attached.
 
+A 21-second video of the same four commands, with captions: [intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4).
+
 ![The intent-memory site: a dark landscape, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
 
 **[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Nine roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
