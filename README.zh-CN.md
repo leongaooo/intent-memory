@@ -4,9 +4,13 @@
 
 [![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
 
-**intent-memory 帮开发者在本地保存项目决定，让 AI 编程助手换个会话也能查回理由和例外。** [English](README.md)
+**它记得你的代码，却不记得你当初为什么这么定。**
 
-![官网首屏：暗色山水背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
+intent-memory 把判断存进本地库：理由、例外，以及本人当时说的那句话，动手之前先查一遍。存储与 CLI 一共 2,100 行 Python，只用标准库，不联网。[English](README.md)
+
+`pipx run --spec intent-memory intent demo`：四条命令，只读，约 20 秒。
+
+![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 在线下单最多等 8 秒。夜间对账要跑两分钟，也得停吗？
 
@@ -16,9 +20,9 @@
 | 只记规则 | 第 8 秒就停了，还有流水没核完。 |
 | 完整判断 | 查到离线任务例外，对账继续。本次用时两分钟。 |
 
-![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
+上面那段演示就是这条例外被找回来的过程：库拒写、本人授权、判断入库、下一次提问带回了它。
 
-真实终端输出，四条命令：库先拒绝写入，本人用自己的话同意，一条判断写进去，下一次提问带回了那条例外。
+![官网首屏：暗色山水背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
 
 **[运行只读示例](https://leongaooo.github.io/intent-memory/)** · **[接入我的项目](https://leongaooo.github.io/intent-memory/#install)** · [中文体验 · 选个岗位](https://leongaooo.github.io/intent-memory/playground.html) · [English · 六道测试题](https://leongaooo.github.io/intent-memory/en/playground.html)
 

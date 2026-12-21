@@ -6,9 +6,13 @@
 
 [![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
 
-**intent-memory helps developers save project decisions locally so a coding agent can retrieve the reason and exceptions in a new chat.** [简体中文](README.zh-CN.md)
+**Your agent remembers your code. It forgets why you decided it.**
 
-![The intent-memory site: a dark landscape, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
+intent-memory keeps the reason, the exception and the words the person used, in a local store the agent queries before it acts. The store and CLI are 2,100 lines of Python, standard library only, no network. [简体中文](README.zh-CN.md)
+
+`pipx run --spec intent-memory intent demo` runs four commands, read-only, in about 20 seconds.
+
+![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 Online checkout has an eight-second limit. What happens to a nightly reconciliation job that takes two minutes?
 
@@ -18,11 +22,11 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 | Rule only | It stops reconciliation at eight seconds, leaving payments unchecked. |
 | Full context | It finds the offline exception. This run finishes in two minutes. |
 
-![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
+The demo above is that exception arriving: the store refuses to write, the person consents in their own words, one judgment goes in, and the next question comes back with it attached.
 
-Real CLI output, four commands: the store refuses to write until someone consents in their own words, then one judgment goes in, and the next question comes back with the exception attached.
+![The intent-memory site: a dark landscape, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
 
-**[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Eight roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
+**[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Nine roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
 
 With Python 3.10+ and pipx, try the bundled examples without connecting a client or writing to your store.
 
