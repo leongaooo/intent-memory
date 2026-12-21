@@ -1052,7 +1052,7 @@
 </style>
 
 <style>
-/* 九个岗位按三列或两列排列，窄屏只显示岗位名。 */
+/* 八个岗位按四列或两列排列，窄屏只显示岗位名。 */
 .pickrole.roles .rcard .rar{ display:none !important; }
 .caught{ margin:22px 0 0; padding-left:14px; border-left:2px solid rgba(201,255,61,.4); font-size:15px; line-height:1.85; color:var(--dim); }
 .caught b{ color:var(--lime); font-weight:600; }
@@ -1061,16 +1061,17 @@
 
 @media (min-width: 960px){
   .pickrole.roles{
-    grid-template-columns: repeat(3, minmax(0,1fr)) !important;
+    grid-template-columns: repeat(4, minmax(0,1fr)) !important;
     gap: 0 34px !important; max-width:1080px !important;
   }
   .pickrole.roles .rcard{ grid-template-columns:26px 1fr !important; gap:12px !important; padding:12px 4px 12px 12px !important; }
   .pickrole.roles .rcard .rtxt .eg{ display:none !important; }
   .pickrole.roles .rcard .rtxt b{ font-size:22px !important; }
   .pickrole.roles .rcard .rtxt .d{ font-size:13px !important; margin-top:2px !important; }
-  .pickrole.roles .rcard:nth-last-child(-n+3) {
+  .pickrole.roles .rcard:nth-last-child(-n+5) {
     border-bottom: 1px solid var(--line) !important;
   }
+  .pickrole.roles .rcard[data-role="ai-product"]{ grid-column: 1 / -1; }
 }
 @media (max-width: 959px){
   .pickrole.roles{
@@ -1081,9 +1082,10 @@
   .pickrole.roles .rcard .rtxt .d{ display:none !important; }
   .pickrole.roles .rcard .rtxt .eg{ display:none !important; }
   .pickrole.roles .rcard .rtxt b{ font-size:16px !important; }
-  .pickrole.roles .rcard:nth-last-child(-n+2) {
+  .pickrole.roles .rcard:nth-last-child(-n+3) {
     border-bottom: 1px solid var(--line) !important;
   }
+  .pickrole.roles .rcard[data-role="ai-product"]{ grid-column: 1 / -1; }
 }
 </style>
 <meta property="og:type" content="website">
@@ -1194,7 +1196,8 @@
       <h1>它不缺聪明<br><em>缺的是记性。</em></h1>
       <p class="intro-copy">看看 AI 忘了上次的约定，会多走多少弯路。</p>
       <p class="pickLbl">选个岗位，试试六个任务</p>
-              <button class="rcard role" data-role="dev">
+      <div class="pickrole roles" id="pickrole-role">
+        <button class="rcard role" data-role="dev">
           <span class="rk">01</span>
           <span class="rtxt"><b>程序员</b><span class="d">六件事 · 订单服务</span><span class="eg">改超时 · 调分页 · 删旧分支</span></span>
           <span class="rar">→</span>
@@ -1214,32 +1217,32 @@
           <span class="rtxt"><b>产品经理</b><span class="d">六件事 · 订阅工具</span><span class="eg">砍步骤 · 开导出 · 降价</span></span>
           <span class="rar">→</span>
         </button>
-        <button class="rcard role" data-role="ai-product">
-          <span class="rk">05</span>
-          <span class="rtxt"><b>AI 产品实习生</b><span class="d">六件事 · AI 销售助手</span><span class="eg">空转录当成功 · 跨租户检索 · 密钥进前端</span></span>
-          <span class="rar">→</span>
-        </button>
         <button class="rcard role" data-role="ops">
-          <span class="rk">06</span>
+          <span class="rk">05</span>
           <span class="rtxt"><b>运营</b><span class="d">六件事 · 品牌社区</span><span class="eg">标题数字 · 群发频次 · 转载署名</span></span>
           <span class="rar">→</span>
         </button>
         <button class="rcard role" data-role="sales">
-          <span class="rk">07</span>
+          <span class="rk">06</span>
           <span class="rtxt"><b>销售</b><span class="d">六件事 · 企业客户</span><span class="eg">让折扣 · 报工期 · 发对比表</span></span>
           <span class="rar">→</span>
         </button>
         <button class="rcard role" data-role="finance">
-          <span class="rk">08</span>
+          <span class="rk">07</span>
           <span class="rtxt"><b>财务</b><span class="d">六件事 · 月度关账</span><span class="eg">缺合同 · 改账号 · 跨年票</span></span>
           <span class="rar">→</span>
         </button>
         <button class="rcard role" data-role="legal">
-          <span class="rk">09</span>
+          <span class="rk">08</span>
           <span class="rtxt"><b>法务</b><span class="d">六件事 · 商业合同</span><span class="eg">赔偿上限 · 用印终审 · 管辖地</span></span>
           <span class="rar">→</span>
         </button>
-</div>
+        <button class="rcard role" data-role="ai-product">
+          <span class="rk">09</span>
+          <span class="rtxt"><b>AI 产品实习生</b><span class="d">六件事 · AI 销售助手</span><span class="eg">空转录当成功 · 跨租户检索 · 密钥进前端</span></span>
+          <span class="rar">→</span>
+        </button>
+      </div>
       <div class="jobinput">
         <div class="ji-row">
           <input id="jobq" type="text" aria-label="输入职业" aria-describedby="rolePickHint"
@@ -1895,7 +1898,7 @@ const DATA = /*__PLAYGROUND_DATA__*/null;
 <script>
 /* v12: 岗位可深链 ?job=finance，分享出去的链接直接落在那一套 */
 (function () {
-  var ROLES = ['dev','qa','design','pm','ai-product','ops','sales','finance','legal'];
+  var ROLES = ['dev','qa','design','pm','ops','sales','finance','legal','ai-product'];
   var q = new URLSearchParams(location.search);
   var want = (q.get('job') || '').toLowerCase();
   var sync = function (k) {
@@ -1944,7 +1947,9 @@ const DATA = /*__PLAYGROUND_DATA__*/null;
 </style>
 <style>
 /* v22: 七张岗位卡在 390 下最后一张占半格，右边空着像缺了一块 —— 让它独占一行
-   v25: 补到八张（测试由 PR #8 补进来），偶数正好两列四行，独占一行反而多出一整行 */
+   v25: 补到八张（测试由 PR #8 补进来），偶数正好两列四行，独占一行反而多出一整行
+   v26: 第九张（AI 产品实习生，PR #10）在四列里会孤立成半格，还原成独占一行；
+        行尾下划线跟着从 4 张/2 张改成 5 张/3 张，免得第二行少一段线 */
 @media (max-width:640px){
   .pickrole.roles .rcard[data-role="legal"]{ grid-column:auto; }
 }
