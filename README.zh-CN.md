@@ -16,6 +16,10 @@
 | 只记规则 | 第 8 秒就停了，还有流水没核完。 |
 | 完整判断 | 查到离线任务例外，对账继续。本次用时两分钟。 |
 
+![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
+
+真实终端输出，四条命令：库先拒绝写入，本人用自己的话同意，一条判断写进去，下一次提问带回了那条例外。
+
 **[运行只读示例](https://leongaooo.github.io/intent-memory/)** · **[接入我的项目](https://leongaooo.github.io/intent-memory/#install)** · [中文体验 · 选个岗位](https://leongaooo.github.io/intent-memory/playground.html) · [English · 六道测试题](https://leongaooo.github.io/intent-memory/en/playground.html)
 
 已安装 Python 3.10+ 和 pipx 时，也可以在终端运行内置示例。它不会连接客户端或写入你的判断库。

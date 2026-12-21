@@ -18,6 +18,10 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 | Rule only | It stops reconciliation at eight seconds, leaving payments unchecked. |
 | Full context | It finds the offline exception. This run finishes in two minutes. |
 
+![Five commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
+
+Real CLI output, four commands: the store refuses to write until someone consents in their own words, then one judgment goes in, and the next question comes back with the exception attached.
+
 **[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Eight roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
 
 With Python 3.10+ and pipx, try the bundled examples without connecting a client or writing to your store.
