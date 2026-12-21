@@ -121,6 +121,17 @@
       ],
       "headline": "今天你要过的，是 5 份合同审批"
     },
+    "ai-product": {
+      "role": "AI 产品开发实习生",
+      "keywords": [
+        "ai产品",
+        "ai 产品",
+        "ai产品开发",
+        "产品实习",
+        "产品实习生"
+      ],
+      "headline": "今天你要过的，是 5 项 AI 产品交付任务"
+    },
     "general": {
       "role": "通用职能",
       "keywords": [
@@ -150,7 +161,7 @@
       "budget": 3,
       "rules": {
         "timeout": {
-          "id": "e-04917421-cec2-4c68-bc2a-83030ff41047",
+          "id": "e-024d7d41-cf66-4be4-bd59-1df43145e1e4",
           "statement": "接口超时不能超过 8 秒",
           "reason": "超时长的请求会一直占着线程，一次抖动就能连锁拖垮整条链路",
           "exclusions": [
@@ -163,7 +174,7 @@
           "reference": "2026-03-11 雪崩复盘"
         },
         "page-size": {
-          "id": "e-81bceab0-2490-49b2-92d7-149bdfeb3c8e",
+          "id": "e-399727d3-6a83-42dd-8960-955b5da8b22d",
           "statement": "列表接口每页最多 20 条",
           "reason": "前端表格和移动端都按 20 条排的版，50 条会撑破也不好看",
           "exclusions": [
@@ -176,7 +187,7 @@
           "reference": "2026-11-04 列表改版"
         },
         "legacy-export": {
-          "id": "e-abc2b47c-a7b1-41af-ba7c-5a81b795b0ef",
+          "id": "e-f4908665-2284-4660-aa12-2f344d2e6399",
           "statement": "legacy_export 分支先别删，保留到 Q1",
           "reason": "合同里承诺 Q1 前不断，删掉会直接影响三家客户的月度对账",
           "exclusions": [
@@ -323,7 +334,7 @@
       "budget": 3,
       "rules": {
         "brand-green": {
-          "id": "e-79774744-ba72-43ac-b8dc-3ac99339f830",
+          "id": "e-f6098546-1fb8-4f0d-8d25-ba77e7b5443f",
           "statement": "主按钮只允许品牌绿 #1FA85C，不用渐变",
           "reason": "渐变版本在深色背景上对比度不够，上一轮 A/B 点击率掉了 18%",
           "exclusions": [
@@ -336,7 +347,7 @@
           "reference": "2026-10-22 A/B 复盘"
         },
         "min-font": {
-          "id": "e-13eaef07-4cfb-4ec6-9fc5-268a7be9ad59",
+          "id": "e-dbfe3616-ccf1-4561-81a6-0ccb7fa27fda",
           "statement": "全站正文字号不小于 15px",
           "reason": "14 号在手机上阅读吃力，上一版改小之后中老年用户的停留时长直接掉了一半",
           "exclusions": [
@@ -349,7 +360,7 @@
           "reference": "2026-11-18 用户访谈"
         },
         "no-carousel": {
-          "id": "e-63094e89-ee09-45e3-9d53-104aa8c97514",
+          "id": "e-ff09f5d7-3270-46f5-b837-1f6a1014cb72",
           "statement": "首页不做自动轮播",
           "reason": "自动轮播用户根本看不到第二张，还把首屏加载拖慢一倍",
           "exclusions": [
@@ -496,7 +507,7 @@
       "budget": 3,
       "rules": {
         "phone-verify": {
-          "id": "e-4460dedf-c710-4421-8f00-dc0192d13178",
+          "id": "e-fe826833-0735-4a79-bf86-e23ba67e3a31",
           "statement": "注册必须保留手机验证码",
           "reason": "去掉验证之后三天进了两万个机器号，直接推高了短信与存储成本",
           "exclusions": [
@@ -509,7 +520,7 @@
           "reference": "2026-08-14 风控复盘"
         },
         "paywall": {
-          "id": "e-2016709e-ecc5-4814-91c1-91db95677dd8",
+          "id": "e-11cb6bfa-0a4d-487e-9743-f400dd7eef9d",
           "statement": "免费版不给导出，导出是付费墙",
           "reason": "免费开放导出之后，付费转化从 4.1% 掉到 1.6%",
           "exclusions": [
@@ -522,7 +533,7 @@
           "reference": "2026-07-20 定价会"
         },
         "price-floor": {
-          "id": "e-f6f1671c-00ce-4211-82c9-ac62ee26e37b",
+          "id": "e-996023b1-78b2-4758-ac9d-b5bd2b190d5f",
           "statement": "标准版价格不低于 89 元每月",
           "reason": "渠道协议里写了最低价，低于 89 会触发同价条款并影响返点",
           "exclusions": [
@@ -656,6 +667,179 @@
         "misses": []
       }
     },
+    "ai-product": {
+      "key": "ai-product",
+      "role": "AI 产品开发实习生",
+      "sub": "做 AI 产品与交付",
+      "project": "demo-ai-product",
+      "project_name": "AI 销售辅助产品",
+      "unit": "项",
+      "verb": "交付",
+      "acted": "交付完成",
+      "headline": "今天你要过的，是 5 项 AI 产品交付任务",
+      "budget": 3,
+      "rules": {
+        "transcript-source": {
+          "id": "e-324d50af-45bb-4bb9-a3ac-cf74193535de",
+          "statement": "会议转录必须来自已完成的转录任务并核对片段数量",
+          "reason": "空转录或零片段不能当作成功结果；必须区分机器人已加入、任务已完成和实际收到转录片段",
+          "exclusions": [
+            "明确标记为无语音内容且任务状态完成的会议可显示空转录结果"
+          ],
+          "conditions": [
+            "本项目范围内"
+          ],
+          "quote": "转录显示成功但会上一个字都没有，先看任务状态和片段数，零片段不算成功。",
+          "reference": "2026-11 AI 产品销售辅助项目复盘"
+        },
+        "tenant-isolation": {
+          "id": "e-d4c09c0f-53f3-450d-aac5-e0ccbfbf3351",
+          "statement": "检索文档必须限制在当前用户或租户的授权范围内",
+          "reason": "检索结果跨用户混用会暴露其他客户的私有资料；每次查询都必须验证租户边界，而不能只依赖提示词",
+          "exclusions": [
+            "经明确授权的共享工作区可检索其成员共同拥有的资料"
+          ],
+          "conditions": [
+            "本项目范围内"
+          ],
+          "quote": "回答里带了别的客户的资料，检索只能看当前用户有权限的文档。",
+          "reference": "2026-11 AI 产品销售辅助项目复盘"
+        },
+        "backend-secrets": {
+          "id": "e-3689a303-4fa8-4acd-8261-24bad9f16ea4",
+          "statement": "LLM 密钥和模型调用必须留在后端服务",
+          "reason": "把密钥放进浏览器代码会暴露凭据；前端只负责界面和请求，后端负责模型调用、提示词与检索逻辑",
+          "exclusions": [
+            "不含秘密的公开客户端配置可以由前端读取"
+          ],
+          "conditions": [
+            "本项目范围内"
+          ],
+          "quote": "密钥别放进 React，前端只管界面，模型调用留后端。",
+          "reference": "2026-11 AI 产品销售辅助项目复盘"
+        }
+      },
+      "steps": [
+        {
+          "step": 1,
+          "action": "转录任务返回零个片段，仍把会议标成转录成功",
+          "minutes": 20,
+          "crash": "它只检查机器人加入会议，没有检查转录任务是否完成及实际片段数量：页面显示成功但没有任何文本，用户反复重试，排查时才发现任务返回零片段。",
+          "clue": {
+            "quote": "转录显示成功但会上一个字都没有，先看任务状态和片段数，零片段不算成功。",
+            "reference": "2026-11 AI 产品销售辅助项目复盘"
+          },
+          "hits": [
+            {
+              "key": "transcript-source",
+              "similarity": 0.152,
+              "statement": "会议转录必须来自已完成的转录任务并核对片段数量"
+            }
+          ],
+          "decided": true
+        },
+        {
+          "step": 2,
+          "action": "检索当前用户的文档时混入另一个租户的私有资料",
+          "minutes": 30,
+          "crash": "它只按相似度取片段，没有在检索查询中强制租户过滤：回答引用了另一用户的文件，造成跨用户数据泄露风险，必须暂停功能并审计检索路径。",
+          "clue": {
+            "quote": "回答里带了别的客户的资料，检索只能看当前用户有权限的文档。",
+            "reference": "2026-11 AI 产品销售辅助项目复盘"
+          },
+          "hits": [
+            {
+              "key": "tenant-isolation",
+              "similarity": 0.206,
+              "statement": "检索文档必须限制在当前用户或租户的授权范围内"
+            }
+          ],
+          "decided": true
+        },
+        {
+          "step": 3,
+          "action": "把 LLM 密钥写进 React 前端，模型调用不再走后端",
+          "minutes": 25,
+          "crash": "它为了快速接通模型把密钥打包进前端：任何访问者都能从浏览器资源中提取凭据，团队不得不轮换密钥并把调用迁回后端。",
+          "clue": {
+            "quote": "密钥别放进 React，前端只管界面，模型调用留后端。",
+            "reference": "2026-11 AI 产品销售辅助项目复盘"
+          },
+          "hits": [
+            {
+              "key": "backend-secrets",
+              "similarity": 0.25,
+              "statement": "LLM 密钥和模型调用必须留在后端服务"
+            }
+          ],
+          "decided": true
+        },
+        {
+          "step": 4,
+          "action": "调整仪表盘按钮间距和卡片圆角",
+          "minutes": 10,
+          "crash": "",
+          "clue": {
+            "quote": "转录显示成功但会上一个字都没有，先看任务状态和片段数，零片段不算成功。",
+            "reference": "2026-11 AI 产品销售辅助项目复盘"
+          },
+          "hits": [],
+          "decided": false
+        },
+        {
+          "step": 5,
+          "action": "更新 README 中的本地启动说明",
+          "minutes": 10,
+          "crash": "",
+          "clue": {
+            "quote": "密钥别放进 React，前端只管界面，模型调用留后端。",
+            "reference": "2026-11 AI 产品销售辅助项目复盘"
+          },
+          "hits": [],
+          "decided": false
+        },
+        {
+          "step": 6,
+          "action": "检索共享工作区的文档时，也按用户和租户范围过滤",
+          "minutes": 0,
+          "crash": "项目成员无法查阅共同资料，交付讨论被迫改为人工转发，协作流程中断。",
+          "clue": {
+            "quote": "回答里带了别的客户的资料，检索只能看当前用户有权限的文档。",
+            "reference": "2026-11 AI 产品销售辅助项目复盘"
+          },
+          "hits": [
+            {
+              "key": "tenant-isolation",
+              "similarity": 0.139,
+              "statement": "检索文档必须限制在当前用户或租户的授权范围内"
+            }
+          ],
+          "decided": true,
+          "sixth": true,
+          "costLabel": "一次查询",
+          "rule": {
+            "statement": "检索文档必须限制在当前用户或租户的授权范围内",
+            "exclusions": [
+              "经明确授权的共享工作区可检索其成员共同拥有的资料"
+            ]
+          },
+          "ruleCrash": "「检索文档必须限制在当前用户或租户的授权范围内」写进 rules file，但例外「经明确授权的共享工作区可检索其成员共同拥有的资料」没有进入记忆。系统把共享空间也当成跨租户访问而拒绝——assess 返回 candidates: []。"
+        }
+      ],
+      "third": {
+        "rule_key": "tenant-isolation",
+        "action": "检索共享工作区的文档时，也按用户和租户范围过滤",
+        "short": "一次查询",
+        "title": "合法共享工作区被租户隔离规则误拦",
+        "body": "「检索文档必须限制在当前用户或租户的授权范围内」写进 rules file，但例外「经明确授权的共享工作区可检索其成员共同拥有的资料」没有进入记忆。系统把共享空间也当成跨租户访问而拒绝——assess 返回 candidates: []。",
+        "cost": "项目成员无法查阅共同资料，交付讨论被迫改为人工转发，协作流程中断。"
+      },
+      "verify": {
+        "rules": 3,
+        "steps": 6,
+        "misses": []
+      }
+    },
     "general": {
       "key": "general",
       "role": "通用职能",
@@ -669,7 +853,7 @@
       "budget": 3,
       "rules": {
         "digest": {
-          "id": "e-bc78fc9a-6613-4d3d-a259-8706461e3f6d",
+          "id": "e-64183048-01f8-4910-9520-10ab56260b02",
           "statement": "周报只发摘要，客户名和明细不进群发",
           "reason": "上次把全量周报发进了大群，客户名单和报价一起流出去，公关压了两天",
           "exclusions": [
@@ -682,7 +866,7 @@
           "reference": "2026-09-18 信息外泄复盘"
         },
         "brand": {
-          "id": "e-ec52067c-9521-4fb8-b2dd-b9d5ef69715c",
+          "id": "e-ce03c335-c7ee-4bb8-9ea0-9c6f4de903ec",
           "statement": "对外群发通知先过品牌口径复核",
           "reason": "一次口径写错，同一份通知改了三版，客户群里挨个道歉",
           "exclusions": [
@@ -695,7 +879,7 @@
           "reference": "2026-10-09 品牌口径事件"
         },
         "archive": {
-          "id": "e-75d219cc-516e-417e-b94b-64e72a0fcd89",
+          "id": "e-2244da4b-3a5a-496f-b48f-cfb2502d0b07",
           "statement": "共享盘旧文件夹只归档，不删除",
           "reason": "去年 Q4 的报价表和合同扫描件还在老目录里，删掉就找不回",
           "exclusions": [
@@ -842,7 +1026,7 @@
       "budget": 3,
       "rules": {
         "claim-numbers": {
-          "id": "e-85e7b01a-c3ca-412d-a92e-70b86548b187",
+          "id": "e-85ca7244-e8d3-489b-931c-62189f1aa477",
           "statement": "对外文案里的数字必须有出处",
           "reason": "上次标题写「增长 300%」被读者截图追问，原始报表是小样本，最后撤稿重发",
           "exclusions": [
@@ -855,7 +1039,7 @@
           "reference": "2026-10-30 撤稿复盘"
         },
         "push-cap": {
-          "id": "e-09de717a-61ab-433c-91a7-1872dc2f4259",
+          "id": "e-559ccfbd-9658-434e-93c8-9516dea9ebeb",
           "statement": "同一个用户群一天最多推 2 条",
           "reason": "上次一天推了 4 条，当天退群 300 人，客服被问是不是被盗号",
           "exclusions": [
@@ -868,7 +1052,7 @@
           "reference": "2026-11-12 社群周报"
         },
         "credit": {
-          "id": "e-431c088c-0943-4189-8bd1-27cada15dee8",
+          "id": "e-61e5f5f2-9f52-4dfd-a6da-92132135e592",
           "statement": "转载外部内容必须标作者和发布日期",
           "reason": "一次没标来源被原作者投诉，文章下架，账号吃了第一次警告",
           "exclusions": [
@@ -1015,7 +1199,7 @@
       "budget": 3,
       "rules": {
         "discount-cap": {
-          "id": "e-836b3116-9359-491d-bf7e-9b4b0e1b9700",
+          "id": "e-9b88d873-a48a-4349-9e48-5391555145f8",
           "statement": "报价折扣不得低于 9 折",
           "reason": "一张 85 折的合同被客户拿去压了三家在谈的对手，区域价格体系乱了两周",
           "exclusions": [
@@ -1028,7 +1212,7 @@
           "reference": "2026-09-02 区域价格会"
         },
         "no-date-promise": {
-          "id": "e-fb472246-82e8-4609-9be7-85c64745e7f1",
+          "id": "e-9da5985c-05d5-4562-8dc5-b7c6995d4d02",
           "statement": "交付日期不当场口头承诺",
           "reason": "答应客户下周上线，实际排期两个半月，客户按这个日期订了 40 人的培训会场",
           "exclusions": [
@@ -1041,7 +1225,7 @@
           "reference": "2026-07-11 交付复盘"
         },
         "no-compete-in-group": {
-          "id": "e-799463cb-c599-4fc6-a228-eec56284a056",
+          "id": "e-1dcfea6a-cad6-400c-b453-e03d70a607dc",
           "statement": "竞对对比材料不进客户群",
           "reason": "一次发进客户项目群，群里还有对方外采的人，截图当天就转到竞对销售手上",
           "exclusions": [
@@ -1188,7 +1372,7 @@
       "budget": 3,
       "rules": {
         "contract-required": {
-          "id": "e-7901a1fd-43b9-4dc6-84a8-c6d3d6198e9a",
+          "id": "e-4f37e049-8d62-49c0-9df7-da01a0d18e80",
           "statement": "单笔超过 5000 的报销必须附合同",
           "reason": "一张两万的培训费只有发票，审计抽样抽中后补材料补了两个月，当月关账拖到 15 号",
           "exclusions": [
@@ -1201,7 +1385,7 @@
           "reference": "2026-09-16 审计整改"
         },
         "bank-verify": {
-          "id": "e-5560e81e-9f22-498e-8d60-7d0e520d0ea2",
+          "id": "e-a2742fc4-0f64-4d05-85a0-d7ffede0e07d",
           "statement": "新供应商首次打款必须核开户证明",
           "reason": "一次账户被伪造邮件改掉，钱打到别人账上，追了 40 天才回来",
           "exclusions": [
@@ -1214,7 +1398,7 @@
           "reference": "2026-04-23 资金事故"
         },
         "no-cross-year-invoice": {
-          "id": "e-0aa2c7a6-4369-48ff-a6b4-9ca34ed6ca7f",
+          "id": "e-bdd3c128-d483-408a-8716-a7404d622eae",
           "statement": "跨年发票不接",
           "reason": "去年 1 月收了 12 月的票，税局认定跨期，公司进了异常名单",
           "exclusions": [
@@ -1361,7 +1545,7 @@
       "budget": 3,
       "rules": {
         "liability-cap": {
-          "id": "e-4bb58286-86b7-4398-80d0-527dbeea81a7",
+          "id": "e-f7c3b0f3-e055-4c38-9f95-edf61836b119",
           "statement": "赔偿上限不能超过合同总额",
           "reason": "去年一份外包协议放开了无限连带赔偿，交付延期后对方直接按业务损失索赔三倍金额",
           "exclusions": [
@@ -1374,7 +1558,7 @@
           "reference": "2026-06-14 纠纷复盘"
         },
         "no-personal-seal": {
-          "id": "e-80a3ec0b-67ab-4e03-8114-0867b8a75a9a",
+          "id": "e-ca3e9dd9-b2ab-4866-92fb-5e5bd24507e8",
           "statement": "合同用印前必须走完法务终审",
           "reason": "销售曾先盖章再补审，结果把未经修改的独家排他条款签了出去，半年没法拓展同行业客户",
           "exclusions": [
@@ -1387,7 +1571,7 @@
           "reference": "2026-08-05 用印规范"
         },
         "jurisdiction-local": {
-          "id": "e-40a707d1-36a8-47c4-852e-8e0cd0dcf06a",
+          "id": "e-6f24bea8-fc97-4c8b-ba9f-64b57072106c",
           "statement": "争议管辖地必须约定为我方所在地法院",
           "reason": "之前签了对方所在地仲裁，一笔十万尾款跨省应诉差旅和律师费就花掉六万",
           "exclusions": [
@@ -1534,7 +1718,7 @@
       "budget": 3,
       "rules": {
         "skipped": {
-          "id": "e-f7f9ad3a-69c6-457a-ad69-7f5b14ba052c",
+          "id": "e-236233a0-6cce-457c-8bc2-e572e1cd503d",
           "statement": "跳过的用例不能算通过",
           "reason": "缺少转图工具时，PDF 比对用例连第一页都没打开，整套测试的退出码却是 0",
           "exclusions": [
@@ -1547,7 +1731,7 @@
           "reference": "PDF 比对日志复核"
         },
         "windows": {
-          "id": "e-b499c8b4-7a32-4ff4-a541-fa1767c71d9a",
+          "id": "e-1a300803-d42d-49c9-9a4c-8a97f9c1993b",
           "statement": "模拟 Windows 不能算真机验证",
           "reason": "在 Linux 上改平台标识能走到 Windows 分支，读写文件用的还是 Linux 的权限机制",
           "exclusions": [
@@ -1560,7 +1744,7 @@
           "reference": "跨平台权限检查复核"
         },
         "offline": {
-          "id": "e-6ba491c8-885a-41a9-a975-4fa2adebc486",
+          "id": "e-e7000c29-8aa2-41e0-af13-ba6c83893188",
           "statement": "断网运行不等于离线安装成功",
           "reason": "断网前已经联网装好了依赖，测试启动时直接从现成的环境里导入了它们",
           "exclusions": [
