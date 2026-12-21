@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 SERVER_NAME = "intent-memory"
-SERVER_VERSION = "0.6.19"
+SERVER_VERSION = "0.6.20"
 PROTOCOL_VERSION = "2025-06-18"
 
 TOOLS = [

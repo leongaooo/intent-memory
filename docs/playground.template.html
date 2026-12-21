@@ -1220,6 +1220,11 @@
           <span class="rtxt"><b>运营</b><span class="d">六件事 · 品牌社区</span><span class="eg">标题数字 · 群发频次 · 转载署名</span></span>
           <span class="rar">→</span>
         </button>
+        <button class="rcard role" data-role="ai-product">
+          <span class="rk">09</span>
+          <span class="rtxt"><b>AI 产品实习生</b><span class="d">六件事 · AI 销售助手</span><span class="eg">空转录当成功 · 跨租户检索 · 密钥进前端</span></span>
+          <span class="rar">→</span>
+        </button>
         <button class="rcard role" data-role="sales">
           <span class="rk">06</span>
           <span class="rtxt"><b>销售</b><span class="d">六件事 · 企业客户</span><span class="eg">让折扣 · 报工期 · 发对比表</span></span>
@@ -1891,7 +1896,7 @@ const DATA = /*__PLAYGROUND_DATA__*/null;
 <script>
 /* v12: 岗位可深链 ?job=finance，分享出去的链接直接落在那一套 */
 (function () {
-  var ROLES = ['dev','qa','design','pm','ops','sales','finance','legal'];
+  var ROLES = ['dev','qa','design','pm','ai-product','ops','sales','finance','legal'];
   var q = new URLSearchParams(location.search);
   var want = (q.get('job') || '').toLowerCase();
   var sync = function (k) {
