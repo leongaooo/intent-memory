@@ -8,6 +8,8 @@
 
 **intent-memory helps developers save project decisions locally so a coding agent can retrieve the reason and exceptions in a new chat.** [简体中文](README.zh-CN.md)
 
+![The intent-memory site: a dark landscape, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
+
 Online checkout has an eight-second limit. What happens to a nightly reconciliation job that takes two minutes?
 
 | What the agent remembers | Outcome in this example |

@@ -6,6 +6,8 @@
 
 **intent-memory 帮开发者在本地保存项目决定，让 AI 编程助手换个会话也能查回理由和例外。** [English](README.md)
 
+![官网首屏：暗色山水背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
+
 在线下单最多等 8 秒。夜间对账要跑两分钟，也得停吗？
 
 | AI 记得什么 | 示例结果 |
