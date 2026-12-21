@@ -22,7 +22,7 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 
 上面那段演示就是这条例外被找回来的过程：库拒写、本人授权、判断入库、下一次提问带回了它。
 
-同样四条命令的 21 秒视频，带字幕：[intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4)。
+同样四条命令的 21 秒视频，带字幕：[intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4)，B站也有（[BV1eASAzrEX5](https://www.bilibili.com/video/BV1eASAzrEX5/)）。
 
 ![官网首屏：暗色山水背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
 
