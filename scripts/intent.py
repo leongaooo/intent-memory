@@ -194,6 +194,28 @@ def validate_event(event: dict) -> None:
         raise ValueError("Only decision events can retire a rule")
 
 
+def validate_query(event: dict) -> None:
+    """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。"""
+    if event.get("kind") not in KINDS:
+        raise ValueError("Unknown event kind")
+    if event.get("scope") not in {"global", "project"}:
+        raise ValueError("scope must be global or project")
+    if event["scope"] == "project":
+        require_id(event.get("project_id"), "project_id")
+    elif event.get("project_id") is not None:
+        raise ValueError("Global event cannot carry project_id")
+    if event["kind"] == "project-decision" and event["scope"] != "project":
+        raise ValueError("Project decision must stay project-scoped")
+    require_text(event.get("statement"), "statement")
+    source = event.get("source")
+    if not isinstance(source, dict) or source.get("type") not in {
+        "explicit_user",
+        "observed",
+        "inferred",
+    }:
+        raise ValueError("Unknown source type")
+
+
 def empty_state() -> dict:
     return {
         "schema_version": SCHEMA_VERSION,
@@ -618,7 +640,10 @@ def assess_feedback(
     state: dict, events: list[dict], event: dict, limit: int = 5
 ) -> dict:
     """提供同范围词匹配查重线索；不会自动跳过反馈、合并原话或改变状态。"""
-    validate_event(event)
+    if all(event.get(name) for name in ("reason", "conditions", "exclusions")):
+        validate_event(event)
+    else:
+        validate_query(event)
     project_id = event.get("project_id")
     if project_id and project_id not in state["projects"]:
         raise ValueError("Unknown project")

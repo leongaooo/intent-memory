@@ -65,10 +65,6 @@ def assess_case(state: dict, task: str, case_id: str) -> list[dict]:
         "operation": "upsert",
         "scope": "global",
         "statement": task,
-        # assess 目前复用 learn 的字段校验，问题句也得带上这三项占位。
-        "reason": "bench question",
-        "conditions": ["bench question"],
-        "exclusions": ["none"],
         "source": source(task),
     }
     return intent.assess_feedback(state, [], event)["candidates"]

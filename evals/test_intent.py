@@ -585,6 +585,17 @@ class IntentTests(unittest.TestCase):
             )
             self.assertEqual(intent.assess_feedback(state, [], event)["candidates"], [])
 
+    def test_assess_accepts_a_bare_sentence(self) -> None:
+        rule_id = intent.learn(self.root, feedback(), 0)["event_id"]
+        bare = {
+            "kind": "preference",
+            "scope": "global",
+            "statement": "同类问题先复用旧判断，别重复解释",
+            "source": {"type": "explicit_user", "quote": "先看看库里有没有"},
+        }
+        result = intent.assess_feedback(intent.load_state(self.root), [], bare)
+        self.assertEqual(result["candidates"][0]["id"], rule_id)
+
     def test_authorize_command_opens_and_closes_writes(self) -> None:
         self.authorize(False)
         on = [
