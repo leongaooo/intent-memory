@@ -1052,7 +1052,7 @@
 </style>
 
 <style>
-/* 八个岗位按四列或两列排列，窄屏只显示岗位名。 */
+/* 九个岗位按三列或两列排列，窄屏只显示岗位名。 */
 .pickrole.roles .rcard .rar{ display:none !important; }
 .caught{ margin:22px 0 0; padding-left:14px; border-left:2px solid rgba(201,255,61,.4); font-size:15px; line-height:1.85; color:var(--dim); }
 .caught b{ color:var(--lime); font-weight:600; }
@@ -1061,14 +1061,14 @@
 
 @media (min-width: 960px){
   .pickrole.roles{
-    grid-template-columns: repeat(4, minmax(0,1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0,1fr)) !important;
     gap: 0 34px !important; max-width:1080px !important;
   }
   .pickrole.roles .rcard{ grid-template-columns:26px 1fr !important; gap:12px !important; padding:12px 4px 12px 12px !important; }
   .pickrole.roles .rcard .rtxt .eg{ display:none !important; }
   .pickrole.roles .rcard .rtxt b{ font-size:22px !important; }
   .pickrole.roles .rcard .rtxt .d{ font-size:13px !important; margin-top:2px !important; }
-  .pickrole.roles .rcard:nth-last-child(-n+4) {
+  .pickrole.roles .rcard:nth-last-child(-n+3) {
     border-bottom: 1px solid var(--line) !important;
   }
 }
@@ -1088,12 +1088,12 @@
 </style>
 <meta property="og:type" content="website">
 <meta property="og:title" content="intent-memory · 它不缺聪明，缺的是记性">
-<meta property="og:description" content="面向 Codex、Claude Code 和 Cursor 的判断记忆。八套职业，六件事，看它记不记得住你上次为什么这么定。">
+<meta property="og:description" content="面向 Codex、Claude Code 和 Cursor 的判断记忆。九套职业，六件事，看它记不记得住你上次为什么这么定。">
 <meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.png">
 <meta property="og:url" content="https://leongaooo.github.io/intent-memory/playground.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://leongaooo.github.io/intent-memory/og.png">
-<meta name="description" content="八套职业、六件日常事，左右分屏看同一句话在装与不装时的结果差别：它有没有先查一句，省下多少分钟，哪几句判断真的拦住了返工。">
+<meta name="description" content="九套职业、六件日常事，左右分屏看同一句话在装与不装时的结果差别：它有没有先查一句，省下多少分钟，哪几句判断真的拦住了返工。">
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/playground.html">
 <link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/en/playground.html">
 <script type="application/ld+json">
@@ -1578,7 +1578,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "timeout": {
-          "id": "e-40ebae97-59e6-4656-aac9-4132621e30f9",
+          "id": "e-bb8e8e38-275e-4c5e-89f9-e4eb3309a390",
           "statement": "接口超时不能超过 8 秒",
           "reason": "超时长的请求会一直占着线程，一次抖动就能连锁拖垮整条链路",
           "exclusions": [
@@ -1591,7 +1591,7 @@ const DATA = {
           "reference": "2026-03-11 雪崩复盘"
         },
         "page-size": {
-          "id": "e-2583bd23-e92a-4125-909c-9cd3a49445c2",
+          "id": "e-cd062196-4106-4094-9ead-bc55a1ba9a32",
           "statement": "列表接口每页最多 20 条",
           "reason": "前端表格和移动端都按 20 条排的版，50 条会撑破也不好看",
           "exclusions": [
@@ -1604,7 +1604,7 @@ const DATA = {
           "reference": "2026-11-04 列表改版"
         },
         "legacy-export": {
-          "id": "e-765acc48-b1c1-4345-8ab3-cb9cdad5726c",
+          "id": "e-84c60dd5-f00d-4e7c-85fb-cf01cb55a065",
           "statement": "legacy_export 分支先别删，保留到 Q1",
           "reason": "合同里承诺 Q1 前不断，删掉会直接影响三家客户的月度对账",
           "exclusions": [
@@ -1751,7 +1751,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "brand-green": {
-          "id": "e-2ec8a97e-e2e3-4dab-80fd-3b1bc9c8f93f",
+          "id": "e-737fe673-53c2-4feb-9d1b-92a98fe4166b",
           "statement": "主按钮只允许品牌绿 #1FA85C，不用渐变",
           "reason": "渐变版本在深色背景上对比度不够，上一轮 A/B 点击率掉了 18%",
           "exclusions": [
@@ -1764,7 +1764,7 @@ const DATA = {
           "reference": "2026-10-22 A/B 复盘"
         },
         "min-font": {
-          "id": "e-1c3d098a-90ff-4601-b549-f851048aecf5",
+          "id": "e-def4558f-3984-4a13-9b3a-8d35703327cf",
           "statement": "全站正文字号不小于 15px",
           "reason": "14 号在手机上阅读吃力，上一版改小之后中老年用户的停留时长直接掉了一半",
           "exclusions": [
@@ -1777,7 +1777,7 @@ const DATA = {
           "reference": "2026-11-18 用户访谈"
         },
         "no-carousel": {
-          "id": "e-34eecc48-7429-41f6-9700-f59ecc76b41a",
+          "id": "e-cf64a85b-4ba8-4c60-8af7-5b068735024a",
           "statement": "首页不做自动轮播",
           "reason": "自动轮播用户根本看不到第二张，还把首屏加载拖慢一倍",
           "exclusions": [
@@ -1924,7 +1924,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "phone-verify": {
-          "id": "e-d6634378-9c5b-4495-9ddd-294651981d83",
+          "id": "e-38b29909-f1b5-44ed-8630-d73b522c72d5",
           "statement": "注册必须保留手机验证码",
           "reason": "去掉验证之后三天进了两万个机器号，直接推高了短信与存储成本",
           "exclusions": [
@@ -1937,7 +1937,7 @@ const DATA = {
           "reference": "2026-08-14 风控复盘"
         },
         "paywall": {
-          "id": "e-7654ed39-f3b1-467d-8404-63c22cb35943",
+          "id": "e-3ed9fdb2-73a0-4ad7-a747-646cf4d341ec",
           "statement": "免费版不给导出，导出是付费墙",
           "reason": "免费开放导出之后，付费转化从 4.1% 掉到 1.6%",
           "exclusions": [
@@ -1950,7 +1950,7 @@ const DATA = {
           "reference": "2026-07-20 定价会"
         },
         "price-floor": {
-          "id": "e-47046427-7e2c-49ba-b1fa-027ab0543ce8",
+          "id": "e-ac620d2e-a5da-415a-9965-af505d64241d",
           "statement": "标准版价格不低于 89 元每月",
           "reason": "渠道协议里写了最低价，低于 89 会触发同价条款并影响返点",
           "exclusions": [
@@ -2097,7 +2097,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "transcript-source": {
-          "id": "e-0cd36f34-2bf7-44d5-bc2f-f9fa0845cc96",
+          "id": "e-ed8936b5-a3ce-49ec-8771-73b57136f05d",
           "statement": "会议转录必须来自已完成的转录任务并核对片段数量",
           "reason": "空转录或零片段不能当作成功结果；必须区分机器人已加入、任务已完成和实际收到转录片段",
           "exclusions": [
@@ -2110,7 +2110,7 @@ const DATA = {
           "reference": "2026-11 AI 产品销售辅助项目复盘"
         },
         "tenant-isolation": {
-          "id": "e-7853850e-f6ec-41e6-a203-cb207e362cd1",
+          "id": "e-c8e54e20-b1e1-46c5-9a3a-b7c7531c26f7",
           "statement": "检索文档必须限制在当前用户或租户的授权范围内",
           "reason": "检索结果跨用户混用会暴露其他客户的私有资料；每次查询都必须验证租户边界，而不能只依赖提示词",
           "exclusions": [
@@ -2123,7 +2123,7 @@ const DATA = {
           "reference": "2026-11 AI 产品销售辅助项目复盘"
         },
         "backend-secrets": {
-          "id": "e-3b29b564-602a-41f9-af0c-a3c0a2c5954c",
+          "id": "e-e6f8a8d4-a582-4699-a1ec-0b123c832e7a",
           "statement": "LLM 密钥和模型调用必须留在后端服务",
           "reason": "把密钥放进浏览器代码会暴露凭据；前端只负责界面和请求，后端负责模型调用、提示词与检索逻辑",
           "exclusions": [
@@ -2270,7 +2270,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "digest": {
-          "id": "e-d9194e4f-b366-4e84-95a5-f0e09d2a6db3",
+          "id": "e-68f4d65b-b45f-4cd1-b8fa-a71b39b07aa9",
           "statement": "周报只发摘要，客户名和明细不进群发",
           "reason": "上次把全量周报发进了大群，客户名单和报价一起流出去，公关压了两天",
           "exclusions": [
@@ -2283,7 +2283,7 @@ const DATA = {
           "reference": "2026-09-18 信息外泄复盘"
         },
         "brand": {
-          "id": "e-ddc5eb4a-208b-450f-9f56-640d40bca15d",
+          "id": "e-da2359d7-5842-4260-bffc-0f95809dc66a",
           "statement": "对外群发通知先过品牌口径复核",
           "reason": "一次口径写错，同一份通知改了三版，客户群里挨个道歉",
           "exclusions": [
@@ -2296,7 +2296,7 @@ const DATA = {
           "reference": "2026-10-09 品牌口径事件"
         },
         "archive": {
-          "id": "e-2e63bfc1-fbf2-4f27-bc3a-c16cc7a0673f",
+          "id": "e-0422bb8b-cae9-4af6-b5ed-2f0b03061f45",
           "statement": "共享盘旧文件夹只归档，不删除",
           "reason": "去年 Q4 的报价表和合同扫描件还在老目录里，删掉就找不回",
           "exclusions": [
@@ -2443,7 +2443,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "claim-numbers": {
-          "id": "e-3b6e4121-d615-41e5-a9b8-138be20b84d3",
+          "id": "e-a997b96c-782b-4578-b3bb-bd3d16050e3f",
           "statement": "对外文案里的数字必须有出处",
           "reason": "上次标题写「增长 300%」被读者截图追问，原始报表是小样本，最后撤稿重发",
           "exclusions": [
@@ -2456,7 +2456,7 @@ const DATA = {
           "reference": "2026-10-30 撤稿复盘"
         },
         "push-cap": {
-          "id": "e-8d31022a-a807-4859-a280-9b02f3ae8094",
+          "id": "e-222514b2-5017-4842-9a57-c90ee220665e",
           "statement": "同一个用户群一天最多推 2 条",
           "reason": "上次一天推了 4 条，当天退群 300 人，客服被问是不是被盗号",
           "exclusions": [
@@ -2469,7 +2469,7 @@ const DATA = {
           "reference": "2026-11-12 社群周报"
         },
         "credit": {
-          "id": "e-01fa49f5-ce12-45b3-a0d8-d90361601c83",
+          "id": "e-246cadcd-48e4-46c4-95ba-022504eaf68e",
           "statement": "转载外部内容必须标作者和发布日期",
           "reason": "一次没标来源被原作者投诉，文章下架，账号吃了第一次警告",
           "exclusions": [
@@ -2616,7 +2616,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "discount-cap": {
-          "id": "e-639a54dc-0350-4a90-932b-72e2e694fc57",
+          "id": "e-24569d7c-e486-451f-a0a0-bafaa6a2de1b",
           "statement": "报价折扣不得低于 9 折",
           "reason": "一张 85 折的合同被客户拿去压了三家在谈的对手，区域价格体系乱了两周",
           "exclusions": [
@@ -2629,7 +2629,7 @@ const DATA = {
           "reference": "2026-09-02 区域价格会"
         },
         "no-date-promise": {
-          "id": "e-75414dfd-f192-46a6-93ee-ca757c4d6ca5",
+          "id": "e-0dc9959d-3871-435c-b50a-fef23d6ec54e",
           "statement": "交付日期不当场口头承诺",
           "reason": "答应客户下周上线，实际排期两个半月，客户按这个日期订了 40 人的培训会场",
           "exclusions": [
@@ -2642,7 +2642,7 @@ const DATA = {
           "reference": "2026-07-11 交付复盘"
         },
         "no-compete-in-group": {
-          "id": "e-cc9cfc80-b91b-4ab2-8f71-b73cdd4d44dd",
+          "id": "e-5008b071-469d-4d7e-b544-caf32c920344",
           "statement": "竞对对比材料不进客户群",
           "reason": "一次发进客户项目群，群里还有对方外采的人，截图当天就转到竞对销售手上",
           "exclusions": [
@@ -2789,7 +2789,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "contract-required": {
-          "id": "e-7154f882-4d8d-4d1b-a1f5-f5e690ee304c",
+          "id": "e-dd186837-0f4c-444b-84e1-a171653717f0",
           "statement": "单笔超过 5000 的报销必须附合同",
           "reason": "一张两万的培训费只有发票，审计抽样抽中后补材料补了两个月，当月关账拖到 15 号",
           "exclusions": [
@@ -2802,7 +2802,7 @@ const DATA = {
           "reference": "2026-09-16 审计整改"
         },
         "bank-verify": {
-          "id": "e-3135225c-59bd-4212-8238-a2e6c2f7ba53",
+          "id": "e-3849eb46-5d1d-46df-a38d-c72a78d50994",
           "statement": "新供应商首次打款必须核开户证明",
           "reason": "一次账户被伪造邮件改掉，钱打到别人账上，追了 40 天才回来",
           "exclusions": [
@@ -2815,7 +2815,7 @@ const DATA = {
           "reference": "2026-04-23 资金事故"
         },
         "no-cross-year-invoice": {
-          "id": "e-9aae0685-ad6b-43d7-bbdb-5a75a140c5d1",
+          "id": "e-123da59a-3224-4532-8929-3332d76c167b",
           "statement": "跨年发票不接",
           "reason": "去年 1 月收了 12 月的票，税局认定跨期，公司进了异常名单",
           "exclusions": [
@@ -2962,7 +2962,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "liability-cap": {
-          "id": "e-f970ccb1-0e58-40fa-b15e-e0a973e46781",
+          "id": "e-a38d8a65-816d-4ba8-ae6f-932985fcea0e",
           "statement": "赔偿上限不能超过合同总额",
           "reason": "去年一份外包协议放开了无限连带赔偿，交付延期后对方直接按业务损失索赔三倍金额",
           "exclusions": [
@@ -2975,7 +2975,7 @@ const DATA = {
           "reference": "2026-06-14 纠纷复盘"
         },
         "no-personal-seal": {
-          "id": "e-2c15a1d4-2cd9-41fc-ae12-2d3f340713c4",
+          "id": "e-ae577fba-75dd-4334-922d-962375772f8d",
           "statement": "合同用印前必须走完法务终审",
           "reason": "销售曾先盖章再补审，结果把未经修改的独家排他条款签了出去，半年没法拓展同行业客户",
           "exclusions": [
@@ -2988,7 +2988,7 @@ const DATA = {
           "reference": "2026-08-05 用印规范"
         },
         "jurisdiction-local": {
-          "id": "e-0675e06e-3526-4c07-a7d3-9a21024bff59",
+          "id": "e-3dd412a0-8d0e-4627-a473-7adb6219e2f0",
           "statement": "争议管辖地必须约定为我方所在地法院",
           "reason": "之前签了对方所在地仲裁，一笔十万尾款跨省应诉差旅和律师费就花掉六万",
           "exclusions": [
@@ -3135,7 +3135,7 @@ const DATA = {
       "budget": 3,
       "rules": {
         "skipped": {
-          "id": "e-881cd331-8ebb-4c88-bec8-cd0501c8f5c6",
+          "id": "e-078640ae-95b5-47b9-ad9a-f5de0768c1f9",
           "statement": "跳过的用例不能算通过",
           "reason": "缺少转图工具时，PDF 比对用例连第一页都没打开，整套测试的退出码却是 0",
           "exclusions": [
@@ -3148,7 +3148,7 @@ const DATA = {
           "reference": "PDF 比对日志复核"
         },
         "windows": {
-          "id": "e-83dc61d0-55c5-48ca-8170-03a4b8ce2231",
+          "id": "e-5e29861c-c734-40d2-8bb3-d6440327ce18",
           "statement": "模拟 Windows 不能算真机验证",
           "reason": "在 Linux 上改平台标识能走到 Windows 分支，读写文件用的还是 Linux 的权限机制",
           "exclusions": [
@@ -3161,7 +3161,7 @@ const DATA = {
           "reference": "跨平台权限检查复核"
         },
         "offline": {
-          "id": "e-18ba0420-0e01-4744-a606-471caa061b00",
+          "id": "e-b1dc3fc1-a463-47c5-9a4f-3abd178e9992",
           "statement": "断网运行不等于离线安装成功",
           "reason": "断网前已经联网装好了依赖，测试启动时直接从现成的环境里导入了它们",
           "exclusions": [
