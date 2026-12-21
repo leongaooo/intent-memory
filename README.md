@@ -18,7 +18,7 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 | Rule only | It stops reconciliation at eight seconds, leaving payments unchecked. |
 | Full context | It finds the offline exception. This run finishes in two minutes. |
 
-![Five commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
+![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 Real CLI output, four commands: the store refuses to write until someone consents in their own words, then one judgment goes in, and the next question comes back with the exception attached.
 
