@@ -10,7 +10,7 @@
 
 intent-memory keeps the reason, the exception and the words the person used, in a local store the agent queries before it acts. The store and CLI are 2,100 lines of Python, standard library only, no network. [简体中文](README.zh-CN.md)
 
-`pipx run --spec intent-memory intent demo` runs four commands, read-only, in about 20 seconds.
+`pipx run --spec intent-memory intent demo` runs four commands, read-only. The recording above is 12 seconds.
 
 ![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 

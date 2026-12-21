@@ -8,7 +8,7 @@
 
 intent-memory 把判断存进本地库：理由、例外，以及本人当时说的那句话，动手之前先查一遍。存储与 CLI 一共 2,100 行 Python，只用标准库，不联网。[English](README.md)
 
-`pipx run --spec intent-memory intent demo`：四条命令，只读，约 20 秒。
+`pipx run --spec intent-memory intent demo`：四条命令，只读。上面那段录了 12 秒。
 
 ![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
