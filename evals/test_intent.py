@@ -541,6 +541,50 @@ class IntentTests(unittest.TestCase):
         self.assertTrue(result["must_preserve_feedback"])
         self.assertEqual(intent.load_state(self.root)["revision"], 2)
 
+    def test_plain_wording_reaches_the_rule_through_its_exception(self) -> None:
+        self.project("checkout", 0)
+        event = feedback(
+            scope="project",
+            project_id="checkout",
+            statement="Checkout requests time out at 8 seconds",
+            reason="A slow gateway held payment pages open",
+            conditions=["synchronous checkout HTTP calls"],
+            exclusions=[
+                "Nightly reconciliation batches are exempt; they legitimately take minutes",
+            ],
+        )
+        rule_id = intent.learn(self.root, event, 1)["event_id"]
+        plain = feedback(
+            scope="project",
+            project_id="checkout",
+            statement="run the nightly payment reconciliation now, it takes about two minutes",
+        )
+        result = intent.assess_feedback(intent.load_state(self.root), [], plain)
+        self.assertEqual(result["candidates"][0]["id"], rule_id)
+        self.assertEqual(result["candidates"][0]["matched_in"], "exception")
+
+    def test_spelling_variant_does_not_add_unrelated_candidates(self) -> None:
+        self.project("checkout", 0)
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id="checkout",
+                statement="Checkout requests time out at 8 seconds",
+                exclusions=["Nightly reconciliation batches are exempt"],
+            ),
+            1,
+        )
+        state = intent.load_state(self.root)
+        for statement in (
+            "rename the settings page title to Preferences",
+            "the invoice PDF export lost its column headers",
+        ):
+            event = feedback(
+                scope="project", project_id="checkout", statement=statement
+            )
+            self.assertEqual(intent.assess_feedback(state, [], event)["candidates"], [])
+
     def test_authorize_command_opens_and_closes_writes(self) -> None:
         self.authorize(False)
         on = [

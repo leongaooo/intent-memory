@@ -49,6 +49,8 @@ python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input exam
 
 The reply names one stored line — `接口超时不能超过 8 秒` — at `similarity: 0.267`, with the offline-batch exclusion attached. That is the same `assess` call the playground makes; the store in `examples/demo-store/` is three synthetic judgments and ships read-only.
 
+Every candidate now carries `matched_in`: `statement`, `reason`, `condition` or `exception`. A sentence that shares no word with the rule itself can still reach it through the exception that rule recorded — `run the nightly payment reconciliation now, it takes about two minutes` lands on the 8-second rule at `matched_in: exception`. One shared whole word is still required, so unrelated tasks keep coming back as `candidates: []`.
+
 The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results for synthetic tasks. The [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
 
 **Adding your own job takes one file.** Three of the nine presets came from other people (testing, legal, AI product intern, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
@@ -188,7 +190,7 @@ Arguments about the shape belong in [Discussions](https://github.com/leongaooo/i
 
 ## Limits
 
-- Retrieval is keyword matching, not embeddings. Deterministic and free, but literal — synonyms in a different language will miss.
+- Retrieval is keyword matching, not embeddings. Deterministic and free, but literal — a paraphrase that swaps the words on both sides still misses, and there is no synonym table to fix that.
 - Single user, file-based. Not multi-tenant, not a service, not eventually consistent across machines.
 - Nothing is captured automatically. The agent has to call `learn`; forgetting to call it means the judgment is lost.
 - Documentation is Chinese-first; the English docs are a translation in progress.

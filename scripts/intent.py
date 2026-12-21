@@ -300,6 +300,38 @@ def terms(text: str) -> set[str]:
     return words
 
 
+def spelling_grams(text: str, size: int = 4) -> set[str]:
+    """去掉空格与标点后的字符片段，用来接住 timeout / time out、second / seconds。"""
+    compact = re.sub(r"[^a-z0-9\u3400-\u9fff]+", "", text.lower())
+    if len(compact) < size:
+        return {compact} if compact else set()
+    return {compact[index : index + size] for index in range(len(compact) - size + 1)}
+
+
+def overlap_scores(needle: set[str], grams: set[str], text: str) -> dict:
+    """一次算词面重合、覆盖率与字符片段重合；三者都只看字面，不做同义扩展。"""
+    haystack = terms(text)
+    overlap = len(needle & haystack)
+    haystack_grams = spelling_grams(text)
+    return {
+        "overlap": overlap,
+        "similarity": overlap / max(1, len(needle | haystack)),
+        "coverage": overlap / max(1, len(needle)),
+        "spelling": len(grams & haystack_grams) / max(1, len(grams | haystack_grams)),
+    }
+
+
+def looks_duplicate(scores: dict, relaxed: bool = False) -> bool:
+    """查重线：词面优先；拼写片段只在同时有整词重合时兜底，避免撞上常用词。"""
+    floor_similarity = 0.2 if relaxed else 0.25
+    floor_coverage = 0.2 if relaxed else 0.25
+    if scores["similarity"] >= floor_similarity:
+        return True
+    if scores["overlap"] >= 2 and scores["coverage"] >= floor_coverage:
+        return True
+    return scores["spelling"] >= 0.45 and scores["overlap"] >= 1
+
+
 def search_state(state: dict, query: str, project_id: str | None, limit: int) -> list:
     query_terms = terms(query)
     results = []
@@ -571,26 +603,55 @@ def assess_feedback(
     if project_id and project_id not in state["projects"]:
         raise ValueError("Unknown project")
     needle = terms(event["statement"])
+    grams = spelling_grams(event["statement"])
     candidates = []
+    # 第一遍只看判断本身；这一遍有结果就和旧版一致，不改已有查重口径。
     for rule in state["rules"]:
         if rule["status"] != "active" or (rule["scope"], rule.get("project_id")) != (
             event["scope"],
             project_id,
         ):
             continue
-        haystack = terms(rule["statement"])
-        overlap = len(needle & haystack)
-        similarity = overlap / max(1, len(needle | haystack))
-        coverage = overlap / max(1, len(needle))
         # 用户短句常省略既有判断的页面限定；补充短句覆盖率，仍仅作为查重线索。
-        if similarity >= 0.25 or (overlap >= 2 and coverage >= 0.25):
+        scores = overlap_scores(needle, grams, rule["statement"])
+        if looks_duplicate(scores):
             candidates.append(
                 {
-                    "similarity": round(similarity, 3),
-                    "query_coverage": round(coverage, 3),
+                    "similarity": round(scores["similarity"], 3),
+                    "query_coverage": round(scores["coverage"], 3),
+                    "matched_in": "statement",
                     **rule_card(rule),
                 }
             )
+    if not candidates:
+        # 第二遍才看理由、条件与例外：新句子往往对不上判断本身，对得上它记下的例外。
+        for rule in state["rules"]:
+            if rule["status"] != "active" or (
+                rule["scope"],
+                rule.get("project_id"),
+            ) != (event["scope"], project_id):
+                continue
+            fields = [("reason", rule["reason"])] if rule.get("reason") else []
+            fields += [("condition", item) for item in rule["conditions"]]
+            fields += [("exception", item) for item in rule["exclusions"]]
+            best = None
+            for name, text in fields:
+                if not text:
+                    continue
+                scores = overlap_scores(needle, grams, text)
+                if looks_duplicate(scores, relaxed=True) and (
+                    best is None or scores["similarity"] > best[0]
+                ):
+                    best = (scores["similarity"], scores["coverage"], name)
+            if best:
+                candidates.append(
+                    {
+                        "similarity": round(best[0], 3),
+                        "query_coverage": round(best[1], 3),
+                        "matched_in": best[2],
+                        **rule_card(rule),
+                    }
+                )
     candidates.sort(key=lambda item: (-item["similarity"], item["id"]))
     return {
         "revision": state["revision"],
