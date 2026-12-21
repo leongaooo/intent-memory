@@ -106,7 +106,7 @@ Cloning installs instructions and scripts. Set the skill CLI's `INTENT_HOME` to 
 
 Follow the [Codex](examples/codex/), [Claude Code](examples/claude-code/) or [Cursor](examples/cursor/) guide to connect the server and verify the online checkout rule and its night reconciliation exception in fresh sessions.
 
-It is listed in the official registry as `io.github.leongaooo/intent-memory`, so clients that read `registry.modelcontextprotocol.io` can find it without a URL.
+It is listed in the official registry as `io.github.leongaooo/intent-memory`, so clients that read `registry.modelcontextprotocol.io` can find it without a URL. If an agent is doing the setup, give it [llms-install.md](llms-install.md) instead of this README — it has the interpreter check, the config block, the store location and what to verify.
 
 Three read tools — `memory_brief`, `memory_show`, `memory_check` — and two write tools. `memory_learn` records a judgment with the user's own words, its reason, and the exceptions that keep it from overreaching; `memory_withdraw` retires one the user has dropped, and needs their sentence too.
 
