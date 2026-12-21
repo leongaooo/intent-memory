@@ -37,7 +37,7 @@
     <span class="pill"><b>Python stdlib</b> only</span>
     <span class="pill"><b>no</b> network calls</span>
     <span class="pill"><b>no</b> embeddings</span>
-    <span class="pill"><b>75</b> tests at ff2a393</span>
+    <span class="pill"><b>81</b> tests at v0.6.23</span>
     <span class="pill"><a href="./playground.html" style="color:inherit;text-decoration:none"><b>playground →</b> 六题体验</a></span>
   </div>
 </header>
@@ -172,8 +172,44 @@ intent show --id e-c6ac1b1e-...
 </section>
 
 <section>
+  <h2>Three arms, 18 cases</h2>
+  <p class="sub">
+    The labs above ask whether the store behaves. This one asks something smaller: at the moment the
+    agent acts, is the line that makes the right action possible in front of it? 18 synthetic cases,
+    six of them controls that have no right answer and must return nothing.
+  </p>
+  <div class="grid g4">
+    <div class="card fade">
+      <div class="num">0<small>records</small></div>
+      <div class="cap">No memory. 0 of 6 on the rule half, 0 of 6 where the exception is the answer.</div>
+    </div>
+    <div class="card fade">
+      <div class="num">12<small>records</small></div>
+      <div class="cap">Rules file, statements only. 6 of 6 on the rule half, 0 of 6 on the exception half; every task pays all 12.</div>
+    </div>
+    <div class="card fade">
+      <div class="num">12<small>records</small></div>
+      <div class="cap">Rules file, statements and exceptions. 6 of 6 both ways; still 12 records per task.</div>
+    </div>
+    <div class="card fade">
+      <div class="num">1.33<small>records</small></div>
+      <div class="cap"><code>assess</code>. 6 of 6 both ways, and 0 of 6 controls flagged.</div>
+    </div>
+  </div>
+  </div>
+  <p class="note">
+    <b>What this does not claim.</b> It measures whether the right record is surfaced, not whether the
+    agent acts on it. Every positive case shares words with the record it aims at; a paraphrase that
+    swaps the words on both sides still misses, and that is written in the README's Limits rather than
+    papered over. The control half is the interesting part: <code>assess</code> returned a candidate on
+    0 of 6 unrelated tasks, and on 3 of 6 in the first run — the matcher was counting <code>to</code>
+    and <code>the</code> as words. Full method: <a href="https://github.com/leongaooo/intent-memory/blob/main/BENCHMARK.md">BENCHMARK.md</a>.
+  </p>
+</section>
+
+<section>
   <h2>Reproduce it</h2>
-  <p class="sub">No API key, no model, no network. Three commands, and the report refuses to overwrite an existing file so evidence stays intact.</p>
+  <p class="sub">No API key, no model, no network. Four commands, and the report refuses to overwrite an existing file so evidence stays intact.</p>
 <pre><span class="c"># 1. the unit and integration suite</span>
 git clone https://github.com/leongaooo/intent-memory &amp;&amp; cd intent-memory
 python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
@@ -182,7 +218,10 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output /tmp/sim.json
 
 <span class="c"># 3. inspect the machine-readable verdict</span>
-python -c "import json;d=json.load(open('/tmp/sim.json'));print(d['summary'],d['synthetic_only'],d['model_agents_evaluated'])"</pre>
+python -c "import json;d=json.load(open('/tmp/sim.json'));print(d['summary'],d['synthetic_only'],d['model_agents_evaluated'])
+
+<span class="c"># 4. the three-arm table above — rebuilds BENCHMARK.md</span>
+python -X utf8 evals/memory_bench.py</pre>
 </section>
 
 <section>
