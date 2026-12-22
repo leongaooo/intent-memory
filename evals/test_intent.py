@@ -989,6 +989,10 @@ class CliLocaleTests(unittest.TestCase):
             "LC_ALL": "C",
             "LANG": "C",
             "PYTHONIOENCODING": "ascii",
+            # INTENT_HOME pins the store: on Windows Path.home() follows
+            # USERPROFILE, not HOME, so without this the CLI reads the real
+            # ~/.intent-memory and init has nothing new to say.
+            "INTENT_HOME": self.temporary.name,
             "HOME": self.temporary.name,
         })
         self.script = str(SKILL_ROOT / "scripts/intent.py")
