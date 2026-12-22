@@ -1,0 +1,214 @@
+"""把这份仓库装成一个技能目录，数据一个字节都不动。
+
+技能目录里有两样东西：代码，和 `data/` 里攒下来的判断。升级只该换前者。
+脚本按这个分工办事——源目录里有什么就同步什么，`data/` 原样跳过，装之前
+先把 `data/` 打包一份，装完把版本号和判断条数报出来。
+
+    python -X utf8 scripts/install_skill.py --target ~/.claude/skills/intent-memory
+    python -X utf8 scripts/install_skill.py --target <dir> --check    # 只报差异
+    python -X utf8 scripts/install_skill.py --target <dir> --dry-run  # 只列会动哪些文件
+
+`--check` 有差异时返回 1，可以直接挂进定时任务：装的那份落后了，脚本会响。
+"""
+
+from __future__ import annotations
+
+import argparse
+import filecmp
+import json
+import shutil
+import subprocess
+import sys
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+SOURCE = Path(__file__).resolve().parent.parent
+PRESERVED = {"data"}
+SKIP = {
+    ".git",
+    ".github",
+    ".launch",
+    ".venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".mypy_cache",
+    "node_modules",
+    ".claude",
+    ".idea",
+    ".vscode",
+}
+
+
+def tracked_files() -> list[Path] | None:
+    """仓库里只认 git 跟踪的文件：发布出去的就是这些，剩下的是本地垃圾。"""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(SOURCE), "ls-files", "-z"],
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    names = [name for name in result.stdout.decode("utf-8", "replace").split("\0") if name]
+    return [Path(name) for name in names]
+
+
+def source_files() -> list[Path]:
+    tracked = tracked_files()
+    if tracked is not None:
+        return [
+            path
+            for path in tracked
+            if not (set(path.parts[:-1]) & SKIP or set(path.parts[:-1]) & PRESERVED)
+        ]
+    files = []
+    for path in sorted(SOURCE.rglob("*")):
+        if not path.is_file():
+            continue
+        parts = set(path.relative_to(SOURCE).parts[:-1])
+        if parts & SKIP or parts & PRESERVED:
+            continue
+        if path.name.endswith(".pyc") or path.name == ".DS_Store":
+            continue
+        files.append(path.relative_to(SOURCE))
+    return files
+
+
+def target_files(target: Path) -> list[Path]:
+    files = []
+    if not target.exists():
+        return files
+    for path in sorted(target.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(target)
+        if set(relative.parts[:-1]) & SKIP or set(relative.parts[:-1]) & PRESERVED:
+            continue
+        if relative.parts[0] in PRESERVED:
+            continue
+        if path.name.endswith(".pyc") or path.name == ".DS_Store":
+            continue
+        files.append(relative)
+    return files
+
+
+def version_of(directory: Path) -> str:
+    path = directory / "version.json"
+    if not path.exists():
+        return "unknown"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("skill_version", "unknown")
+    except (OSError, ValueError):
+        return "unknown"
+
+
+def rule_count(directory: Path) -> int:
+    path = directory / "data" / "state.json"
+    if not path.exists():
+        return 0
+    try:
+        return len(json.loads(path.read_text(encoding="utf-8")).get("rules") or [])
+    except (OSError, ValueError):
+        return 0
+
+
+def plan(target: Path) -> dict:
+    wanted = set(source_files())
+    have = set(target_files(target))
+    changed = [path for path in sorted(wanted & have) if not filecmp.cmp(SOURCE / path, target / path, shallow=False)]
+    return {
+        "add": sorted(wanted - have),
+        "update": changed,
+        "remove": sorted(have - wanted),
+        "same": len(wanted & have) - len(changed),
+    }
+
+
+def backup(target: Path, label: str) -> Path | None:
+    data = target / "data"
+    if not data.exists():
+        return None
+    if not any(data.rglob("*")):
+        return None
+    home = Path.home() / ".intent-memory" / "skill-backups"
+    home.mkdir(parents=True, exist_ok=True)
+    archive = home / f"{label}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for path in sorted(data.rglob("*")):
+            if path.is_file():
+                bundle.write(path, path.relative_to(target))
+    return archive
+
+
+def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
+    if target.exists() and any(target.iterdir()):
+        if not (target / "SKILL.md").exists() and not force:
+            print(f"{target} 里没有 SKILL.md，不像技能目录。确认是这里就加 --force。", file=sys.stderr)
+            return 2
+    if dry_run:
+        report(changes, target, dry=True)
+        return 0
+    target.mkdir(parents=True, exist_ok=True)
+    for relative in changes["add"] + changes["update"]:
+        destination = target / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(SOURCE / relative, destination)
+    for relative in changes["remove"]:
+        (target / relative).unlink()
+    prune_empty(target)
+    report(changes, target, dry=False)
+    return 0
+
+
+def prune_empty(target: Path) -> None:
+    for path in sorted(target.rglob("*"), key=lambda item: len(item.parts), reverse=True):
+        if not path.is_dir():
+            continue
+        relative = path.relative_to(target)
+        if relative.parts[0] in PRESERVED or set(relative.parts) & SKIP:
+            continue
+        try:
+            next(path.iterdir())
+        except StopIteration:
+            path.rmdir()
+
+
+def report(changes: dict, target: Path, dry: bool) -> None:
+    verb = "会" if dry else "已"
+    print(f"源 {version_of(SOURCE)}（{rule_count(SOURCE)} 条判断）→ 目标 {version_of(target)}（{rule_count(target)} 条判断）")
+    print(f"{verb}新增 {len(changes['add'])}、更新 {len(changes['update'])}、删除 {len(changes['remove'])}，未变 {changes['same']}")
+    for relative in changes["remove"]:
+        print(f"  - {relative}")
+    print("data/ 没动过" if not dry else "data/ 不会动")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", required=True, help="技能目录，比如 ~/.claude/skills/intent-memory")
+    parser.add_argument("--check", action="store_true", help="不写文件，有差异返回 1")
+    parser.add_argument("--dry-run", action="store_true", help="列一遍会动哪些文件")
+    parser.add_argument("--force", action="store_true", help="目标不是技能目录也照装")
+    parser.add_argument("--no-backup", action="store_true", help="跳过 data/ 打包（不推荐）")
+    args = parser.parse_args(argv)
+
+    target = Path(args.target).expanduser().resolve()
+    changes = plan(target)
+    drift = len(changes["add"]) + len(changes["update"]) + len(changes["remove"])
+
+    if args.check:
+        report(changes, target, dry=True)
+        return 1 if drift else 0
+
+    if not args.no_backup:
+        archive = backup(target, target.name)
+        if archive:
+            print(f"data/ 已备份到 {archive}")
+    return install(target, changes, args.dry_run, args.force)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
