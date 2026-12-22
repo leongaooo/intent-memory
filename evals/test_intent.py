@@ -1220,5 +1220,126 @@ class CliHelpTests(unittest.TestCase):
         self.assertIn("--project", result.stdout.split("第一次用")[-1])
 
 
+class FirstRulePayloadTests(unittest.TestCase):
+    """装完包的人手上没有 templates/feedback.json，第一条判断得能自己长出来。
+
+    旧版的第一处坑不是逻辑错，是「第一个该问的人不在屋里」：`learn --input`
+    要一份 JSON，帮助里列了七个字段名却不说哪些必填、取值有哪几种；包里的
+    七步快速开始第 4 步还指向 `templates/feedback.json`——那个文件不在 wheel
+    里。缺文件时报 `[Errno 2]`，坏 JSON 时报 `Expecting value: line 1 column 1`，
+    kind 写错时报 `Unknown event kind` 且不说什么才算对。
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="first-rule-")
+        self.home = Path(self.temporary.name)
+        self.env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"PYTHONUTF8", "PYTHONIOENCODING", "INTENT_HOME"}
+        }
+        self.env["INTENT_HOME"] = str(self.home / "store")
+        self.env["HOME"] = str(self.home)
+        self.script = str(SKILL_ROOT / "scripts/intent.py")
+        self.run_cli("init")
+        self.run_cli("authorize", "--source", "synthetic-fixture", "--quote", "这些话以后照做")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def run_cli(self, *arguments: str, stdin: str | None = None) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-X", "utf8", self.script, *arguments],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            input=stdin,
+            env=self.env,
+        )
+
+    def example(self) -> dict:
+        result = self.run_cli("learn", "--example")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn("模板", result.stderr)
+        return payload
+
+    def real_rule(self) -> dict:
+        """把模板里的示例文字换成真实发生的原话。"""
+        payload = self.example()
+        payload.update(
+            statement="对外发的数字先跑一遍基准，对不上就不发",
+            reason="发一次带错数字的版本比晚一天发贵",
+            conditions=["这条数字要对外"],
+            exclusions=["只是本地看看"],
+        )
+        payload["source"].update(reference="synthetic-fixture", quote="对不上就不发")
+        return payload
+
+    def write(self, name: str, payload: object) -> Path:
+        path = self.home / name
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def test_example_is_refused_verbatim(self) -> None:
+        path = self.write("example.json", self.example())
+        result = self.run_cli("learn", "--input", str(path), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        self.assertIn("示例", message)
+        self.assertNotIn("revision", message.lower())
+
+    def test_edited_example_teaches_the_first_rule(self) -> None:
+        path = self.write("real.json", self.real_rule())
+        result = self.run_cli("learn", "--input", str(path), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertFalse(payload["already_applied"])
+        self.assertEqual(payload["revision"], 1)
+
+    def test_stdin_is_an_input_too(self) -> None:
+        text = json.dumps(self.real_rule(), ensure_ascii=False)
+        result = self.run_cli("learn", "--input", "-", "--expected-revision", "0", stdin=text)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["revision"], 1)
+
+    def test_missing_file_names_the_flag_and_the_path(self) -> None:
+        missing = self.home / "not-here.json"
+        result = self.run_cli("learn", "--input", str(missing), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        self.assertIn("--input", message)
+        self.assertIn("not-here.json", message)
+        self.assertIn("--example", message)
+        self.assertNotIn("Errno", message)
+
+    def test_bad_json_names_the_file_and_the_position(self) -> None:
+        path = self.home / "broken.json"
+        path.write_text("{ nope", encoding="utf-8")
+        result = self.run_cli("learn", "--input", str(path), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        self.assertIn("broken.json", message)
+        self.assertIn("line 1", message)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_unknown_kind_lists_what_is_allowed(self) -> None:
+        payload = self.real_rule()
+        payload["kind"] = "rule"
+        path = self.write("kind.json", payload)
+        result = self.run_cli("learn", "--input", str(path), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        for kind in ("preference", "project-decision", "goal-change"):
+            self.assertIn(kind, message)
+
+    def test_input_and_example_are_mutually_exclusive(self) -> None:
+        result = self.run_cli(
+            "learn", "--example", "--input", "x.json", "--expected-revision", "0"
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not allowed with", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

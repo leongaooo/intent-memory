@@ -117,10 +117,57 @@ def timestamp() -> str:
 
 
 def read_json(path: Path) -> dict:
-    value = json.loads(path.read_text(encoding="utf-8-sig"))
+    """读一个 JSON 对象；文件不在、不是 JSON、顶层不是对象都点名是哪个文件。
+
+    原来的报错是 `[Errno 2]` 和 `Expecting value: line 1 column 1`——前者
+    不说这是「一个文件路径」，后者连文件名都不带，用的人只看见自己刚敲的
+    命令和一句 Python 内部措辞。
+    """
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        raise ValueError(f"No such file: {path}") from None
+    except IsADirectoryError:
+        raise ValueError(f"Expected a file, got a directory: {path}") from None
+    except OSError as error:
+        raise ValueError(f"Cannot read {path}: {error}") from None
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"Not valid JSON in {path}: line {error.lineno} column {error.colno}, {error.msg}"
+        ) from None
     if not isinstance(value, dict):
-        raise ValueError(f"Expected JSON object: {path}")
+        raise ValueError(
+            f"Expected a JSON object at the top level of {path}, got {type(value).__name__}"
+        )
     return value
+
+
+def parse_json_object(text: str, where: str) -> dict:
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"Not valid JSON in {where}: line {error.lineno} column {error.colno}, {error.msg}"
+        ) from None
+    if not isinstance(value, dict):
+        raise ValueError(
+            f"Expected a JSON object at the top level of {where}, got {type(value).__name__}"
+        )
+    return value
+
+
+def read_payload(path: Path, flag: str = "--input") -> dict:
+    """`--input` 的取值：一条本地 JSON 文件路径，或 `-` 表示从标准输入读。"""
+    if str(path) == "-":
+        return parse_json_object(sys.stdin.read(), "standard input")
+    if not path.exists():
+        raise ValueError(
+            f"No such file for {flag}: {path} — {flag} takes a path to a local JSON "
+            "file, not an event id or a URL; `intent learn --example` prints one to copy"
+        )
+    return read_json(path)
 
 
 def json_bytes(value: dict) -> bytes:
@@ -142,11 +189,18 @@ def require_id(value: object, name: str) -> None:
 def validate_event(event: dict) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
     if event.get("kind") not in KINDS:
-        raise ValueError("Unknown event kind")
+        raise ValueError(
+            f"Unknown event kind {event.get('kind')!r}; use one of: "
+            + ", ".join(sorted(KINDS))
+        )
     if event.get("operation", "upsert") not in {"upsert", "withdraw"}:
-        raise ValueError("Unknown operation")
+        raise ValueError(
+            f"Unknown operation {event.get('operation')!r}; use upsert or withdraw"
+        )
     if event.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
+        raise ValueError(
+            f"Unknown scope {event.get('scope')!r}; use global, or project with a project_id"
+        )
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
@@ -157,7 +211,9 @@ def validate_event(event: dict) -> None:
         require_text(event.get(name), name)
     for name in ("conditions", "exclusions"):
         if not isinstance(event.get(name), list) or not event[name]:
-            raise ValueError(f"{name} must be a non-empty list")
+            raise ValueError(
+                f"{name} must be a non-empty list of strings, e.g. [\"条件一\", \"条件二\"]"
+            )
         for item in event[name]:
             require_text(item, name)
     source = event.get("source")
@@ -166,7 +222,10 @@ def validate_event(event: dict) -> None:
         "observed",
         "inferred",
     }:
-        raise ValueError("Unknown source type")
+        raise ValueError(
+            "Missing or unknown source.type; use explicit_user (their own words), "
+            "observed (something they did) or inferred (your guess)"
+        )
     require_text(source.get("reference"), "source.reference")
     require_text(source.get("quote"), "source.quote")
     if event.get("status", "candidate") not in {"active", "candidate"}:
@@ -197,9 +256,14 @@ def validate_event(event: dict) -> None:
 def validate_query(event: dict) -> None:
     """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。"""
     if event.get("kind") not in KINDS:
-        raise ValueError("Unknown event kind")
+        raise ValueError(
+            f"Unknown event kind {event.get('kind')!r}; use one of: "
+            + ", ".join(sorted(KINDS))
+        )
     if event.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
+        raise ValueError(
+            f"Unknown scope {event.get('scope')!r}; use global, or project with a project_id"
+        )
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
@@ -213,7 +277,10 @@ def validate_query(event: dict) -> None:
         "observed",
         "inferred",
     }:
-        raise ValueError("Unknown source type")
+        raise ValueError(
+            "Missing or unknown source.type; use explicit_user (their own words), "
+            "observed (something they did) or inferred (your guess)"
+        )
 
 
 def empty_state() -> dict:
@@ -854,15 +921,41 @@ def load_state(root: Path) -> dict:
     return state
 
 
+FIRST_RULE_EXAMPLE = {
+    "kind": "preference",
+    "scope": "global",
+    "operation": "upsert",
+    "status": "candidate",
+    "statement": "示例：对外发的数字先跑一遍基准，对不上就不发",
+    "reason": "示例：发一次带错数字的版本，比晚一天发贵得多",
+    "conditions": ["示例：这条数字要对外"],
+    "exclusions": ["示例：只是本地看看"],
+    "source": {
+        "type": "explicit_user",
+        "reference": "示例：会话名或文件名",
+        "quote": "示例：把这里换成对方的原话",
+    },
+}
+
+EXAMPLE_NOTE = (
+    "这是一份模板，不是一条能留的判断：把 statement / reason / conditions / "
+    "exclusions / source.reference / source.quote 换成真实发生的原话再 "
+    "`intent learn --input <文件>`。status 是 candidate，不进 brief；确认它确实"
+    "成立，再把 status 改成 active 学一次。"
+)
+
 EPILOG = """\
 第一次用（路径换成你自己的）：
 
   intent init
   intent authorize --source "会话名或文件名" --quote "用户原话"
   intent project --id demo --name "示例项目" --intent "一句话目标" --expected-revision 0
-  intent learn --input templates/feedback.json --expected-revision 1
+  intent learn --example > 我的第一条判断.json
+  intent learn --input 我的第一条判断.json --expected-revision 1
   intent brief --project demo
 
+`learn --input` 要的是一份 JSON 的形状，`intent learn --example` 会打印一份最小
+可用的出来（也能 `| intent learn --input -` 直接从标准输入喂）。
 写入默认是关的，`init` 之后先 `authorize` 带上用户原话才写得进去。
 项目范围的判断只在自己项目里出现：`brief` 不带 `--project` 时只看全局，
 所以刚学完一条项目判断、`brief` 却是空的，多半是少了个 `--project`。"""
@@ -1038,6 +1131,11 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
     文件提交，不能承诺跨文件事务；中断后相同内容会复用原事件而非重复创建。
     原话真实性、语义查重及适用范围仍由执行者负责。
     """
+    if str(event.get("statement", "")).startswith("示例："):
+        raise ValueError(
+            "This is the `intent learn --example` template, not something that happened; "
+            "replace the 示例： text with the real words before learning it"
+        )
     validate_event(event)
     with write_lock(root):
         authorize(root)
@@ -1385,19 +1483,24 @@ def main() -> int:
         "--expected-revision", required=True, type=int, help="当前的 revision"
     )
     learner = commands.add_parser(
-        "learn", help="从一份反馈 JSON 学一条判断（形状见 templates/feedback.json）"
+        "learn", help="从一份反馈 JSON 学一条判断（形状用 --example 打印）"
     )
-    learner.add_argument(
+    source_group = learner.add_mutually_exclusive_group(required=True)
+    source_group.add_argument(
         "--input",
         type=Path,
-        required=True,
-        help="JSON 文件；字段：kind/scope/statement/reason/conditions/exclusions/source",
+        help="本地 JSON 文件路径，或 - 从标准输入读；必填 kind/scope/statement/"
+        "reason/conditions/exclusions/source，可选 project_id/status/operation",
+    )
+    source_group.add_argument(
+        "--example",
+        action="store_true",
+        help="打印一份最小可用的 JSON 模板（不写任何东西），改完再 --input 喂回来",
     )
     learner.add_argument(
         "--expected-revision",
-        required=True,
         type=int,
-        help="当前的 revision；对不上就拒绝，先重读再决定",
+        help="当前的 revision；对不上就拒绝，先重读再决定（--example 时不需要）",
     )
     reviewer = commands.add_parser(
         "review", help="拿一份参考文档，逐条复核判断是否仍然成立"
@@ -1449,7 +1552,7 @@ def main() -> int:
         elif args.command in {"asset-save", "asset-use"}:
             result = save_capability_input(
                 root,
-                read_json(args.input),
+                read_payload(args.input),
                 args.expected_revision,
                 usage=args.command == "asset-use",
             )
@@ -1482,13 +1585,22 @@ def main() -> int:
                     raise ValueError("Unknown asset in current scope")
                 result = {"revision": catalog["revision"], "asset": matches[0]}
         elif args.command == "record":
-            result = record(root, read_json(args.input))
+            result = record(root, read_payload(args.input))
         elif args.command == "apply":
             result = apply(root, args.event, args.expected_revision)
         elif args.command == "learn":
-            result = learn(root, read_json(args.input), args.expected_revision)
+            if args.example:
+                print(json.dumps(FIRST_RULE_EXAMPLE, ensure_ascii=False, indent=2))
+                print(EXAMPLE_NOTE, file=sys.stderr)
+                return 0
+            if args.expected_revision is None:
+                raise ValueError(
+                    "learn needs --expected-revision (the revision `check` prints); "
+                    "only --example works without it"
+                )
+            result = learn(root, read_payload(args.input), args.expected_revision)
         elif args.command == "outcome":
-            event = read_json(args.input)
+            event = read_payload(args.input)
             if event.get("kind") != "application" or "assessment" not in event:
                 raise ValueError("outcome requires application with assessment")
             result = learn(root, event, args.expected_revision)
@@ -1515,7 +1627,7 @@ def main() -> int:
                 result = show_items(state, events, args.id, args.project)
             else:
                 result = assess_feedback(
-                    state, events, read_json(args.input), args.limit
+                    state, events, read_payload(args.input), args.limit
                 )
         elif args.command == "review":
             result = review(root, args.reference, args.event)
