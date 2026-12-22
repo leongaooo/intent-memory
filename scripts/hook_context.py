@@ -97,13 +97,19 @@ def render(project_id: str | None, revision: int, project: list[dict], globals_:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root")
-    parser.add_argument("--cwd", default=os.getcwd())
-    parser.add_argument("--limit", type=int, default=6)
-    parser.add_argument("--global", dest="global_limit", type=int, default=3)
-    parser.add_argument("--max-chars", type=int, default=1200)
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--root", help="库目录；默认同 `intent --root` 的规则")
+    parser.add_argument("--cwd", default=os.getcwd(), help="按哪个目录找项目，默认当前目录")
+    parser.add_argument("--limit", type=int, default=6, help="项目判断最多几条")
+    parser.add_argument(
+        "--global",
+        dest="global_limit",
+        type=int,
+        default=3,
+        help="全局判断最多几条",
+    )
+    parser.add_argument("--max-chars", type=int, default=1200, help="输出的字符上限")
+    parser.add_argument("--json", action="store_true", help="输出 JSON 而不是给人看的纯文本")
+    parser.add_argument("--debug", action="store_true", help="出错时把细节一起打出来")
     args = parser.parse_args(argv)
 
     try:

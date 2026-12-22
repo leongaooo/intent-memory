@@ -576,6 +576,29 @@ def rule_card(rule: dict) -> dict:
     }
 
 
+def global_scope_hint(state: dict, project_id: str | None, shown: list) -> str | None:
+    """全局一个都没有、项目里却有：点明少的是哪个参数，别让人以为库是空的。"""
+    if project_id is not None or shown:
+        return None
+    projects = sorted(
+        {
+            rule.get("project_id")
+            for rule in state["rules"]
+            if rule["scope"] == "project"
+            and rule["status"] == "active"
+            and rule.get("project_id")
+        }
+    )
+    if not projects:
+        return None
+    listed = ", ".join(projects[:3])
+    more = "" if len(projects) <= 3 else f" and {len(projects) - 3} more"
+    return (
+        f"No global rules yet; {len(projects)} project(s) hold some ({listed}{more}). "
+        "Pass --project <id> to see them."
+    )
+
+
 def build_brief(
     state: dict,
     events: list[dict],
@@ -644,6 +667,9 @@ def build_brief(
     # 预算还是因为 limit 少给了条目」。只读其中一个都会把「被截断」误判成「没有」。
     result["budget_exceeded"] = encoded_size(result) > budget
     result["truncated_by"] = "budget" if result["budget_exceeded"] else stop_reason
+    hint = global_scope_hint(state, project_id, result["rules"])
+    if hint:
+        result["hint"] = hint
     return result
 
 
@@ -824,6 +850,19 @@ def load_state(root: Path) -> dict:
     validate_state(state)
     return state
 
+
+EPILOG = """\
+第一次用（路径换成你自己的）：
+
+  intent init
+  intent authorize --source "会话名或文件名" --quote "用户原话"
+  intent project --id demo --name "示例项目" --intent "一句话目标" --expected-revision 0
+  intent learn --input templates/feedback.json --expected-revision 1
+  intent brief --project demo
+
+写入默认是关的，`init` 之后先 `authorize` 带上用户原话才写得进去。
+项目范围的判断只在自己项目里出现：`brief` 不带 `--project` 时只看全局，
+所以刚学完一条项目判断、`brief` 却是空的，多半是少了个 `--project`。"""
 
 WRITE_HINT = (
     "Use the same CLI and store as init. Only with the user's consent, run "
@@ -1247,29 +1286,53 @@ def main() -> int:
         except ImportError:
             from hook_context import main as hook_main
         return hook_main(sys.argv[2:])
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=default_root())
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=default_root(),
+        help="库目录；默认 INTENT_HOME，其次仓库根，最后 ~/.intent-memory",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
-    authorizer = commands.add_parser("authorize")
-    authorizer.add_argument("--source", default=None)
-    authorizer.add_argument("--quote", default=None)
-    authorizer.add_argument("--off", action="store_true")
-    assets = commands.add_parser("assets")
-    assets.add_argument("--query", default="")
-    assets.add_argument("--project")
-    assets.add_argument("--workspace")
-    assets.add_argument("--limit", type=int, default=3)
-    assets.add_argument("--budget", type=int, default=3000)
-    assets.add_argument("--include-candidates", action="store_true")
-    asset_show = commands.add_parser("asset-show")
-    asset_show.add_argument("--id", required=True)
-    asset_show.add_argument("--project")
-    for command in ("asset-save", "asset-use"):
-        asset_writer = commands.add_parser(command)
-        asset_writer.add_argument("--input", type=Path, required=True)
-        asset_writer.add_argument("--expected-revision", type=int, required=True)
-    for command in ("init", "check", "index"):
-        commands.add_parser(command)
+    authorizer = commands.add_parser(
+        "authorize", help="打开写入开关；要留用户原话当证据"
+    )
+    authorizer.add_argument("--source", default=None, help="原话出处：会话名、文件名或链接")
+    authorizer.add_argument("--quote", default=None, help="用户原话本身，写入的唯一凭据")
+    authorizer.add_argument(
+        "--off", action="store_true", help="关上写入开关（不能再带 --source/--quote）"
+    )
+    assets = commands.add_parser("assets", help="检索可复用的能力素材")
+    assets.add_argument("--query", default="", help="查询词，留空表示全部")
+    assets.add_argument("--project", help="只看这个项目")
+    assets.add_argument("--workspace", help="按当前路径解析项目")
+    assets.add_argument("--limit", type=int, default=3, help="最多几条")
+    assets.add_argument("--budget", type=int, default=3000, help="返回内容的字符预算")
+    assets.add_argument(
+        "--include-candidates", action="store_true", help="连候选素材一起返回"
+    )
+    asset_show = commands.add_parser("asset-show", help="按 id 看一条素材")
+    asset_show.add_argument("--id", required=True, help="素材 id")
+    asset_show.add_argument("--project", help="只看这个项目")
+    for command, purpose in (
+        ("asset-save", "写入一条素材（JSON 用 templates/capability*.json 的形状）"),
+        ("asset-use", "记一次素材使用（JSON 同样）：写它比写印象可靠"),
+    ):
+        asset_writer = commands.add_parser(command, help=purpose)
+        asset_writer.add_argument("--input", type=Path, required=True, help="JSON 文件")
+        asset_writer.add_argument(
+            "--expected-revision", type=int, required=True, help="当前的 asset_revision"
+        )
+    for command, purpose in (
+        ("init", "建一个空库；已存在则不改"),
+        ("check", "体检：结构、索引、指纹都对不对"),
+        ("index", "重建检索索引"),
+    ):
+        commands.add_parser(command, help=purpose)
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
     mcp_config = commands.add_parser(
@@ -1279,50 +1342,80 @@ def main() -> int:
         "--client", default="generic", choices=["generic", "cursor", "claude", "vscode", "codex"]
     )
     mcp_config.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
-    search = commands.add_parser("search")
-    search.add_argument("--query", default="")
-    search.add_argument("--project")
-    search.add_argument("--limit", type=int, choices=range(1, 21), default=6)
-    brief = commands.add_parser("brief")
-    brief.add_argument("--query", default="")
-    brief.add_argument("--project")
-    brief.add_argument("--workspace")
-    brief.add_argument("--limit", type=int, choices=range(1, 21), default=5)
+    search = commands.add_parser("search", help="按关键词检索判断，返回命中的原文")
+    search.add_argument("--query", default="", help="查询词，留空表示全部")
+    search.add_argument("--project", help="只看这个项目；项目内判断只有带它才出现")
+    search.add_argument("--limit", type=int, choices=range(1, 21), default=6, help="最多几条")
+    brief = commands.add_parser(
+        "brief", help="输出当前该记住的判断（紧凑 JSON，给上下文用）"
+    )
+    brief.add_argument("--query", default="", help="按这轮任务筛一遍")
+    brief.add_argument("--project", help="只看这个项目；不带就只看全局判断")
+    brief.add_argument("--workspace", help="按当前路径解析项目")
+    brief.add_argument("--limit", type=int, choices=range(1, 21), default=5, help="最多几条")
     brief.add_argument(
         "--budget", type=int, default=6000, help="紧凑 JSON 字符预算，非 token"
     )
-    show = commands.add_parser("show")
-    show.add_argument("--id", action="append", required=True)
-    show.add_argument("--project")
-    assessor = commands.add_parser("assess")
-    assessor.add_argument("--input", type=Path, required=True)
-    assessor.add_argument("--limit", type=int, choices=range(1, 21), default=5)
+    show = commands.add_parser("show", help="按 id 看判断原文（可重复 --id）")
+    show.add_argument("--id", action="append", required=True, help="判断 id，可重复")
+    show.add_argument("--project", help="只看这个项目")
+    assessor = commands.add_parser(
+        "assess", help="拿一段动作描述，对现有判断做一次适用性评估"
+    )
+    assessor.add_argument("--input", type=Path, required=True, help="JSON 文件")
+    assessor.add_argument(
+        "--limit", type=int, choices=range(1, 21), default=5, help="最多拿几条判断来评估"
+    )
     commands.add_parser(
         "demo", help="用自带的三条合成判断跑一次 assess，不写任何东西"
     )
-    outcome = commands.add_parser("outcome")
-    outcome.add_argument("--input", type=Path, required=True)
-    outcome.add_argument("--expected-revision", required=True, type=int)
-    recorder = commands.add_parser("record")
-    recorder.add_argument("--input", type=Path, required=True)
-    applier = commands.add_parser("apply")
-    applier.add_argument("--event", required=True)
-    applier.add_argument("--expected-revision", required=True, type=int)
-    learner = commands.add_parser("learn")
-    learner.add_argument("--input", type=Path, required=True)
-    learner.add_argument("--expected-revision", required=True, type=int)
-    reviewer = commands.add_parser("review")
-    reviewer.add_argument("--reference", required=True)
-    reviewer.add_argument("--event", action="append", default=[])
-    project = commands.add_parser("project")
-    project.add_argument("--id", required=True)
-    project.add_argument("--name", required=True)
-    project.add_argument("--intent", required=True)
-    project.add_argument("--workspace", action="append", default=[])
-    project.add_argument("--expected-revision", required=True, type=int)
-    exporter = commands.add_parser("export")
-    exporter.add_argument("--mode", choices=("public", "private"), default="public")
-    exporter.add_argument("--output", type=Path, required=True)
+    outcome = commands.add_parser("outcome", help="记一次实际结果（判断用了之后对不对）")
+    outcome.add_argument("--input", type=Path, required=True, help="JSON 文件")
+    outcome.add_argument(
+        "--expected-revision", required=True, type=int, help="当前的 revision"
+    )
+    recorder = commands.add_parser("record", help="只记录事件，不改判断")
+    recorder.add_argument("--input", type=Path, required=True, help="JSON 文件")
+    applier = commands.add_parser("apply", help="把一条已记录事件应用到判断上")
+    applier.add_argument("--event", required=True, help="事件 id")
+    applier.add_argument(
+        "--expected-revision", required=True, type=int, help="当前的 revision"
+    )
+    learner = commands.add_parser(
+        "learn", help="从一份反馈 JSON 学一条判断（形状见 templates/feedback.json）"
+    )
+    learner.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="JSON 文件；字段：kind/scope/statement/reason/conditions/exclusions/source",
+    )
+    learner.add_argument(
+        "--expected-revision",
+        required=True,
+        type=int,
+        help="当前的 revision；对不上就拒绝，先重读再决定",
+    )
+    reviewer = commands.add_parser(
+        "review", help="拿一份参考文档，逐条复核判断是否仍然成立"
+    )
+    reviewer.add_argument("--reference", required=True, help="参考文档路径或标识")
+    reviewer.add_argument("--event", action="append", default=[], help="一并应用的事件 id")
+    project = commands.add_parser("project", help="注册或更新一个项目")
+    project.add_argument("--id", required=True, help="项目 id，判断里引用的就是这个")
+    project.add_argument("--name", required=True, help="项目名")
+    project.add_argument("--intent", required=True, help="一句话目标")
+    project.add_argument(
+        "--workspace", action="append", default=[], help="关联目录，可重复"
+    )
+    project.add_argument(
+        "--expected-revision", required=True, type=int, help="当前的 revision"
+    )
+    exporter = commands.add_parser("export", help="导出：public 走白名单，private 是全量")
+    exporter.add_argument(
+        "--mode", choices=("public", "private"), default="public", help="导出范围"
+    )
+    exporter.add_argument("--output", type=Path, required=True, help="写到哪个文件")
     args = parser.parse_args()
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
@@ -1434,6 +1527,9 @@ def main() -> int:
                 "project": state["projects"].get(args.project),
                 "matches": search_state(state, args.query, args.project, args.limit),
             }
+            hint = global_scope_hint(state, args.project, result["matches"])
+            if hint:
+                result["hint"] = hint
         elif args.command == "index":
             with write_lock(root):
                 state = load_state(root)

@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -1082,6 +1083,141 @@ class MissingStoreTests(unittest.TestCase):
         # ASCII locale used to kill.
         self.assertIn("authorize", result.stderr)
         self.assertIn("consent", result.stderr)
+
+
+class ScopeHintTests(unittest.TestCase):
+    """库里明明有判断、全局摘要却是空的：必须指出少的是 `--project`。"""
+
+    def setUp(self) -> None:
+        runs = SKILL_ROOT / "evals/runs"
+        runs.mkdir(exist_ok=True)
+        self.temporary = tempfile.TemporaryDirectory(prefix="scope-hint-", dir=runs)
+        self.root = Path(self.temporary.name)
+        intent.initialize(self.root)
+        (self.root / "data/authorization.json").write_bytes(
+            intent.json_bytes(
+                {
+                    "enabled": True,
+                    "source": "synthetic-test",
+                    "quote": "允许在这个测试资料库持续记录和整理。",
+                }
+            )
+        )
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def add_project(self, project_id: str, revision: int) -> None:
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id=project_id,
+                name=project_id,
+                intent="合成项目目标",
+                workspace=[],
+                expected_revision=revision,
+            ),
+        )
+
+    def test_hint_only_when_projects_hold_the_rules(self) -> None:
+        empty = intent.build_brief(intent.load_state(self.root), [], "", None)
+        self.assertNotIn("hint", empty, "空库不该冒出提示")
+
+        self.add_project("alpha", 0)
+        intent.learn(
+            self.root,
+            feedback(scope="project", project_id="alpha", kind="project-decision"),
+            1,
+        )
+        state = intent.load_state(self.root)
+        brief = intent.build_brief(state, [], "", None)
+        self.assertEqual(brief["rules"], [])
+        self.assertIn("alpha", brief["hint"])
+        self.assertIn("--project", brief["hint"])
+
+        scoped = intent.build_brief(state, [], "", "alpha")
+        self.assertTrue(scoped["rules"])
+        self.assertNotIn("hint", scoped, "按项目看得到的时候不该再提示")
+
+    def test_hint_absent_once_global_rule_exists(self) -> None:
+        self.add_project("alpha", 0)
+        intent.learn(
+            self.root,
+            feedback(scope="project", project_id="alpha", kind="project-decision"),
+            1,
+        )
+        intent.learn(self.root, feedback(), 2)
+        brief = intent.build_brief(intent.load_state(self.root), [], "", None)
+        self.assertEqual(len(brief["rules"]), 1)
+        self.assertNotIn("hint", brief)
+
+    def test_search_carries_the_same_hint(self) -> None:
+        self.add_project("alpha", 0)
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id="alpha",
+                kind="project-decision",
+                statement="角度值左对齐",
+            ),
+            1,
+        )
+        argv = ["intent.py", "--root", str(self.root), "search", "--query", "角度"]
+        out = io.StringIO()
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        payload = json.loads(out.getvalue())
+        self.assertEqual(payload["matches"], [])
+        self.assertIn("alpha", payload["hint"])
+
+
+class CliHelpTests(unittest.TestCase):
+    """`--help` 是唯一不需要读文档的入口：不许留空。"""
+
+    def test_every_subcommand_explains_itself(self) -> None:
+        script = SKILL_ROOT / "scripts/intent.py"
+        listing = subprocess.run(
+            [sys.executable, "-X", "utf8", str(script), "--help"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(listing.returncode, 0)
+        usage = listing.stdout.split("positional arguments:")[0]
+        braced = re.search(r"\{([a-z][a-z,\-]+)\}", usage)
+        self.assertIsNotNone(braced, "usage 里应该有子命令清单")
+        commands = braced.group(1).split(",")
+        self.assertGreaterEqual(len(commands), 20, "子命令列表不该只剩几个")
+        for command in commands:
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", str(script), command, "--help"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, command)
+            self.assertIn("options:", result.stdout, command)
+            # 中文折行会让 argparse 把说明推到下一行，所以要看「下一行有没有缩进」
+            lines = result.stdout.splitlines()
+            bare = []
+            for index, line in enumerate(lines):
+                stripped = line.strip()
+                if not re.fullmatch(r"-{1,2}[a-z][\w-]*(?: [A-Z\[][^\s]*)?", stripped):
+                    continue
+                following = lines[index + 1] if index + 1 < len(lines) else ""
+                if not following.startswith(" " * 24):
+                    bare.append(stripped)
+            self.assertEqual(bare, [], f"{command} 有选项没写说明：{bare}")
+
+    def test_quickstart_in_help_matches_the_real_flag_names(self) -> None:
+        script = SKILL_ROOT / "scripts/intent.py"
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", str(script), "--help"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertIn("intent authorize --source", result.stdout)
+        self.assertIn("intent learn --input", result.stdout)
+        self.assertIn("--project", result.stdout.split("第一次用")[-1])
 
 
 if __name__ == "__main__":
