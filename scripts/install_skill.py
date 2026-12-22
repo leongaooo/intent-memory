@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent.parent
+CHECKOUT_MARKERS = ("SKILL.md", "version.json")
 PRESERVED = {"data"}
 SKIP = {
     ".git",
@@ -42,9 +43,27 @@ SKIP = {
 }
 
 
+class NotACheckout(RuntimeError):
+    """手里这份不是检出副本，装不成技能目录。"""
+
+
 def tracked_files() -> list[Path] | None:
-    """仓库里只认 git 跟踪的文件：发布出去的就是这些，剩下的是本地垃圾。"""
+    """仓库里只认 git 跟踪的文件：发布出去的就是这些，剩下的是本地垃圾。
+
+    只有 `SOURCE` 本身就是仓库根时才算数。轮子装出来的 `install_skill` 躺在
+    `site-packages` 里，若它恰好在某个仓库的子目录下，`git ls-files` 会成功并
+    给出别人的文件清单——那比失败更糟，所以先比仓库根。
+    """
     try:
+        top = subprocess.run(
+            ["git", "-C", str(SOURCE), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            check=False,
+        )
+        if top.returncode != 0:
+            return None
+        if Path(top.stdout.decode("utf-8", "replace").strip()).resolve() != SOURCE:
+            return None
         result = subprocess.run(
             ["git", "-C", str(SOURCE), "ls-files", "-z"],
             capture_output=True,
@@ -55,6 +74,8 @@ def tracked_files() -> list[Path] | None:
     if result.returncode != 0:
         return None
     names = [name for name in result.stdout.decode("utf-8", "replace").split("\0") if name]
+    if not names:
+        return None
     return [Path(name) for name in names]
 
 
@@ -66,6 +87,9 @@ def source_files() -> list[Path]:
             for path in tracked
             if not (set(path.parts[:-1]) & SKIP or set(path.parts[:-1]) & PRESERVED)
         ]
+    missing = [marker for marker in CHECKOUT_MARKERS if not (SOURCE / marker).exists()]
+    if missing:
+        raise NotACheckout(SOURCE)
     files = []
     for path in sorted(SOURCE.rglob("*")):
         if not path.is_file():
@@ -222,6 +246,16 @@ def report(changes: dict, target: Path, dry: bool, seeded: bool = False) -> None
         print("data/ 会初始化（空的，0 条判断）" if dry else "data/ 未建（目标里没有 scripts/intent.py）")
 
 
+def not_a_checkout_message(directory: Path) -> str:
+    return (
+        f"这里没有 SKILL.md 和 version.json，不是检出副本：{directory}\n"
+        "（以前这种情形会把整个 Python 环境的 site-packages 复制进技能目录，包括 pip。）\n"
+        "从源码装一次：\n"
+        "  git clone https://github.com/leongaooo/intent-memory\n"
+        "  python -X utf8 intent-memory/scripts/install_skill.py --target <技能目录>"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, help="技能目录，比如 ~/.claude/skills/intent-memory")
@@ -232,7 +266,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     target = Path(args.target).expanduser().resolve()
-    changes = plan(target)
+    try:
+        changes = plan(target)
+    except NotACheckout as error:
+        print(not_a_checkout_message(Path(error.args[0])), file=sys.stderr)
+        return 2
     drift = len(changes["add"]) + len(changes["update"]) + len(changes["remove"])
 
     if args.check:

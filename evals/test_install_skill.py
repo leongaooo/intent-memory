@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -114,6 +117,44 @@ class FreshInstallTest(unittest.TestCase):
             target = Path(temporary) / "intent-memory"
             self.mod.install(target, self.mod.plan(target), dry_run=True, force=False)
             self.assertFalse((target / "data").exists(), "--dry-run 不许写盘")
+
+
+
+class WheelCopyTest(unittest.TestCase):
+    """从轮子装出来的那份手里没有 templates/，不许把 site-packages 当技能装出去。"""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.site = Path(self.temporary.name) / "site-packages"
+        package = self.site / "intent_memory"
+        package.mkdir(parents=True)
+        shutil.copy2(HERE.parent / "scripts" / "install_skill.py", package / "install_skill.py")
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (self.site / "pip").mkdir()
+        (self.site / "pip" / "__init__.py").write_text("print('别人的包')\n", encoding="utf-8")
+        self.target = Path(self.temporary.name) / "skills" / "intent-memory"
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def load_installed(self):
+        spec = importlib.util.spec_from_file_location(
+            "install_skill_from_wheel", self.site / "intent_memory" / "install_skill.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_refuses_instead_of_copying_site_packages(self):
+        module = self.load_installed()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = module.main(["--target", str(self.target), "--no-backup"])
+        self.assertEqual(code, 2)
+        self.assertFalse(self.target.exists(), "被拒绝时不该在目标里落下任何文件")
+        message = stderr.getvalue()
+        self.assertIn("git clone", message, "拒绝的时候要给出能照着做的下一步")
+        self.assertIn(str(self.site), message, "要点名看到的是哪个目录")
 
 
 if __name__ == "__main__":
