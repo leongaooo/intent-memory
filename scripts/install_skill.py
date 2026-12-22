@@ -144,15 +144,37 @@ def backup(target: Path, label: str) -> Path | None:
     return archive
 
 
+def seed_data(target: Path, dry: bool) -> bool:
+    """首次安装时把源的 `data/` 骨架搬过去。
+
+    只同步代码、连空的 `data/` 都不建的话，装完第一次 brief 就是
+    `Errno 2 ... data/state.json`。已经有 `data/` 的目录一个字节都不碰。
+    """
+    data = target / "data"
+    if data.exists():
+        return False
+    if dry:
+        return True
+    (data / "inbox").mkdir(parents=True, exist_ok=True)
+    for path in sorted((SOURCE / "data").rglob("*")):
+        if not path.is_file():
+            continue
+        destination = data / path.relative_to(SOURCE / "data")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, destination)
+    return True
+
+
 def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
     if target.exists() and any(target.iterdir()):
         if not (target / "SKILL.md").exists() and not force:
             print(f"{target} 里没有 SKILL.md，不像技能目录。确认是这里就加 --force。", file=sys.stderr)
             return 2
     if dry_run:
-        report(changes, target, dry=True)
+        report(changes, target, dry=True, seeded=seed_data(target, dry=True))
         return 0
     target.mkdir(parents=True, exist_ok=True)
+    seeded = seed_data(target, dry=False)
     for relative in changes["add"] + changes["update"]:
         destination = target / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -160,7 +182,7 @@ def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
     for relative in changes["remove"]:
         (target / relative).unlink()
     prune_empty(target)
-    report(changes, target, dry=False)
+    report(changes, target, dry=False, seeded=seeded)
     return 0
 
 
@@ -177,13 +199,16 @@ def prune_empty(target: Path) -> None:
             path.rmdir()
 
 
-def report(changes: dict, target: Path, dry: bool) -> None:
+def report(changes: dict, target: Path, dry: bool, seeded: bool = False) -> None:
     verb = "会" if dry else "已"
     print(f"源 {version_of(SOURCE)}（{rule_count(SOURCE)} 条判断）→ 目标 {version_of(target)}（{rule_count(target)} 条判断）")
     print(f"{verb}新增 {len(changes['add'])}、更新 {len(changes['update'])}、删除 {len(changes['remove'])}，未变 {changes['same']}")
     for relative in changes["remove"]:
         print(f"  - {relative}")
-    print("data/ 没动过" if not dry else "data/ 不会动")
+    if seeded:
+        print(f"data/ {verb}按源骨架创建（0 条判断，不会覆盖已有数据）")
+    else:
+        print("data/ 没动过" if not dry else "data/ 不会动")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     drift = len(changes["add"]) + len(changes["update"]) + len(changes["remove"])
 
     if args.check:
-        report(changes, target, dry=True)
+        report(changes, target, dry=True, seeded=seed_data(target, dry=True))
         return 1 if drift else 0
 
     if not args.no_backup:
