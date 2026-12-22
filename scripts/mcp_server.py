@@ -22,7 +22,35 @@ import tempfile
 from pathlib import Path
 
 SERVER_NAME = "intent-memory"
-SERVER_VERSION = "0.6.23"
+
+
+def server_version() -> str:
+    """报给客户端的版本号必须等于发出去的那个版本。
+
+    这里曾写死 `0.6.23`，而包已经发到 0.6.26 —— 客户端界面上显示的版本号会
+    连着三个版本都对不上，而它恰恰是用户报 issue 时唯一会顺手贴的东西。
+    优先读安装元数据（pip 装的那份），其次读仓库根的 version.json（直接跑脚本
+    的那份）；两边都读不到才退回 "unknown"，绝不猜。
+    """
+    try:
+        from importlib.metadata import version
+
+        return version("intent-memory")
+    except Exception:  # 未安装、或元数据损坏：往下走仓库内那份
+        pass
+    for candidate in (
+        Path(__file__).resolve().parent.parent / "version.json",
+        Path(__file__).resolve().parent.parent.parent / "version.json",
+    ):
+        if candidate.exists():
+            try:
+                return json.loads(candidate.read_text(encoding="utf-8"))["version"]
+            except (OSError, ValueError, KeyError):
+                continue
+    return "unknown"
+
+
+SERVER_VERSION = server_version()
 PROTOCOL_VERSION = "2025-06-18"
 
 TOOLS = [

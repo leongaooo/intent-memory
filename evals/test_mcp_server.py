@@ -270,3 +270,35 @@ class McpLearnTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class McpVersionTest(unittest.TestCase):
+    """客户端界面上显示的版本号要等于发出去的那个版本。
+
+    这里曾写死 `0.6.23`，包发到 0.6.26 后还挂着旧号；而 serverInfo 里的版本
+    正是用户报 issue 时唯一会顺手贴的东西。测试从仓库根读一次真相，再和
+    MCP 模块自报的号比——以后改版本号只改一处，忘了这里会立刻红。
+    """
+
+    def test_server_reports_the_version_in_the_repo(self) -> None:
+        declared = json.loads(
+            (SKILL_ROOT / "version.json").read_text(encoding="utf-8")
+        )["version"]
+        self.assertEqual(mcp.SERVER_VERSION, declared)
+
+    def test_initialize_answers_with_that_version(self) -> None:
+        # 走真的 stdio：serve() 把每个请求的答复内联写出来，只测常量会漏掉
+        # 「常量对但没接进答复」这种错。
+        request = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+        process = subprocess.run(
+            [sys.executable, "-X", "utf8", str(SKILL_ROOT / "scripts/mcp_server.py")],
+            input=json.dumps(request) + "\n",
+            capture_output=True, text=True, encoding="utf-8", timeout=30,
+        )
+        payload = json.loads(process.stdout.splitlines()[0])
+        info = payload["result"]["serverInfo"]
+        self.assertEqual(info["name"], "intent-memory")
+        declared = json.loads(
+            (SKILL_ROOT / "version.json").read_text(encoding="utf-8")
+        )["version"]
+        self.assertEqual(info["version"], declared)
