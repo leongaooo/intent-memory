@@ -1022,6 +1022,58 @@ class CliLocaleTests(unittest.TestCase):
         self.assertGreater(payload["candidates"][0]["similarity"], 0.2)
         self.assertNotIn("codec", result.stderr)
 
+class MissingStoreTests(unittest.TestCase):
+    """A store that was never created must say which command creates it.
+
+    `check` already explained itself, but every reading command went straight to
+    the state file and surfaced `[Errno 2] No such file or directory:
+    '/home/.../data/state.json'` — the first thing a `pip install` user sees, and
+    the least useful. The message now names `intent init` and the store it looked
+    at, and it is the same message from every command.
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="missing-store-")
+        self.env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"PYTHONUTF8", "PYTHONIOENCODING"}
+        }
+        self.env["INTENT_HOME"] = self.temporary.name
+        self.env["HOME"] = self.temporary.name
+        self.script = str(SKILL_ROOT / "scripts/intent.py")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def run_cli(self, *arguments: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, self.script, *arguments],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=self.env,
+        )
+
+    def test_reading_commands_point_at_init(self) -> None:
+        for command in ("brief", "search", "assets", "check"):
+            with self.subTest(command=command):
+                result = self.run_cli(command)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                # Compare the decoded message, not the raw stderr: JSON escapes
+                # the backslashes in a Windows path, so a substring test on the
+                # raw text only ever passes on POSIX.
+                message = json.loads(result.stderr)["error"]
+                self.assertIn("intent init", message)
+                self.assertIn(os.path.basename(self.temporary.name), message)
+                self.assertNotIn("Errno", message)
+
+    def test_init_is_still_the_way_out(self) -> None:
+        self.assertEqual(self.run_cli("init").returncode, 0)
+        result = self.run_cli("brief")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["revision"], 0)
+
     def test_init_guidance_is_readable_under_an_ascii_locale(self) -> None:
         result = self.run_cli("init")
         self.assertEqual(result.returncode, 0, result.stderr)
