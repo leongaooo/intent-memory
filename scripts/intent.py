@@ -1157,6 +1157,13 @@ def default_root() -> Path:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "hook":
+        # 会话钩子单独走一条路：输出是给人/宿主看的纯文本，不套 JSON 外壳。
+        try:
+            from .hook_context import main as hook_main
+        except ImportError:
+            from hook_context import main as hook_main
+        return hook_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=default_root())
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1180,6 +1187,8 @@ def main() -> int:
         asset_writer.add_argument("--expected-revision", type=int, required=True)
     for command in ("init", "check", "index"):
         commands.add_parser(command)
+    hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
+    hook.add_argument("rest", nargs=argparse.REMAINDER)
     search = commands.add_parser("search")
     search.add_argument("--query", default="")
     search.add_argument("--project")

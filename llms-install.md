@@ -79,11 +79,30 @@ uvx --from intent-memory intent authorize --source "chat 2026-12-21" --quote "�
 
 Call `memory_brief` once before substantive work on a project that may have prior decisions. Pass the registered project id verbatim. If a rule looks relevant but you need the reason or the exception, call `memory_show` with the rule id and the same project. Don't guess ids from directory names.
 
+## 8. Register the repo, then let the hook carry it
+
+`memory_brief` only returns project rules for a project the store knows. Register the working copy once — `intent project` also needs writes turned on, so do it after step 6:
+
+```bash
+uvx --from intent-memory intent project --id my-repo --name "My repo" \
+  --intent "what this checkout is for" --workspace /path/to/my-repo \
+  --expected-revision <revision printed by check>
+```
+
+Then the session hook, which is the only piece that does not depend on the model remembering to call anything:
+
+```bash
+uvx --from intent-memory intent hook --cwd /path/to/my-repo
+```
+
+Read-only. It prints the project's judgments plus a few global ones, or nothing at all when the directory is unregistered, the store is missing, or the workspace mapping is ambiguous — and it always exits 0. Any host that runs a command at session start and injects stdout can run it. Skip the hook and the skill is advisory again; say so instead of promising it runs every session.
+
 ## Verifying the install worked
 
 - `memory_check` returns `ok: true` and a revision.
 - `memory_brief` with no `project` returns global rules only, and an empty store returns an empty list rather than an error.
 - `memory_learn` before authorization returns an error naming the `authorize` command. That error is the expected behavior, not a broken install.
+- `intent hook --cwd <registered repo>` prints at least one line; `intent hook --cwd /tmp` prints nothing and exits 0.
 
 ## Uninstalling
 
