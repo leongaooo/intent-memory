@@ -9,8 +9,11 @@ import io
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -961,6 +964,68 @@ class IntentTests(unittest.TestCase):
             child["exclusions"], ["父规则的外溢边界", "另一条边界", "子规则自己的边界"]
         )
         self.assertTrue(intent.check(self.root)["ok"])
+class CliLocaleTests(unittest.TestCase):
+    """The CLI must speak UTF-8 even when the host locale says ASCII.
+
+    A bare container or a systemd unit reaches Python with LC_ALL=C or no LANG
+    at all; stdout is then encoded as ASCII and the first Chinese string either
+    crashes with a traceback (--help) or is reported as a codec error instead of
+    the real result. The MCP entry point always reconfigured its streams, the
+    CLI did not, so these run the real entry point in a subprocess with an
+    ASCII locale forced.
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="cli-locale-")
+        self.env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"PYTHONUTF8", "PYTHONIOENCODING", "PYTHONLEGACYWINDOWSSTDIO"}
+        }
+        # LC_ALL=C only makes Python 3.7+ coerce itself back to UTF-8 (PEP 538/540);
+        # PYTHONIOENCODING is the switch that actually forces an ASCII pipe, and it
+        # is also what a legacy Windows code page degrades to.
+        self.env.update({
+            "LC_ALL": "C",
+            "LANG": "C",
+            "PYTHONIOENCODING": "ascii",
+            "HOME": self.temporary.name,
+        })
+        self.script = str(SKILL_ROOT / "scripts/intent.py")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def run_cli(self, *arguments: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, self.script, *arguments],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=self.env,
+        )
+
+    def test_help_survives_an_ascii_locale(self) -> None:
+        result = self.run_cli("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("usage:", result.stdout)
+        self.assertNotIn("UnicodeEncodeError", result.stderr)
+
+    def test_demo_output_is_utf8_json_under_an_ascii_locale(self) -> None:
+        result = self.run_cli("demo")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertGreater(payload["candidates"][0]["similarity"], 0.2)
+        self.assertNotIn("codec", result.stderr)
+
+    def test_init_guidance_is_readable_under_an_ascii_locale(self) -> None:
+        result = self.run_cli("init")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("UnicodeEncodeError", result.stderr)
+        # The Chinese consent line goes to stderr; it is the first thing an
+        # ASCII locale used to kill.
+        self.assertIn("authorize", result.stderr)
+        self.assertIn("consent", result.stderr)
 
 
 if __name__ == "__main__":

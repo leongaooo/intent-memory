@@ -1207,7 +1207,28 @@ def default_root() -> Path:
     return Path.home() / ".intent-memory"
 
 
+def use_utf8_stdio() -> None:
+    """Write UTF-8 whatever the locale says.
+
+    A container, a systemd unit or a CI runner often reaches us with LC_ALL=C
+    or no LANG at all, and Python then encodes stdout with ASCII: the first
+    Chinese decision statement turns into a UnicodeEncodeError, which the
+    generic handler reports as a bare codec error. The MCP entry already
+    reconfigures both streams; the CLI did not, so `intent --help` died with a
+    traceback on a stock python image.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8")
+        except (OSError, ValueError):
+            continue
+
+
 def main() -> int:
+    use_utf8_stdio()
     if len(sys.argv) > 1 and sys.argv[1] == "hook":
         # 会话钩子单独走一条路：输出是给人/宿主看的纯文本，不套 JSON 外壳。
         try:
