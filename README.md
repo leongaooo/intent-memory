@@ -133,13 +133,15 @@ Both write tools follow the same authorization gate as the CLI. Check the tool t
 Neither the skill nor the MCP server can guarantee it gets called at kickoff — that depends on whether the model thinks of it. To make it a hard entry point, hang it on the host:
 
 ```bash
-python -X utf8 ~/.agents/skills/intent-memory/scripts/hook_context.py --cwd . --max-chars 1200
+intent hook --cwd .
 ```
+
+From a clone or a skill directory, `python -X utf8 scripts/intent.py hook --cwd .` is the same command.
 
 Read-only: it matches the current directory against registered workspaces and prints the project's judgments plus a few global ones as plain text. Unregistered directory, missing store, ambiguous workspace mapping — it prints nothing and exits 0, so it can never break a session. Any host that runs a command at session start and injects stdout works, e.g. Claude Code's `SessionStart`:
 
 ```json
-{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"python -X utf8 ~/.claude/skills/intent-memory/scripts/hook_context.py --cwd ."}]}]}}
+{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"intent hook --cwd ."}]}]}}
 ```
 
 No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff. The hook only carries a summary; reasons, quotes and exceptions still come from `brief` and `show`.

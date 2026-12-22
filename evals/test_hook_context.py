@@ -114,6 +114,20 @@ class HookContextTest(unittest.TestCase):
         self.assertNotIn("通用：", out)
         self.assertIn("snake_case", out)
 
+    def test_cli_exposes_hook(self):
+        """pip 装出来只有 intent 一个入口，钩子必须能从这里进。"""
+        import os
+        import subprocess
+
+        env = dict(os.environ, INTENT_HOME=str(self.home))
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", str(HERE.parent / "scripts" / "intent.py"), "hook", "--cwd", str(self.workspace)],
+            capture_output=True,
+            env=env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertIn("snake_case", result.stdout.decode("utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
