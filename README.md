@@ -166,7 +166,7 @@ We would rather learn from these projects than compete on a scoreboard — sever
 
 **[The three-arm test](BENCHMARK.md)** is the narrower question: with no memory, with a rules file, and with this tool, is the line that makes the right action possible actually in front of the agent? 18 synthetic cases, 6 of them controls, [one command](evals/memory_bench.py) rebuilds the table. A rules file that keeps every exception current matches the recall; it shows all 12 judgments per task, this tool shows 1.3.
 
-**[The applicability benchmark](evals/bench/APPLICABILITY.md)** asks the step after that one, which the three-arm test stops at: the line is in front of the reader, so what does the reader decide? One deterministic reader, seven memories built from the same 48 judgments across 16 roles, 96 tasks, scored by applicability error rate — a block that should have been an allow, or an allow that should have been a block:
+**[The applicability benchmark](evals/bench/APPLICABILITY.en.md)** asks the step after that one, which the three-arm test stops at: the line is in front of the reader, so what does the reader decide? One deterministic reader, seven memories built from the same 48 judgments across 16 roles, 96 tasks, scored by applicability error rate — a block that should have been an allow, or an allow that should have been a block:
 
 | memory in hand | AER | chars/task |
 | --- | --- | --- |
