@@ -78,6 +78,43 @@ class InstallSkillTest(unittest.TestCase):
             self.assertIn("data/state.json", bundle.namelist())
         archive.unlink()
 
+class FreshInstallTest(unittest.TestCase):
+    """全新目录：装完必须能用——`setUp()` 里手建 data/ 的那套测试看不见这个洞。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load()
+
+    def test_fresh_install_answers_brief(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "intent-memory"
+            self.mod.install(target, self.mod.plan(target), dry_run=False, force=False)
+            self.assertTrue((target / "data" / "state.json").exists(), "全新装完应当有一个空 store")
+            result = __import__("subprocess").run(
+                [sys.executable, "-X", "utf8", str(target / "scripts" / "intent.py"), "brief", "--query", "分页"],
+                cwd=str(target),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, (result.stderr or result.stdout)[-800:])
+            self.assertIn("rules", result.stdout)
+
+    def test_existing_store_is_not_reseeded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "intent-memory"
+            (target / "data").mkdir(parents=True)
+            state = {"rules": [{"statement": "别动我", "status": "active"}], "events": []}
+            (target / "data" / "state.json").write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+            self.mod.install(target, self.mod.plan(target), dry_run=False, force=False)
+            kept = json.loads((target / "data" / "state.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(kept["rules"]), 1, "已有判断必须原样留着")
+
+    def test_dry_run_says_it_would_create_without_creating(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "intent-memory"
+            self.mod.install(target, self.mod.plan(target), dry_run=True, force=False)
+            self.assertFalse((target / "data").exists(), "--dry-run 不许写盘")
+
 
 if __name__ == "__main__":
     unittest.main()

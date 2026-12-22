@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import filecmp
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -116,6 +117,35 @@ def rule_count(directory: Path) -> int:
         return 0
 
 
+def seed_data(target: Path) -> bool:
+    """给全新目录建一个空 store，用的是目标里刚装好的那份 CLI。
+
+    `data/` 在 PRESERVED 里、按设计跳过，所以全新目录装完是没有 store 的：
+    第一条 `intent brief` 会以 `[Errno 2] ... data/state.json` 结束——装了个
+    跑不起来的技能。而源目录、发布包、CI 的干净检出里都没有 `data/` 可复制
+    （它在 .gitignore 里），所以这里不复制任何东西，直接跑目标自带的
+    `scripts/intent.py init`：和用户装完手打一次是同一条路径。
+
+    返回是否真的初始化了。已有 `data/state.json` 时一个字节都不碰。
+    """
+    if (target / "data" / "state.json").exists():
+        return False
+    script = target / "scripts" / "intent.py"
+    if not script.exists():
+        return False
+    env = {key: value for key, value in os.environ.items() if key != "INTENT_HOME"}
+    result = subprocess.run(
+        [sys.executable, "-X", "utf8", str(script), "init"],
+        cwd=str(target),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"data/ 初始化失败：{(result.stderr or result.stdout).strip()[-800:]}")
+    return True
+
+
 def plan(target: Path) -> dict:
     wanted = set(source_files())
     have = set(target_files(target))
@@ -160,7 +190,8 @@ def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
     for relative in changes["remove"]:
         (target / relative).unlink()
     prune_empty(target)
-    report(changes, target, dry=False)
+    seeded = seed_data(target)
+    report(changes, target, dry=False, seeded=seeded)
     return 0
 
 
@@ -177,13 +208,18 @@ def prune_empty(target: Path) -> None:
             path.rmdir()
 
 
-def report(changes: dict, target: Path, dry: bool) -> None:
+def report(changes: dict, target: Path, dry: bool, seeded: bool = False) -> None:
     verb = "会" if dry else "已"
     print(f"源 {version_of(SOURCE)}（{rule_count(SOURCE)} 条判断）→ 目标 {version_of(target)}（{rule_count(target)} 条判断）")
     print(f"{verb}新增 {len(changes['add'])}、更新 {len(changes['update'])}、删除 {len(changes['remove'])}，未变 {changes['same']}")
     for relative in changes["remove"]:
         print(f"  - {relative}")
-    print("data/ 没动过" if not dry else "data/ 不会动")
+    if seeded:
+        print("data/ 已初始化（空的，0 条判断；不会覆盖已有数据）")
+    elif (target / "data" / "state.json").exists():
+        print("data/ 没动过")
+    else:
+        print("data/ 会初始化（空的，0 条判断）" if dry else "data/ 未建（目标里没有 scripts/intent.py）")
 
 
 def main(argv: list[str] | None = None) -> int:
