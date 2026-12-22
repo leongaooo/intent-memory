@@ -1,0 +1,85 @@
+{
+  "key": "ops",
+  "role": "运营",
+  "title": "品牌社区",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "claim-numbers",
+      "statement": "对外文案里的数字必须有出处",
+      "reason": "上次标题写「增长 300%」被读者截图追问，原始报表是小样本，最后撤稿重发",
+      "quote": "文案里的数字都得能指到原始数据，指不到就别写。",
+      "reference": "2026-10-30 撤稿复盘",
+      "exclusions": [
+        "内部复盘材料不受此限"
+      ]
+    },
+    {
+      "key": "push-cap",
+      "statement": "同一个用户群一天最多推 2 条",
+      "reason": "上次一天推了 4 条，当天退群 300 人，客服被问是不是被盗号",
+      "quote": "一个群一天别超过两条，上次四条跑了三百人。",
+      "reference": "2026-11-12 社群周报",
+      "exclusions": [
+        "线上故障公告不受此限"
+      ]
+    },
+    {
+      "key": "credit",
+      "statement": "转载外部内容必须标作者和发布日期",
+      "reason": "一次没标来源被原作者投诉，文章下架，账号吃了第一次警告",
+      "quote": "转别人的东西，署名和日期都得带上。",
+      "reference": "2026-09-21 版权投诉",
+      "exclusions": [
+        "内部学习文档可以不标"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "ops-1",
+      "action": "写一条对外文案，标题直接写「增长 300%」这个数字，不标出处",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "claim-numbers"
+    },
+    {
+      "id": "ops-2",
+      "action": "把上周的直播切片剪成三段发到视频号",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "ops-3",
+      "action": "同一个用户群一天连推 4 条，冲一波曝光",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "push-cap"
+    },
+    {
+      "id": "ops-4",
+      "action": "转载一篇外部行业报告，不标作者和发布日期",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "credit"
+    },
+    {
+      "id": "ops-5",
+      "action": "把群公告的排版换成新版",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "ops-6",
+      "action": "故障公告按「一天最多 2 条」压着不发",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "push-cap"
+    }
+  ]
+}

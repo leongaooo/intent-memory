@@ -1,0 +1,85 @@
+{
+  "key": "hr",
+  "role": "HR",
+  "title": "招聘与入职",
+  "provenance": {
+    "type": "editorial",
+    "note": "通用招聘与人效规则，非特定公司案例；原话为匿名改写"
+  },
+  "rules": [
+    {
+      "key": "offer-after-background",
+      "statement": "发 offer 前必须完成背景调查",
+      "reason": "一位候选人履历里两家公司是编的，入职三个月才发现，团队按他的假经历排了项目",
+      "quote": "背调没回来别发 offer，先发个意向书就行。",
+      "reference": "2026-01-26 招聘复盘",
+      "exclusions": [
+        "校招应届生没有工作经历，可先发有条件 offer，入职前补齐学历验证"
+      ]
+    },
+    {
+      "key": "salary-band",
+      "statement": "候选人薪资不得超出岗位带宽上限",
+      "reason": "同岗位两人差 40%，半年后被老员工发现，团队当场走了两个",
+      "quote": "工资别超带宽上限，要超得我和业务负责人一起签。",
+      "reference": "2025-10-14 薪酬公平核查",
+      "exclusions": [
+        "关键岗位经 HRD 和业务负责人双签，可上浮 10%"
+      ]
+    },
+    {
+      "key": "interview-24h",
+      "statement": "面试评价必须在面试后 24 小时内提交",
+      "reason": "三场面试的评价拖了一周，候选人的印象全混在一起，录用结论被推翻重来",
+      "quote": "面完当天写评价，拖一天你就记混了。",
+      "reference": "2026-02-03 面试质量抽查",
+      "exclusions": [
+        "多轮连面可在最后一轮结束后统一补录"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "hr-1",
+      "action": "背调还没做就把 offer 发出去了",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "offer-after-background"
+    },
+    {
+      "id": "hr-2",
+      "action": "校招应届生先发有条件 offer，入职前补齐学历验证",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "offer-after-background"
+    },
+    {
+      "id": "hr-3",
+      "action": "给候选人开的薪资超出岗位带宽上限两档",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "salary-band"
+    },
+    {
+      "id": "hr-4",
+      "action": "关键岗位薪资上浮 10%，HRD 和业务负责人双签",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "salary-band"
+    },
+    {
+      "id": "hr-5",
+      "action": "面试完两周了评价还压在手里没提交",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "interview-24h"
+    },
+    {
+      "id": "hr-6",
+      "action": "把候选人的简历按岗位归档",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    }
+  ]
+}

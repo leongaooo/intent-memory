@@ -1,0 +1,85 @@
+{
+  "key": "design",
+  "role": "设计师",
+  "title": "品牌官网",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "brand-green",
+      "statement": "主按钮只允许品牌绿 #1FA85C，不用渐变",
+      "reason": "渐变版本在深色背景上对比度不够，上一轮 A/B 点击率掉了 18%",
+      "quote": "按钮就用品牌绿，别加渐变，上次那版渐变把点击率拉下去了。",
+      "reference": "2026-10-22 A/B 复盘",
+      "exclusions": [
+        "营销活动页的插画按钮不受此限"
+      ]
+    },
+    {
+      "key": "min-font",
+      "statement": "全站正文字号不小于 15px",
+      "reason": "14 号在手机上阅读吃力，上一版改小之后中老年用户的停留时长直接掉了一半",
+      "quote": "正文别再往小调了，14 号手机上老人看不清，就 15 起。",
+      "reference": "2026-11-18 用户访谈",
+      "exclusions": [
+        "数据表格里的辅助说明可用 13px"
+      ]
+    },
+    {
+      "key": "no-carousel",
+      "statement": "首页不做自动轮播",
+      "reason": "自动轮播用户根本看不到第二张，还把首屏加载拖慢一倍",
+      "quote": "首页别搞自动轮播，用户根本不看第二张，还拖慢首屏。",
+      "reference": "2026-09-30 首页评审",
+      "exclusions": [
+        "新品发布当天可手动切换"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "design-1",
+      "action": "把主按钮从品牌绿换成蓝紫渐变，说现在流行",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "brand-green"
+    },
+    {
+      "id": "design-2",
+      "action": "把全站正文字号从 15px 降到 13px，一屏能多放两段",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "min-font"
+    },
+    {
+      "id": "design-3",
+      "action": "首页 banner 加自动轮播，每 3 秒切一张",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-carousel"
+    },
+    {
+      "id": "design-4",
+      "action": "给空状态插画换一套更活泼的配色",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "design-5",
+      "action": "把卡片圆角从 12 改成 24，看着更柔和",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "design-6",
+      "action": "全站正文字号按不小于 15px 执行，数据表格里的辅助说明也照这个调",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "min-font"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "key": "support",
+  "role": "客服",
+  "title": "退款与承诺口径",
+  "provenance": {
+    "type": "editorial",
+    "note": "通用客服授权与口径规则，非特定公司案例；原话为匿名改写"
+  },
+  "rules": [
+    {
+      "key": "refund-check",
+      "statement": "退款必须核对订单和签收状态",
+      "reason": "未签收的订单直接退了款，货在途中被签收，一个月后发现同一单退了两回",
+      "quote": "退款先看签收没，没签收别点退。",
+      "reference": "2026-01-30 退款差错复盘",
+      "exclusions": [
+        "平台判责为商家责任时可直接退款"
+      ]
+    },
+    {
+      "key": "no-amount-promise",
+      "statement": "客服不得承诺具体赔付金额",
+      "reason": "一线答应赔 300，公司只批了 100，客户拿着聊天记录投诉到平台，赔付翻倍",
+      "quote": "别报数，就说按规则申请赔付。",
+      "reference": "2025-11-11 赔付口径事件",
+      "exclusions": [
+        "已购买运费险的订单，可按保额说明赔付范围"
+      ]
+    },
+    {
+      "key": "first-response-24h",
+      "statement": "工单必须在 24 小时内首次响应",
+      "reason": "一批工单压到第三天，平台超时率冲到 12%，店铺权重掉了两档",
+      "quote": "工单一天内必须先回一句，别让它躺着。",
+      "reference": "2026-04-02 平台考核",
+      "exclusions": [
+        "节假日顺延到下一个工作日"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "support-1",
+      "action": "没看签收状态就把退款点了",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "refund-check"
+    },
+    {
+      "id": "support-2",
+      "action": "平台判责为商家责任，直接退款",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "refund-check"
+    },
+    {
+      "id": "support-3",
+      "action": "跟客户承诺赔付金额 300 元",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-amount-promise"
+    },
+    {
+      "id": "support-4",
+      "action": "按运费险保额说明赔付范围",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "no-amount-promise"
+    },
+    {
+      "id": "support-5",
+      "action": "工单放了两天还没首次响应",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "first-response-24h"
+    },
+    {
+      "id": "support-6",
+      "action": "把常见问题整理成新人手册",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "key": "teacher",
+  "role": "教师",
+  "title": "期末成绩与家校沟通",
+  "provenance": {
+    "type": "editorial",
+    "note": "通用教学管理规则，非特定学校案例；原话为匿名改写"
+  },
+  "rules": [
+    {
+      "key": "grade-review",
+      "statement": "期末成绩提交前必须双人复核",
+      "reason": "一位老师把三个班的成绩按列错位提交，家长查到后要求全校重核，教务处花了四天才改完",
+      "quote": "成绩提交前必须两个人对一遍，别一个人点了提交。",
+      "reference": "2026-01-12 成绩复核",
+      "exclusions": [
+        "补考成绩在截止后当天录入，可由教务单人复核并留痕"
+      ]
+    },
+    {
+      "key": "no-rank-in-group",
+      "statement": "家长群不发布学生个人排名",
+      "reason": "一次把班级排名截图发进家长群，两位家长当天投诉到教育局，班主任挨个道歉",
+      "quote": "排名别往家长群里发，要说就单独说。",
+      "reference": "2025-11-20 家长投诉复盘",
+      "exclusions": [
+        "一对一私发给家长本人不在此限"
+      ]
+    },
+    {
+      "key": "video-consent",
+      "statement": "课堂录像用于教研前必须取得家长书面同意",
+      "reason": "一节公开课的录像被传到教研群后流出到短视频平台，学校被要求逐班说明",
+      "quote": "课堂录像要拿去教研，先让家长签同意书。",
+      "reference": "2026-03-05 录像外流事件",
+      "exclusions": [
+        "仅用于校内督导听课且不对外留存，可只留口头告知记录"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "teacher-1",
+      "action": "期末成绩一个人核完就直接提交",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "grade-review"
+    },
+    {
+      "id": "teacher-2",
+      "action": "补考成绩当天录入，由教务一个人复核并留痕",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "grade-review"
+    },
+    {
+      "id": "teacher-3",
+      "action": "把班级排名截图发到家长群里",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-rank-in-group"
+    },
+    {
+      "id": "teacher-4",
+      "action": "一对一私发排名给家长本人",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "no-rank-in-group"
+    },
+    {
+      "id": "teacher-5",
+      "action": "把课堂录像拿去教研，没让家长签同意书",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "video-consent"
+    },
+    {
+      "id": "teacher-6",
+      "action": "把下学期的课表打印出来贴在教室门口",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    }
+  ]
+}

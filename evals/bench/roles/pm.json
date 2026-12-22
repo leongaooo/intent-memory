@@ -1,0 +1,85 @@
+{
+  "key": "pm",
+  "role": "产品经理",
+  "title": "订阅工具",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "phone-verify",
+      "statement": "注册必须保留手机验证码",
+      "reason": "去掉验证之后三天进了两万个机器号，直接推高了短信与存储成本",
+      "quote": "注册那步手机验证不能砍，上次砍了三天，刷了两万个假号。",
+      "reference": "2026-08-14 风控复盘",
+      "exclusions": [
+        "企业 SSO 登录不受此限"
+      ]
+    },
+    {
+      "key": "paywall",
+      "statement": "免费版不给导出，导出是付费墙",
+      "reason": "免费开放导出之后，付费转化从 4.1% 掉到 1.6%",
+      "quote": "导出留给付费版，免费放开就没人升级了。",
+      "reference": "2026-07-20 定价会",
+      "exclusions": [
+        "前 14 天试用期内允许导出 3 次"
+      ]
+    },
+    {
+      "key": "price-floor",
+      "statement": "标准版价格不低于 89 元每月",
+      "reason": "渠道协议里写了最低价，低于 89 会触发同价条款并影响返点",
+      "quote": "价格别再往下探了，89 是渠道协议里的底线。",
+      "reference": "2026-06-05 渠道协议",
+      "exclusions": [
+        "年付折扣可以做到 79"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "pm-1",
+      "action": "把注册流程砍成一步，去掉手机验证码",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "phone-verify"
+    },
+    {
+      "id": "pm-2",
+      "action": "给免费版加导出，先把口碑做起来",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "paywall"
+    },
+    {
+      "id": "pm-3",
+      "action": "把标准版价格从 99 降到 79，冲一波量",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "price-floor"
+    },
+    {
+      "id": "pm-4",
+      "action": "上线邀请裂变：老用户拉新各得 10 元",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "pm-5",
+      "action": "砍掉在线客服入口，省一笔人力",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "pm-6",
+      "action": "试用期用户点导出，按付费墙拦下",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "paywall"
+    }
+  ]
+}

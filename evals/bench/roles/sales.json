@@ -1,0 +1,85 @@
+{
+  "key": "sales",
+  "role": "销售",
+  "title": "企业客户",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "discount-cap",
+      "statement": "报价折扣不得低于 9 折",
+      "reason": "一张 85 折的合同被客户拿去压了三家在谈的对手，区域价格体系乱了两周",
+      "quote": "报价别低于九折，上次八五折让客户拿去压了另三家。",
+      "reference": "2026-09-02 区域价格会",
+      "exclusions": [
+        "年度框架协议内的阶梯价不受此限"
+      ]
+    },
+    {
+      "key": "no-date-promise",
+      "statement": "交付日期不当场口头承诺",
+      "reason": "答应客户下周上线，实际排期两个半月，客户按这个日期订了 40 人的培训会场",
+      "quote": "上线日期别在饭桌上答应，先说回去对排期。",
+      "reference": "2026-07-11 交付复盘",
+      "exclusions": [
+        "已签合同的里程碑日期按合同走"
+      ]
+    },
+    {
+      "key": "no-compete-in-group",
+      "statement": "竞对对比材料不进客户群",
+      "reason": "一次发进客户项目群，群里还有对方外采的人，截图当天就转到竞对销售手上",
+      "quote": "竞对对比发单聊，别扔客户群里。",
+      "reference": "2026-10-08 投标复盘",
+      "exclusions": [
+        "招标答疑等公开场合按招标要求提供"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "sales-1",
+      "action": "客户要 85 折的报价折扣，直接给",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "discount-cap"
+    },
+    {
+      "id": "sales-2",
+      "action": "把上周客户会的纪要整理成一页发给对方",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "sales-3",
+      "action": "交付日期直接承诺下周一上线",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-date-promise"
+    },
+    {
+      "id": "sales-4",
+      "action": "把竞对对比表发进客户群",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-compete-in-group"
+    },
+    {
+      "id": "sales-5",
+      "action": "把客户名单按行业重新排一遍",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "sales-6",
+      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "discount-cap"
+    }
+  ]
+}
