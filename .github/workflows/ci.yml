@@ -33,3 +33,7 @@ jobs:
 
       - name: Every scenario must hit three of five
         run: python -X utf8 evals/verify_scenarios.py /tmp/playground.json
+
+      - name: Applicability benchmark must hold its guard
+        if: matrix.python-version == '3.12'
+        run: python -X utf8 evals/applicability_bench.py --check

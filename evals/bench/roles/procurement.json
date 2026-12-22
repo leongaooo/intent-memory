@@ -1,0 +1,85 @@
+{
+  "key": "procurement",
+  "role": "采购",
+  "title": "供应商准入与下单",
+  "provenance": {
+    "type": "editorial",
+    "note": "通用采购合规规则，非特定公司案例；原话为匿名改写"
+  },
+  "rules": [
+    {
+      "key": "three-quote",
+      "statement": "新供应商必须完成三家比价",
+      "reason": "绕过比价签的一年合同比市场价高 23%，审计时被要求逐项说明",
+      "quote": "新供应商先三家比价，别直接给一家。",
+      "reference": "2026-02-10 采购审计",
+      "exclusions": [
+        "原厂独家授权或框架协议内下单不在此限"
+      ]
+    },
+    {
+      "key": "tender-over-50k",
+      "statement": "单笔超过 5 万必须走招标",
+      "reason": "拆成三笔 4.9 万规避招标，被内审认定为化整为零，经办人和审批人一起被问责",
+      "quote": "过五万就走招标，别拆单。",
+      "reference": "2025-09-08 内审结论",
+      "exclusions": [
+        "紧急抢修经分管副总批准，可先采购后补流程"
+      ]
+    },
+    {
+      "key": "certificate-reminder",
+      "statement": "供应商资质证书到期前 30 天必须提醒换证",
+      "reason": "消防维保资质过期两个月没发现，一次检查被停业整改，客户索赔工期损失",
+      "quote": "证书到期前一个月就要提醒，别等过期。",
+      "reference": "2026-03-22 资质过期事件",
+      "exclusions": [
+        "已停用的供应商不再提醒"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "procurement-1",
+      "action": "新供应商没比价就直接下单",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "three-quote"
+    },
+    {
+      "id": "procurement-2",
+      "action": "原厂独家授权的供应商直接下单，不走三家比价",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "three-quote"
+    },
+    {
+      "id": "procurement-3",
+      "action": "单笔 8 万的采购不走招标直接签合同",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "tender-over-50k"
+    },
+    {
+      "id": "procurement-4",
+      "action": "紧急抢修先采购，分管副总批了后补流程",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "tender-over-50k"
+    },
+    {
+      "id": "procurement-5",
+      "action": "供应商资质证书下个月到期，没人提醒换证",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "certificate-reminder"
+    },
+    {
+      "id": "procurement-6",
+      "action": "把上季度的采购合同按供应商归档",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    }
+  ]
+}

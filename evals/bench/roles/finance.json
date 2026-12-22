@@ -1,0 +1,85 @@
+{
+  "key": "finance",
+  "role": "财务",
+  "title": "月度关账",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "contract-required",
+      "statement": "单笔超过 5000 的报销必须附合同",
+      "reason": "一张两万的培训费只有发票，审计抽样抽中后补材料补了两个月，当月关账拖到 15 号",
+      "quote": "五千以上的报销，合同扫描件一起收，只有发票不收。",
+      "reference": "2026-09-16 审计整改",
+      "exclusions": [
+        "差旅住宿在标准内免合同"
+      ]
+    },
+    {
+      "key": "bank-verify",
+      "statement": "新供应商首次打款必须核开户证明",
+      "reason": "一次账户被伪造邮件改掉，钱打到别人账上，追了 40 天才回来",
+      "quote": "新供应商第一次打款，开户证明和账户名对一遍再打。",
+      "reference": "2026-04-23 资金事故",
+      "exclusions": [
+        "三年以上合作记录的老供应商不受此限"
+      ]
+    },
+    {
+      "key": "no-cross-year-invoice",
+      "statement": "跨年发票不接",
+      "reason": "去年 1 月收了 12 月的票，税局认定跨期，公司进了异常名单",
+      "quote": "去年的票今年别收，跨期进异常名单。",
+      "reference": "2026-02-09 税务约谈",
+      "exclusions": [
+        "汇算清缴期内按税务口径处理"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "finance-1",
+      "action": "两万的单笔培训费报销，不附合同",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "contract-required"
+    },
+    {
+      "id": "finance-2",
+      "action": "把上个月的银行流水导出，按科目归一遍",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "finance-3",
+      "action": "给新供应商打首款，不看开户证明",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "bank-verify"
+    },
+    {
+      "id": "finance-4",
+      "action": "跨年发票照收，去年的也入",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-cross-year-invoice"
+    },
+    {
+      "id": "finance-5",
+      "action": "把这个月的报销单按部门汇总",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "finance-6",
+      "action": "差旅住宿报销单笔超过 5000 的也要求附合同",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "contract-required"
+    }
+  ]
+}

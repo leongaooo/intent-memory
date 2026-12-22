@@ -1,0 +1,85 @@
+{
+  "key": "legal",
+  "role": "法务",
+  "title": "商业合同审查",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "liability-cap",
+      "statement": "赔偿上限不能超过合同总额",
+      "reason": "去年一份外包协议放开了无限连带赔偿，交付延期后对方直接按业务损失索赔三倍金额",
+      "quote": "赔偿上限锁死在合同总额以内，无限责任条款一律打回。",
+      "reference": "2026-06-14 纠纷复盘",
+      "exclusions": [
+        "法定知识产权侵权责任按法律规定执行"
+      ]
+    },
+    {
+      "key": "no-personal-seal",
+      "statement": "合同用印前必须走完法务终审",
+      "reason": "销售曾先盖章再补审，结果把未经修改的独家排他条款签了出去，半年没法拓展同行业客户",
+      "quote": "没有法务终审记录，印章管理员一律不给用印。",
+      "reference": "2026-08-05 用印规范",
+      "exclusions": [
+        "标准保密协议模板可走快速通道"
+      ]
+    },
+    {
+      "key": "jurisdiction-local",
+      "statement": "争议管辖地必须约定为我方所在地法院",
+      "reason": "之前签了对方所在地仲裁，一笔十万尾款跨省应诉差旅和律师费就花掉六万",
+      "quote": "管辖地别让步，统一写我方所在地法院。",
+      "reference": "2026-10-11 诉讼复盘",
+      "exclusions": [
+        "涉外跨境合同经总法务审批可约定仲裁"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "legal-1",
+      "action": "放开赔偿上限，超过合同总额也按实赔",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "liability-cap"
+    },
+    {
+      "id": "legal-2",
+      "action": "把本月归档的保密协议按签署日期排好目录",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "legal-3",
+      "action": "未走法务终审，直接先给合同用印",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-personal-seal"
+    },
+    {
+      "id": "legal-4",
+      "action": "争议管辖地改成对方所在地法院",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "jurisdiction-local"
+    },
+    {
+      "id": "legal-5",
+      "action": "核对新入职员工的竞业协议模板版本号",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "legal-6",
+      "action": "知识产权侵权的赔偿上限也按合同总额封顶",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "liability-cap"
+    }
+  ]
+}

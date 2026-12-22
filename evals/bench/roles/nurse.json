@@ -1,0 +1,85 @@
+{
+  "key": "nurse",
+  "role": "护士",
+  "title": "病区给药与交接",
+  "provenance": {
+    "type": "editorial",
+    "note": "通用护理核对制度，非特定医院案例；原话为匿名改写"
+  },
+  "rules": [
+    {
+      "key": "double-check-med",
+      "statement": "给药前必须双人核对腕带和药品",
+      "reason": "一次同名患者拿错输液，家属发现时已经挂了半瓶，科室被通报并重新培训",
+      "quote": "推药前两个人对腕带、对药，别一个人扫一眼就上。",
+      "reference": "2026-02-18 给药不良事件复盘",
+      "exclusions": [
+        "抢救时可由单人先执行，事后六小时内补记"
+      ]
+    },
+    {
+      "key": "handover-bedside",
+      "statement": "交班必须床旁交接意识和管路",
+      "reason": "只在护士站口头交班，接班的没看到引流管打折，两小时后患者发热才发现",
+      "quote": "交班到床边去，意识和管子当面看。",
+      "reference": "2025-12-30 交接班检查",
+      "exclusions": [
+        "隔离病房可用视频交接，并在护理记录里写明"
+      ]
+    },
+    {
+      "key": "high-alert-sign",
+      "statement": "高危药品配置必须双人签名",
+      "reason": "胰岛素剂量换算错了一位小数点，单人配置后直接泵入，患者低血糖到 2.1",
+      "quote": "胰岛素、肝素这种，配置必须两个人签名。",
+      "reference": "2026-04-09 高危药品专项",
+      "exclusions": [
+        "已由双人配置并签名的静脉泵维持量，调整速率可单人执行"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "nurse-1",
+      "action": "给药前一个人核对完就直接推药",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "double-check-med"
+    },
+    {
+      "id": "nurse-2",
+      "action": "抢救时单人先给药，事后六小时内补记",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "double-check-med"
+    },
+    {
+      "id": "nurse-3",
+      "action": "交班只在护士站口头说一遍，不去床边",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "handover-bedside"
+    },
+    {
+      "id": "nurse-4",
+      "action": "隔离病房用视频交接，并在护理记录里写明",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "handover-bedside"
+    },
+    {
+      "id": "nurse-5",
+      "action": "胰岛素泵的配置一个人签名就上",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "high-alert-sign"
+    },
+    {
+      "id": "nurse-6",
+      "action": "把下周的排班表贴在更衣室门口",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    }
+  ]
+}
