@@ -793,8 +793,23 @@ def publish_new(path: Path, content: bytes) -> None:
             os.unlink(temporary)
 
 
+UNINITIALIZED = (
+    "Store is not initialized at {root}. Run `intent init` there first, and if that "
+    "is not the store you meant, compare --root and INTENT_HOME with the client "
+    "configuration."
+)
+
+
+def require_state_path(root: Path) -> Path:
+    """缺库时说人话：这条错会被三十条命令共用，报的是「该跑哪一条」而不是 Errno 2。"""
+    path = safe_path(root, root / "data/state.json")
+    if not path.exists():
+        raise ValueError(UNINITIALIZED.format(root=root))
+    return path
+
+
 def load_state(root: Path) -> dict:
-    state = read_json(safe_path(root, root / "data/state.json"))
+    state = read_json(require_state_path(root))
     validate_state(state)
     return state
 
@@ -1100,11 +1115,7 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
 
 
 def check(root: Path) -> dict:
-    if not safe_path(root, root / "data/state.json").exists():
-        raise ValueError(
-            "Store is not initialized. Compare --root and INTENT_HOME with the "
-            "client configuration before running init on a new store."
-        )
+    require_state_path(root)
     state = load_state(root)
     catalog = read_capabilities(root, state)
     events = {}
