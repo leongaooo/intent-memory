@@ -28,6 +28,11 @@ mcp = load_mcp()
 
 
 class McpLearnTest(unittest.TestCase):
+    def test_server_version_tracks_version_json(self):
+        """serverInfo 里的版本号不能是手写常量——它曾经落后三个版本。"""
+        expected = json.loads((SKILL_ROOT / "version.json").read_text(encoding="utf-8"))["version"]
+        self.assertEqual(mcp.server_version(), expected)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
