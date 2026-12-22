@@ -145,23 +145,29 @@ def backup(target: Path, label: str) -> Path | None:
 
 
 def seed_data(target: Path, dry: bool) -> bool:
-    """首次安装时把源的 `data/` 骨架搬过去。
+    """首次安装时用一个空的 store 初始化目标目录（调装好的那份 `intent init`）。
 
     只同步代码、连空的 `data/` 都不建的话，装完第一次 brief 就是
     `Errno 2 ... data/state.json`。已经有 `data/` 的目录一个字节都不碰。
+    不复制源的 `data/`——它在 .gitignore 里，发布出去的包里根本没有。
     """
     data = target / "data"
     if data.exists():
         return False
     if dry:
         return True
-    (data / "inbox").mkdir(parents=True, exist_ok=True)
-    for path in sorted((SOURCE / "data").rglob("*")):
-        if not path.is_file():
-            continue
-        destination = data / path.relative_to(SOURCE / "data")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, destination)
+    entry = target / "scripts" / "intent.py"
+    result = subprocess.run(
+        [sys.executable, "-X", "utf8", str(entry), "init"],
+        cwd=str(target),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0 or not (data / "state.json").exists():
+        raise SystemExit(
+            f"装好了代码，但初始化 data/ 失败：{(result.stderr or result.stdout).strip()}"
+        )
     return True
 
 
@@ -174,13 +180,13 @@ def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
         report(changes, target, dry=True, seeded=seed_data(target, dry=True))
         return 0
     target.mkdir(parents=True, exist_ok=True)
-    seeded = seed_data(target, dry=False)
     for relative in changes["add"] + changes["update"]:
         destination = target / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SOURCE / relative, destination)
     for relative in changes["remove"]:
         (target / relative).unlink()
+    seeded = seed_data(target, dry=False)
     prune_empty(target)
     report(changes, target, dry=False, seeded=seeded)
     return 0
