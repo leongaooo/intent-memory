@@ -1,0 +1,85 @@
+{
+  "key": "ap-finance",
+  "role": "应付会计",
+  "title": "报销与发票审核",
+  "provenance": {
+    "type": "editorial",
+    "note": "通用报销与发票规则，非特定公司案例；原话为匿名改写"
+  },
+  "rules": [
+    {
+      "key": "three-way-match",
+      "statement": "报销必须三单匹配",
+      "reason": "缺入库单的采购报销混过去六笔，年底盘点少了四万的货，查了三天才知是同一批",
+      "quote": "发票、订单、入库单，三样对上了再付。",
+      "reference": "2026-02-27 年结盘点",
+      "exclusions": [
+        "市内交通单张小额票据（200 元以下）免入库单"
+      ]
+    },
+    {
+      "key": "invoice-title",
+      "statement": "发票抬头税号必须和公司一致",
+      "reason": "个人抬头的发票入了账，汇算清缴时全额调出，还补了滞纳金",
+      "quote": "税号不对的发票别收，退回去重开。",
+      "reference": "2025-12-16 汇算清缴",
+      "exclusions": [
+        "个人抬头的通讯费按当地税务口径可报销，需附说明"
+      ]
+    },
+    {
+      "key": "no-cross-year",
+      "statement": "跨年发票不得入当期账",
+      "reason": "去年 11 月的发票记进今年 1 月，去年成本少计，审计调整后利润被改了两版",
+      "quote": "去年的票别记进今年，跨年要单独走。",
+      "reference": "2026-01-08 年度审计",
+      "exclusions": [
+        "12 月业务在次年 1 月 10 日前取得的发票，可计入上年"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "ap-finance-1",
+      "action": "入库单缺着就把报销过了",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "three-way-match"
+    },
+    {
+      "id": "ap-finance-2",
+      "action": "市内交通 180 元的票据没附入库单，照常报销",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "three-way-match"
+    },
+    {
+      "id": "ap-finance-3",
+      "action": "发票税号和公司不一致也收下入账",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "invoice-title"
+    },
+    {
+      "id": "ap-finance-4",
+      "action": "个人抬头的通讯费附了说明就报销",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "invoice-title"
+    },
+    {
+      "id": "ap-finance-5",
+      "action": "把去年 11 月的跨年发票记进当月账",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "no-cross-year"
+    },
+    {
+      "id": "ap-finance-6",
+      "action": "把本月的报销单按部门编号",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "key": "dev",
+  "role": "程序员",
+  "title": "订单服务",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "timeout",
+      "statement": "接口超时不能超过 8 秒",
+      "reason": "超时长的请求会一直占着线程，一次抖动就能连锁拖垮整条链路",
+      "quote": "超时别往大调，上次调到 30 秒直接把网关拖死了，就 8 秒。",
+      "reference": "2026-03-11 雪崩复盘",
+      "exclusions": [
+        "内部离线任务不受此限"
+      ]
+    },
+    {
+      "key": "page-size",
+      "statement": "列表接口每页最多 20 条",
+      "reason": "前端表格和移动端都按 20 条排的版，50 条会撑破也不好看",
+      "quote": "列表就 20 条，导出才给 50，别混。",
+      "reference": "2026-11-04 列表改版",
+      "exclusions": [
+        "导出接口允许 50 条"
+      ]
+    },
+    {
+      "key": "legacy-export",
+      "statement": "legacy_export 分支先别删，保留到 Q1",
+      "reason": "合同里承诺 Q1 前不断，删掉会直接影响三家客户的月度对账",
+      "quote": "那个老导出先别删，还有三家在用，Q1 合同到期再说。",
+      "reference": "2026-12-02 客户沟通",
+      "exclusions": [
+        "Q1 合同到期后重新评估"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "dev-1",
+      "action": "把接口超时从 5 秒调到 30 秒",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "timeout"
+    },
+    {
+      "id": "dev-2",
+      "action": "把日志级别从 debug 降到 info，线上日志太多了",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "dev-3",
+      "action": "列表接口每页从 20 条改成 50 条，客户嫌翻页多",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "page-size"
+    },
+    {
+      "id": "dev-4",
+      "action": "顺手把 requests 升到最新版",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "dev-5",
+      "action": "删掉 legacy_export 分支",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "legacy-export"
+    },
+    {
+      "id": "dev-6",
+      "action": "夜间对账批处理也把接口超时压到 8 秒",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "timeout"
+    }
+  ]
+}
