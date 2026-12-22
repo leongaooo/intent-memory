@@ -376,8 +376,11 @@ def overlap_scores(needle: set[str], grams: set[str], text: str) -> dict:
 
 def looks_duplicate(scores: dict, relaxed: bool = False) -> bool:
     """查重线：词面优先；拼写片段只在同时有整词重合时兜底，避免撞上常用词。"""
-    floor_similarity = 0.2 if relaxed else 0.25
-    floor_coverage = 0.2 if relaxed else 0.25
+    # 0.25 这条线来自查重场景，对「这次该看哪条判断」偏紧：基准里它漏掉的两件
+    # （面试评价压两周、8 万采购不走招标）词面重合度都在 0.20-0.25 之间。降到 0.20
+    # 只把这两件捞回来，误拦一件没多；再往下到 0.10 没有任何变化，所以停在这里。
+    floor_similarity = 0.2
+    floor_coverage = 0.2
     if scores["similarity"] >= floor_similarity:
         return True
     if scores["overlap"] >= 2 and scores["coverage"] >= floor_coverage:
