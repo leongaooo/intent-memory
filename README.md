@@ -128,6 +128,22 @@ Three read tools — `memory_brief`, `memory_show`, `memory_check` — and two w
 
 Both write tools follow the same authorization gate as the CLI. Check the tool trace for the correct project ID and the answer for the exception, even when the client lists all five tools.
 
+## Make it fire every time (session hook)
+
+Neither the skill nor the MCP server can guarantee it gets called at kickoff — that depends on whether the model thinks of it. To make it a hard entry point, hang it on the host:
+
+```bash
+python -X utf8 ~/.agents/skills/intent-memory/scripts/hook_context.py --cwd . --max-chars 1200
+```
+
+Read-only: it matches the current directory against registered workspaces and prints the project's judgments plus a few global ones as plain text. Unregistered directory, missing store, ambiguous workspace mapping — it prints nothing and exits 0, so it can never break a session. Any host that runs a command at session start and injects stdout works, e.g. Claude Code's `SessionStart`:
+
+```json
+{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"python -X utf8 ~/.claude/skills/intent-memory/scripts/hook_context.py --cwd ."}]}]}}
+```
+
+No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff. The hook only carries a summary; reasons, quotes and exceptions still come from `brief` and `show`.
+
 ## Commands
 
 | Command | What it answers |
