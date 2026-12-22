@@ -120,6 +120,22 @@ git clone --depth 1 https://github.com/leongaooo/intent-memory.git ~/.claude/ski
 
 `memory_learn` 和 `memory_withdraw` 遵循 CLI 的同一写入授权。客户端列出工具后，仍需检查助手是否调用了工具、传入了正确的项目 ID 并按例外回答。
 
+## 让它每次生效（会话钩子）
+
+技能和 MCP 都回答不了"这次开工到底读了没有"——那取决于模型当次是否想起。要变成硬入口，得挂在宿主上：
+
+```bash
+python -X utf8 ~/.agents/skills/intent-memory/scripts/hook_context.py --cwd . --max-chars 1200
+```
+
+这条命令只读：按当前目录匹配已登记的工作区，把项目判断和几条通用判断打成一段纯文本。目录没登记、库不存在、工作区映射有歧义时什么都不输出、退出 0，不会把会话弄挂。凡是支持"会话开始时执行命令、把 stdout 注入上下文"的宿主都能直接挂，例如 Claude Code 的 `SessionStart`：
+
+```json
+{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"python -X utf8 ~/.claude/skills/intent-memory/scripts/hook_context.py --cwd ."}]}]}}
+```
+
+宿主不支持钩子，就在 `AGENTS.md` 里写一行"开工先跑这条命令"。钩子只贴一段摘要，要理由、原话、例外还是得 `brief` 和 `show`。
+
 ## 命令
 
 | 命令 | 回答什么 |
