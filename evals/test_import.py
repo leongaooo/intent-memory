@@ -133,6 +133,23 @@ class ImporterTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 intent.import_apply(self.root, self.payload(**broken), None)
 
+    def test_rejection_names_the_empty_field(self) -> None:
+        """只说「缺 reason / conditions / exclusions」等于什么都没说。
+
+        实测里最常见的是 reason 与 conditions 都填了、只有 exclusions 空着
+        （scan 的默认值就是空），报错却仍把三项一起列出来。
+        """
+        cases = (("reason", "reason"), ("conditions", "conditions"), ("exclusions", "exclusions"))
+        for field, expected in cases:
+            with self.assertRaises(ValueError) as caught:
+                intent.import_apply(self.root, self.payload(**{field: [] if field != "reason" else ""}), 0)
+            message = str(caught.exception)
+            listed = message.split("。")[0]  # 只查点名那半句，结尾的解释不算
+            self.assertIn(expected, listed)
+            for other, _ in cases:
+                if other != field:
+                    self.assertNotIn(other, listed, f"只有 {field} 是空的，不该提 {other}")
+
     def test_apply_rejects_whole_batch_when_one_is_incomplete(self) -> None:
         payload = self.payload()
         payload["candidates"].append(

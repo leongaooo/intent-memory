@@ -1273,18 +1273,25 @@ def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
         raise ValueError("scope must be global or project")
     project_id = payload.get("project_id")
     accepted = [item for item in payload["candidates"] if item.get("accept") is True]
-    incomplete = [
-        item.get("index")
-        for item in accepted
-        if not str(item.get("reason") or "").strip()
-        or not item.get("conditions")
-        or not item.get("exclusions")
-    ]
-    if incomplete:
+    gaps: list[str] = []
+    for item in accepted:
+        empty = [
+            name
+            for name, filled in (
+                ("reason", str(item.get("reason") or "").strip()),
+                ("conditions", item.get("conditions")),
+                ("exclusions", item.get("exclusions")),
+            )
+            if not filled
+        ]
+        if empty:
+            gaps.append(f"#{item.get('index')}: {', '.join(empty)}")
+    if gaps:
         raise ValueError(
-            "重复拒绝：这些候选缺 reason / conditions / exclusions → "
-            + ", ".join(str(index) for index in incomplete)
-            + "。只有结论的规矩正是本工具拒绝入库的东西。"
+            "入库被整批拒绝，一个字都没写："
+            + "; ".join(gaps)
+            + "。这三项工具不代填——scan 的候选 exclusions 默认为空，得逐条写清"
+            "「什么条件成立」「什么情况不成立」，再拿同一个 --input 重跑。"
         )
     imported: list[dict] = []
     applied: list[dict] = []
