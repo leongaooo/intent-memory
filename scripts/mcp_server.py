@@ -22,8 +22,33 @@ import tempfile
 from pathlib import Path
 
 SERVER_NAME = "intent-memory"
-SERVER_VERSION = "0.6.23"
 PROTOCOL_VERSION = "2025-06-18"
+
+
+def server_version() -> str:
+    """装在包里问元数据，跑在仓库里读 version.json；都没有就报 unknown。
+
+    手写常量会在每次发版后对不上——0.6.24 到 0.6.26 一直报 0.6.23。
+    """
+    try:
+        from importlib.metadata import version
+
+        return version("intent-memory")
+    except Exception:
+        pass
+    for candidate in (
+        Path(__file__).resolve().parent.parent / "version.json",
+        Path(__file__).resolve().parent / "version.json",
+    ):
+        if candidate.is_file():
+            try:
+                return json.loads(candidate.read_text(encoding="utf-8"))["version"]
+            except Exception:
+                continue
+    return "unknown"
+
+
+SERVER_VERSION = server_version()
 
 TOOLS = [
     {
