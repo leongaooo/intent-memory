@@ -1208,6 +1208,12 @@ def default_root() -> Path:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
+        try:
+            from .install_skill import main as install_main
+        except ImportError:
+            from install_skill import main as install_main
+        return install_main(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "hook":
         # 会话钩子单独走一条路：输出是给人/宿主看的纯文本，不套 JSON 外壳。
         try:
@@ -1240,6 +1246,10 @@ def main() -> int:
         commands.add_parser(command)
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
+    install_skill = commands.add_parser(
+        "install-skill", help="把技能文档装进宿主目录（不动 data/）"
+    )
+    install_skill.add_argument("rest", nargs=argparse.REMAINDER)
     mcp_config = commands.add_parser(
         "mcp-config", help="打印客户端的 MCP 配置块（绝对路径，可直接粘）"
     )
@@ -1412,6 +1422,12 @@ def main() -> int:
         elif args.command == "mcp-config":
             print(render_mcp_config(root, args.client, args.python), end="")
             return 0
+        elif args.command == "install-skill":
+            try:
+                from .install_skill import main as install_main
+            except ImportError:
+                from install_skill import main as install_main
+            return install_main(args.rest)
         else:
             result = check(root)
         if args.command == "brief":

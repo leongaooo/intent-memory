@@ -118,13 +118,16 @@ When something is left out, `brief` says why and never silently shortens: `trunc
 
 Get 1 working before 3. If installing means typing two absolute paths into a form, the order got reversed.
 
-## Install as a Claude Code skill
+## Install as a skill your host can read
 
 ```bash
-git clone --depth 1 https://github.com/leongaooo/intent-memory.git ~/.claude/skills/intent-memory
+pip install intent-memory
+intent install-skill          # goes to ~/.agents/skills/intent-memory, or .claude/.codex/.cursor if present
 ```
 
-Cloning installs instructions and scripts. Set the skill CLI's `INTENT_HOME` to the same store as MCP and verify actual calls in a fresh session.
+Two commands, no clone. The skill docs ship inside the wheel; `install-skill` syncs only `SKILL.md`, `references/` and `templates/`, and never touches `data/` in the target. `--check` returns 1 on drift, `--dry-run` lists what would change.
+
+Set the skill CLI's `INTENT_HOME` to the same store as MCP and verify actual calls in a fresh session.
 
 ## Use it from your agent (MCP)
 

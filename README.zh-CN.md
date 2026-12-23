@@ -110,13 +110,16 @@ python -X utf8 evals/new_preset.py --check nurse
 
 先跑通 1 再考虑 3。装这一步卡在人手填两条绝对路径的，都是顺序搞反了。
 
-## 装成 Claude Code 的 skill
+## 装成宿主能读的 skill
 
 ```bash
-git clone --depth 1 https://github.com/leongaooo/intent-memory.git ~/.claude/skills/intent-memory
+pip install intent-memory
+intent install-skill          # 装到 ~/.agents/skills/intent-memory（有 .claude/.codex/.cursor 就装那儿）
 ```
 
-克隆只安装了指令和脚本。要让 skill 与 MCP 读同一份判断，请给 skill 的 CLI 设置同一 `INTENT_HOME`，并在新会话核对实际工具调用。
+两条命令，不用克隆。技能文档随 wheel 一起发行，`install-skill` 只同步 `SKILL.md`、`references/`、`templates/`，目标里的 `data/` 一个字节都不动；`--check` 有漂移返回 1，`--dry-run` 只列会改哪些文件。
+
+要让 skill 与 MCP 读同一份判断，请给 skill 的 CLI 设置同一 `INTENT_HOME`，并在新会话核对实际工具调用。
 
 ## 接到智能体里（MCP）
 

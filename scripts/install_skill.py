@@ -23,7 +23,33 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent.parent
+def packaged_root() -> Path | None:
+    """pip 装出来的那份：只有 SKILL.md、references、templates，没有代码。"""
+    import site
+    import sysconfig
+
+    bases = {sysconfig.get_path("data"), sys.prefix, sys.base_prefix}
+    user_base = getattr(site, "USER_BASE", None) or getattr(site, "USER_BASE", None)
+    if user_base:
+        bases.add(user_base)
+    for base in bases:
+        if not base:
+            continue
+        candidate = Path(base) / "share" / "intent-memory" / "skill"
+        if (candidate / "SKILL.md").exists():
+            return candidate
+    return None
+
+
+def source_root() -> Path:
+    clone = Path(__file__).resolve().parent.parent
+    if (clone / "SKILL.md").exists():
+        return clone
+    return packaged_root() or clone
+
+
+SOURCE = source_root()
+PACKAGED = not (SOURCE / "scripts").exists()
 PRESERVED = {"data"}
 SKIP = {
     ".git",
@@ -120,12 +146,22 @@ def plan(target: Path) -> dict:
     wanted = set(source_files())
     have = set(target_files(target))
     changed = [path for path in sorted(wanted & have) if not filecmp.cmp(SOURCE / path, target / path, shallow=False)]
+    removals = [] if PACKAGED else sorted(have - wanted)
     return {
         "add": sorted(wanted - have),
         "update": changed,
-        "remove": sorted(have - wanted),
+        "remove": removals,
         "same": len(wanted & have) - len(changed),
     }
+
+
+def default_target() -> Path:
+    """按宿主习惯挑一个：优先通用技能目录，其次各家自己的。"""
+    for candidate in (".agents", ".claude", ".codex", ".cursor"):
+        root = Path.home() / candidate / "skills"
+        if root.is_dir():
+            return root / "intent-memory"
+    return Path.home() / ".agents" / "skills" / "intent-memory"
 
 
 def backup(target: Path, label: str) -> Path | None:
@@ -183,19 +219,25 @@ def report(changes: dict, target: Path, dry: bool) -> None:
     print(f"{verb}新增 {len(changes['add'])}、更新 {len(changes['update'])}、删除 {len(changes['remove'])}，未变 {changes['same']}")
     for relative in changes["remove"]:
         print(f"  - {relative}")
+    if PACKAGED:
+        print("从 pip 包安装：只同步文档（SKILL.md / references / templates），不删已有代码文件")
     print("data/ 没动过" if not dry else "data/ 不会动")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, help="技能目录，比如 ~/.claude/skills/intent-memory")
+    parser.add_argument(
+        "--target",
+        default=None,
+        help="技能目录；不填就装到 ~/.agents/skills/intent-memory（或已存在的 .claude/.codex/.cursor）",
+    )
     parser.add_argument("--check", action="store_true", help="不写文件，有差异返回 1")
     parser.add_argument("--dry-run", action="store_true", help="列一遍会动哪些文件")
     parser.add_argument("--force", action="store_true", help="目标不是技能目录也照装")
     parser.add_argument("--no-backup", action="store_true", help="跳过 data/ 打包（不推荐）")
     args = parser.parse_args(argv)
 
-    target = Path(args.target).expanduser().resolve()
+    target = Path(args.target).expanduser().resolve() if args.target else default_target()
     changes = plan(target)
     drift = len(changes["add"]) + len(changes["update"]) + len(changes["remove"])
 
