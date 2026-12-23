@@ -1382,5 +1382,119 @@ class FirstRulePayloadTests(unittest.TestCase):
         self.assertIn("not allowed with", result.stderr)
 
 
+class RecordOutcomePayloadTests(unittest.TestCase):
+    """`record` / `outcome` 的帮助只写「JSON 文件」，人被卡在同一处。
+
+    `learn` 在 0.6.27 之前已经有 `--example`，但另外两条写事件的路没有：
+    `record --input {}` 只回「Unknown event kind None」，`outcome` 只回
+    「outcome requires application with assessment」——都不说 assessment 里
+    该有哪几个键。这里钉住三件事：模板可打印、照抄被拒、改了能落地。
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="record-outcome-")
+        self.home = Path(self.temporary.name)
+        self.env = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"PYTHONUTF8", "PYTHONIOENCODING", "INTENT_HOME"}
+        }
+        self.env["INTENT_HOME"] = str(self.home / "store")
+        self.env["HOME"] = str(self.home)
+        self.script = str(SKILL_ROOT / "scripts/intent.py")
+        self.run_cli("init")
+        self.run_cli("authorize", "--source", "synthetic-fixture", "--quote", "这些话以后照做")
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def run_cli(self, *arguments: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-X", "utf8", self.script, *arguments],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=self.env,
+        )
+
+    def write(self, name: str, payload: object) -> Path:
+        path = self.home / name
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    @staticmethod
+    def make_real(payload: dict) -> dict:
+        payload = json.loads(json.dumps(payload))
+        for field in ("statement", "reason"):
+            payload[field] = payload[field].replace("示例：", "")
+        for field in ("conditions", "exclusions"):
+            payload[field] = [item.replace("示例：", "") for item in payload[field]]
+        payload["source"].update(reference="synthetic-fixture", quote="跑出来的，不是原话")
+        return payload
+
+    def test_record_example_prints_a_usable_event(self) -> None:
+        result = self.run_cli("record", "--example")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn("kind", payload)
+        self.assertIn("示例", result.stderr)
+        self.assertIn("apply", result.stderr)
+
+    def test_record_refuses_the_template_verbatim(self) -> None:
+        example = json.loads(self.run_cli("record", "--example").stdout)
+        path = self.write("record-template.json", example)
+        result = self.run_cli("record", "--input", str(path))
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        self.assertIn("record --example", message)
+        self.assertIn("示例", message)
+
+    def test_recorded_event_waits_in_the_inbox(self) -> None:
+        example = json.loads(self.run_cli("record", "--example").stdout)
+        path = self.write("record-real.json", self.make_real(example))
+        result = self.run_cli("record", "--input", str(path))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["event_id"].startswith("e-"))
+        check = json.loads(self.run_cli("check").stdout)
+        self.assertEqual(check["pending_events"], 1)
+        self.assertEqual(check["revision"], 0)
+
+    def test_outcome_example_names_the_assessment_keys(self) -> None:
+        result = self.run_cli("outcome", "--example")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["kind"], "application")
+        for key in ("result", "failure_stage", "evidence", "context_chars"):
+            self.assertIn(key, payload["assessment"])
+        self.assertIn("verified", result.stderr)
+
+    def test_outcome_edited_example_is_applied(self) -> None:
+        example = json.loads(self.run_cli("outcome", "--example").stdout)
+        path = self.write("outcome-real.json", self.make_real(example))
+        result = self.run_cli("outcome", "--input", str(path), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["revision"], 1)
+
+    def test_outcome_missing_assessment_points_at_the_example(self) -> None:
+        path = self.write("no-assessment.json", {"kind": "application"})
+        result = self.run_cli("outcome", "--input", str(path), "--expected-revision", "0")
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        self.assertIn("assessment", message)
+        self.assertIn("outcome --example", message)
+
+    def test_revision_conflict_prints_both_numbers(self) -> None:
+        example = json.loads(self.run_cli("record", "--example").stdout)
+        path = self.write("conflict.json", self.make_real(example))
+        recorded = self.run_cli("record", "--input", str(path))
+        event_id = json.loads(recorded.stdout)["event_id"]
+        result = self.run_cli("apply", "--event", event_id, "--expected-revision", "7")
+        self.assertEqual(result.returncode, 1)
+        message = json.loads(result.stderr)["error"]
+        self.assertIn("Revision conflict", message)
+        self.assertIn("expected 7", message)
+        self.assertIn("store is at 0", message)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -971,6 +971,56 @@ EXAMPLE_NOTE = (
     "成立，再把 status 改成 active 学一次。"
 )
 
+RECORD_EXAMPLE = {
+    "kind": "technical-defect",
+    "scope": "global",
+    "operation": "upsert",
+    "statement": "示例：安装后第一次 export 报 Errno 2",
+    "reason": "示例：新用户第一步就撞错，直接放弃",
+    "conditions": ["示例：在 intent init 建的库上导出"],
+    "exclusions": ["示例：在技能目录里导出"],
+    "source": {
+        "type": "observed",
+        "reference": "示例：会话名或文件名",
+        "quote": "示例：对方的原话，或你看到的那句输出",
+    },
+}
+RECORD_NOTE = (
+    "`record` 只把事件放进 inbox（`check` 的 pending_events 会 +1），不改判断、也不涨 "
+    "revision；要它影响判断，用 `intent apply --event <id> --expected-revision <rev>`。"
+    "把 示例： 换成真实发生的事再喂回来。"
+)
+
+OUTCOME_EXAMPLE = {
+    "kind": "application",
+    "scope": "global",
+    "operation": "upsert",
+    "statement": "示例：把这条判断用在一次真实任务上",
+    "reason": "示例：用过才知道它是否成立",
+    "conditions": ["示例：这次任务正落在它的适用范围里"],
+    "exclusions": ["示例：任务与它无关"],
+    "source": {
+        "type": "observed",
+        "reference": "示例：会话名或文件名",
+        "quote": "示例：只写你看到的，别替用户编原话",
+    },
+    "assessment": {
+        "result": "unknown",
+        "failure_stage": "none",
+        "retrieved_rule_ids": [],
+        "used_rule_ids": [],
+        "feedback_event_ids": [],
+        "evidence": [],
+        "context_chars": 0,
+        "rework_minutes": 0,
+    },
+}
+OUTCOME_NOTE = (
+    "assessment.result 只能 verified / corrected / unknown；"
+    "verified 要 evidence，corrected 要 failure_stage（非 none）与 feedback_event_ids，"
+    "unknown 用 failure_stage nosing。把 示例： 换成真实结果再喂回来。"
+).replace("nosing", "none")
+
 EPILOG = """\
 第一次用（路径换成你自己的）：
 
@@ -1088,6 +1138,11 @@ def initialize(root: Path) -> dict:
 
 
 def record(root: Path, event: dict) -> dict:
+    if str(event.get("statement", "")).startswith("示例："):
+        raise ValueError(
+            "This is the `intent record --example` template, not something that happened; "
+            "replace the 示例： text with the real words before recording it"
+        )
     validate_event(event)
     saved = {
         **deepcopy(event),
@@ -1112,7 +1167,10 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event_id in state["applied_events"]:
             return {"revision": state["revision"], "already_applied": True}
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before applying")
+            raise ValueError(
+                f"Revision conflict: expected {expected_revision}, store is at "
+                f"{state['revision']}; reload and reconsider before applying"
+            )
         event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
         if event.get("event_id") != event_id:
             raise ValueError("Event filename and ID disagree")
@@ -1130,7 +1188,10 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         authorize(root)
         state = load_state(root)
         if state["revision"] != args.expected_revision:
-            raise ValueError("Revision conflict; reload before updating project")
+            raise ValueError(
+                f"Revision conflict: expected {args.expected_revision}, store is at "
+                f"{state['revision']}; reload before updating project"
+            )
         state["projects"][args.id] = {
             "name": args.name,
             "intent": args.intent,
@@ -1184,7 +1245,10 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
                 "already_applied": True,
             }
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before learning")
+            raise ValueError(
+                f"Revision conflict: expected {expected_revision}, store is at "
+                f"{state['revision']}; reload and reconsider before learning"
+            )
         is_new = saved is None
         if is_new:
             saved = {
@@ -1525,12 +1589,32 @@ def main() -> int:
         "demo", help="用自带的三条合成判断跑一次 assess，不写任何东西"
     )
     outcome = commands.add_parser("outcome", help="记一次实际结果（判断用了之后对不对）")
-    outcome.add_argument("--input", type=Path, required=True, help="JSON 文件")
+    outcome_group = outcome.add_mutually_exclusive_group(required=True)
+    outcome_group.add_argument(
+        "--input",
+        type=Path,
+        help="本地 JSON 文件路径，或 - 从标准输入读；必填 kind=application 与 assessment",
+    )
+    outcome_group.add_argument(
+        "--example",
+        action="store_true",
+        help="打印一份最小可用的 outcome JSON（不写任何东西），改完再 --input 喂回来",
+    )
     outcome.add_argument(
-        "--expected-revision", required=True, type=int, help="当前的 revision"
+        "--expected-revision", type=int, help="当前的 revision（--example 时不需要）"
     )
     recorder = commands.add_parser("record", help="只记录事件，不改判断")
-    recorder.add_argument("--input", type=Path, required=True, help="JSON 文件")
+    recorder_group = recorder.add_mutually_exclusive_group(required=True)
+    recorder_group.add_argument(
+        "--input",
+        type=Path,
+        help="本地 JSON 文件路径，或 - 从标准输入读；形状同 learn，可先 record --example",
+    )
+    recorder_group.add_argument(
+        "--example",
+        action="store_true",
+        help="打印一份最小可用的 record JSON（不写任何东西），改完再 --input 喂回来",
+    )
     applier = commands.add_parser("apply", help="把一条已记录事件应用到判断上")
     applier.add_argument("--event", required=True, help="事件 id")
     applier.add_argument(
@@ -1642,6 +1726,10 @@ def main() -> int:
                     )
                 result = {"revision": catalog["revision"], "asset": matches[0]}
         elif args.command == "record":
+            if args.example:
+                print(json.dumps(RECORD_EXAMPLE, ensure_ascii=False, indent=2))
+                print(RECORD_NOTE, file=sys.stderr)
+                return 0
             result = record(root, read_payload(args.input))
         elif args.command == "apply":
             result = apply(root, args.event, args.expected_revision)
@@ -1657,9 +1745,23 @@ def main() -> int:
                 )
             result = learn(root, read_payload(args.input), args.expected_revision)
         elif args.command == "outcome":
+            if args.example:
+                print(json.dumps(OUTCOME_EXAMPLE, ensure_ascii=False, indent=2))
+                print(OUTCOME_NOTE, file=sys.stderr)
+                return 0
+            if args.expected_revision is None:
+                raise ValueError(
+                    "outcome needs --expected-revision (the revision `check` prints); "
+                    "only --example works without it"
+                )
             event = read_payload(args.input)
-            if event.get("kind") != "application" or "assessment" not in event:
-                raise ValueError("outcome requires application with assessment")
+            if event.get("kind") != "application" or not isinstance(
+                event.get("assessment"), dict
+            ):
+                raise ValueError(
+                    'outcome needs an object with "kind": "application" and an '
+                    '"assessment" object; `intent outcome --example` prints a minimal one'
+                )
             result = learn(root, event, args.expected_revision)
         elif args.command == "demo":
             bundled = Path(__file__).with_name("demo-store")
