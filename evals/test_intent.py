@@ -1237,15 +1237,18 @@ class CliHelpTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, command)
             self.assertIn("options:", result.stdout, command)
-            # 中文折行会让 argparse 把说明推到下一行，所以要看「下一行有没有缩进」
+            # 只看 options 段：usage 段折行也会出现「像选项」的行，但那里没有说明可看
             lines = result.stdout.splitlines()
+            lines = lines[lines.index("options:") + 1 :]
             bare = []
             for index, line in enumerate(lines):
                 stripped = line.strip()
                 if not re.fullmatch(r"-{1,2}[a-z][\w-]*(?: [A-Z\[][^\s]*)?", stripped):
                     continue
                 following = lines[index + 1] if index + 1 < len(lines) else ""
-                if not following.startswith(" " * 24):
+                # 只要下一行有缩进就算写了说明：argparse 的缩进宽度随 Python
+                # 版本和最长选项变化（3.12 是 24，3.13 是 23），钉死数字会误红。
+                if not following.startswith("  ") or not following.strip():
                     bare.append(stripped)
             self.assertEqual(bare, [], f"{command} 有选项没写说明：{bare}")
 
