@@ -30,12 +30,8 @@ def server_version() -> str:
 
     手写常量会在每次发版后对不上——0.6.24 到 0.6.26 一直报 0.6.23。
     """
-    try:
-        from importlib.metadata import version
-
-        return version("intent-memory")
-    except Exception:
-        pass
+    # 仓库里跑就以仓库声明的版本为准：机器上可能装着更老的 intent-memory，
+    # 先问元数据会把 checkout 的版本号说成旧的（本机就踩过：报 0.6.26）。
     for candidate in (
         Path(__file__).resolve().parent.parent / "version.json",
         Path(__file__).resolve().parent / "version.json",
@@ -45,6 +41,12 @@ def server_version() -> str:
                 return json.loads(candidate.read_text(encoding="utf-8"))["version"]
             except Exception:
                 continue
+    try:
+        from importlib.metadata import version
+
+        return version("intent-memory")
+    except Exception:
+        pass
     return "unknown"
 
 

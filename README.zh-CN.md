@@ -2,11 +2,15 @@
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-leongaooo-intent-memory-61577ed2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-leongaooo-intent-memory-61577ed2)
 
-[![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
+[![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![PyPI downloads](https://img.shields.io/pypi/dm/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
 
 **它记得你的代码，却不记得你当初为什么这么定。**
 
 intent-memory 把判断存进本地库：理由、例外，以及本人当时说的那句话，动手之前先查一遍。存储与 CLI 一共 2,100 行 Python，只用标准库，不联网。[English](README.md)
+
+**一句话：** 任何记忆层都能把一条规则交给 agent；这一层交出去的是规则、理由，以及“这条规则在这里不适用”的那个场景——或者什么都没有，而不是一个自信的错误答案。
+
+如果你正卡在这个毛病上：[给仓库点个 star](https://github.com/leongaooo/intent-memory)。下一个在两套记忆方案之间犹豫“当初为什么定 50”的人，就是靠它找到这里的。
 
 `pipx run --spec intent-memory intent demo`：四条命令，只读。上面那段录了 12 秒。
 
@@ -146,6 +150,20 @@ intent hook --cwd .
 
 宿主不支持钩子，就在 `AGENTS.md` 里写一行"开工先跑这条命令"。钩子只贴一段摘要，要理由、原话、例外还是得 `brief` 和 `show`。
 
+## 把旧规矩搬进来
+
+`CLAUDE.md`、`AGENTS.md`、`.cursor/rules` 里多半已经堆着一堆规矩：出事那天写下的结论，理由早就没了。`import` 读这些文件，只留下真正在陈述规矩的行，把没人写下来的部分交还给你。
+
+```bash
+intent import scan --from CLAUDE.md --project checkout   # 只读：候选 + 库内重复
+# 改 JSON：把要收的设成 "accept": true，再补 reason / conditions / exclusions
+intent import apply --input import.json --expected-revision 12
+```
+
+`scan` 不写任何文件，并标出已经和库内生效判断撞上的候选。`apply` 只要有一条候选缺理由或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
+
+别因为"现在理由很明显"就跳过。半年后它不明显了，那条规矩就会被套到从来不成立的地方。
+
 ## 命令
 
 | 命令 | 回答什么 |
@@ -154,6 +172,7 @@ intent hook --cwd .
 | `show` | 当时为什么这么定，谁定的，依据是什么？ |
 | `assess` | 这条新输入是重复、变体，还是冲突？ |
 | `learn` | 原子提交一条新判断，带 revision 校验 |
+| `import` | 我那些旧 `CLAUDE.md` 里的规矩，哪些能变成判断——还差什么？ |
 | `review` | 这个事件到底应用了没有？ |
 | `outcome` | 复用的判断在实践里站住了没有？ |
 | `assets` | 哪些验证过的模块 / 踩坑 / 流程可以复用？ |

@@ -1180,6 +1180,120 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         return {"revision": planned["revision"], "already_applied": False}
 
 
+def importer_tools():
+    """按技能自身路径加载导入解析器，支持迁移目录与按文件加载的测试入口。"""
+    spec = importlib.util.spec_from_file_location(
+        "personal_intent_importer", Path(__file__).with_name("importer.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def import_scan(root: Path, sources: list[Path], project: str | None) -> dict:
+    """只读扫描旧规则文件：给候选判断和库内查重线索，不写任何文件。
+
+    先读库再扫描，是为了不把“库里没有”说成“没有重复”；库没建好就直接报错。
+    """
+    tools = importer_tools()
+    state = load_state(root)
+    project_id = resolve_project(state, project, None)
+    scope = "project" if project_id else "global"
+    result = tools.scan_paths(sources or [Path.cwd()], Path.cwd())
+    active = [
+        rule
+        for rule in state["rules"]
+        if rule["status"] == "active"
+        and (rule["scope"], rule.get("project_id")) == (scope, project_id)
+    ]
+    for item in result["candidates"]:
+        needle = terms(item["statement"])
+        grams = spelling_grams(item["statement"])
+        best = None
+        for rule in active:
+            scores = overlap_scores(needle, grams, rule["statement"])
+            if looks_duplicate(scores) and (
+                best is None or scores["similarity"] > best["similarity"]
+            ):
+                best = {
+                    "id": rule["id"],
+                    "statement": rule["statement"],
+                    "similarity": round(scores["similarity"], 3),
+                }
+        item["duplicate_of"] = best
+    result.update(
+        {
+            "scope": scope,
+            "project_id": project_id,
+            "revision": state["revision"],
+            "candidates_count": len(result["candidates"]),
+            "next": (
+                "逐条决定 accept，并补 reason / conditions / exclusions；"
+                "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
+                "改完跑：intent import apply --input <本文件> --expected-revision <上面的 revision>"
+            ),
+        }
+    )
+    return result
+
+
+def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
+    """把已确认的候选逐条走 learn；缺理由或缺例外就整批拒绝，不猜、不代填。"""
+    if not isinstance(payload.get("candidates"), list):
+        raise ValueError("Import file needs a candidates list")
+    scope = payload.get("scope", "global")
+    if scope not in {"global", "project"}:
+        raise ValueError("scope must be global or project")
+    project_id = payload.get("project_id")
+    accepted = [item for item in payload["candidates"] if item.get("accept") is True]
+    incomplete = [
+        item.get("index")
+        for item in accepted
+        if not str(item.get("reason") or "").strip()
+        or not item.get("conditions")
+        or not item.get("exclusions")
+    ]
+    if incomplete:
+        raise ValueError(
+            "重复拒绝：这些候选缺 reason / conditions / exclusions → "
+            + ", ".join(str(index) for index in incomplete)
+            + "。只有结论的规矩正是本工具拒绝入库的东西。"
+        )
+    imported: list[dict] = []
+    applied: list[dict] = []
+    revision = expected_revision
+    for item in accepted:
+        statement = item.get("statement")
+        require_text(statement, "statement")
+        event = {
+            "kind": "project-decision" if scope == "project" else "preference",
+            "operation": "upsert",
+            "scope": scope,
+            "statement": statement,
+            "reason": item["reason"],
+            "conditions": item["conditions"],
+            "exclusions": item["exclusions"],
+            "source": {
+                "type": "explicit_user",
+                "reference": f"import:{item.get('source') or 'unknown'}",
+                "quote": item.get("quote") or statement,
+            },
+            "status": item.get("status", "active"),
+        }
+        if scope == "project":
+            event["project_id"] = project_id
+        outcome = learn(root, event, revision)
+        revision = outcome["revision"]
+        row = {"event_id": outcome["event_id"], "statement": statement}
+        (applied if outcome["already_applied"] else imported).append(row)
+    return {
+        "revision": revision,
+        "imported": imported,
+        "already_applied": applied,
+        "skipped": len(payload["candidates"]) - len(accepted),
+    }
+
+
 def register_project(root: Path, args: argparse.Namespace) -> dict:
     require_id(args.id, "project ID")
     require_text(args.name, "project name")
@@ -1645,6 +1759,22 @@ def main() -> int:
     )
     reviewer.add_argument("--reference", required=True, help="参考文档路径或标识")
     reviewer.add_argument("--event", action="append", default=[], help="一并应用的事件 id")
+    importer = commands.add_parser(
+        "import", help="从 CLAUDE.md / AGENTS.md 抽候选判断（scan 只读，apply 才入库）"
+    )
+    import_commands = importer.add_subparsers(dest="import_command", required=True)
+    import_scan_parser = import_commands.add_parser(
+        "scan", help="扫描规则文件，输出候选与库内查重线索，不写任何文件"
+    )
+    import_scan_parser.add_argument(
+        "--from", dest="sources", action="append", type=Path, default=[]
+    )
+    import_scan_parser.add_argument("--project")
+    import_apply_parser = import_commands.add_parser(
+        "apply", help="把填好理由和例外的候选逐条写入判断库"
+    )
+    import_apply_parser.add_argument("--input", type=Path, required=True)
+    import_apply_parser.add_argument("--expected-revision", type=int, required=True)
     project = commands.add_parser("project", help="注册或更新一个项目")
     project.add_argument("--id", required=True, help="项目 id，判断里引用的就是这个")
     project.add_argument("--name", required=True, help="项目名")
@@ -1731,6 +1861,13 @@ def main() -> int:
                 print(RECORD_NOTE, file=sys.stderr)
                 return 0
             result = record(root, read_payload(args.input))
+        elif args.command == "import":
+            if args.import_command == "scan":
+                result = import_scan(root, args.sources, args.project)
+            else:
+                result = import_apply(
+                    root, read_json(args.input), args.expected_revision
+                )
         elif args.command == "apply":
             result = apply(root, args.event, args.expected_revision)
         elif args.command == "learn":
