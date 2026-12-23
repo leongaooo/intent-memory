@@ -358,6 +358,14 @@ def validate_state(state: dict) -> None:
         require_id(event_id, "applied event ID")
 
 
+def confirms_candidate(rule: dict, event: dict) -> bool:
+    """同一个判断从 candidate 升级为 active：只有状态变了，内容逐项相同。"""
+    return rule.get("status") == "candidate" and all(
+        rule.get(key) == event.get(key)
+        for key in ("kind", "scope", "project_id", "statement", "conditions")
+    )
+
+
 def plan_event(state: dict, event: dict) -> dict:
     """纯函数：规划一次提交，旧规则替代和新规则生效位于同一状态中。"""
     validate_state(state)
@@ -403,6 +411,14 @@ def plan_event(state: dict, event: dict) -> dict:
                     inherited.append(exclusion)
         own = [e for e in rule.get("exclusions") or [] if e not in inherited]
         rule["exclusions"] = inherited + own
+        # 同一个判断从 candidate 走到 active 是一次确认，不是第二条判断：
+        # 文档让用户「再用 status active 学一次」，那条旧候选如果不关掉，就会
+        # 永远留在库里当死候选（check 说 rules:2，brief 只说 1 条）。
+        for old in result["rules"]:
+            if confirms_candidate(old, event):
+                old["status"] = "superseded"
+                old["closed_by_event"] = event["event_id"]
+                old["superseded_by"] = event["event_id"]
         result["rules"].append(rule)
     result["applied_events"].append(event["event_id"])
     result["revision"] += 1

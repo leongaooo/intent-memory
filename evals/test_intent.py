@@ -756,6 +756,24 @@ class IntentTests(unittest.TestCase):
             intent.review(self.root, "synthetic-fixture", [result["event_id"]])["ok"]
         )
 
+    def test_confirmation_closes_the_candidate_instead_of_adding_a_second_rule(
+        self,
+    ) -> None:
+        candidate = feedback(status="candidate")
+        candidate["source"]["type"] = "inferred"
+        first = intent.learn(self.root, candidate, 0)
+        active = intent.learn(self.root, feedback(), 1)
+        state = intent.load_state(self.root)
+        self.assertEqual(len(state["rules"]), 2)
+        by_id = {rule["id"]: rule for rule in state["rules"]}
+        self.assertEqual(by_id[first["event_id"]]["status"], "superseded")
+        self.assertEqual(by_id[first["event_id"]]["superseded_by"], active["event_id"])
+        self.assertEqual(by_id[active["event_id"]]["status"], "active")
+        self.assertEqual(
+            [item["rule"]["id"] for item in intent.search_state(state, "", None, 6)],
+            [active["event_id"]],
+        )
+
     def test_learn_candidate_remains_outside_active_search(self) -> None:
         event = feedback(status="candidate")
         event["source"]["type"] = "inferred"
@@ -1204,8 +1222,11 @@ class ScopeHintTests(unittest.TestCase):
         self.assertIn("active", brief["hint"])
 
         intent.learn(self.root, feedback(), 1)
-        active = intent.build_brief(intent.load_state(self.root), [], "", None)
-        self.assertIn("candidate", active.get("hint", ""), "候选还在库里，提示要继续说实话")
+        state = intent.load_state(self.root)
+        active = intent.build_brief(state, [], "", None)
+        self.assertEqual(len(active["rules"]), 1, "确认一次只该留一条判断")
+        self.assertEqual(len(state["rules"]), 2, "旧候选留档但状态不再是 candidate")
+        self.assertNotIn("hint", active, "候选已被这次 active 关掉，不该再提示")
 
     def test_candidate_hint_stays_out_of_a_scoped_brief(self) -> None:
         self.add_project("alpha", 0)
