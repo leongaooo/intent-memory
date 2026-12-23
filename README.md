@@ -10,6 +10,10 @@
 
 intent-memory keeps the reason, the exception and the words the person used, in a local store the agent queries before it acts. The store and CLI are 2,100 lines of Python, standard library only, no network. [简体中文](README.zh-CN.md)
 
+**In one line:** any memory layer can hand the agent a rule. This one hands it the rule, the reason, and the case where the rule must not apply — or nothing at all, instead of a confident wrong answer.
+
+If that is the failure you keep hitting: [star the repo](https://github.com/leongaooo/intent-memory). A star is how the next person choosing between another retrieval layer and "why did we set it to 50" finds this page.
+
 `pipx run --spec intent-memory intent demo` runs four commands, read-only. The recording above is 12 seconds.
 
 ![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
