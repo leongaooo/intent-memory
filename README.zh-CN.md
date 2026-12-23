@@ -102,6 +102,14 @@ python -X utf8 evals/new_preset.py --check nurse
 
 少给了东西必须说明原因，不许静默变短：`truncated_by` 取 `"budget"`（预算不够）、`"limit"`（`--limit` 上限）或 `null`（没有省略）；`deferred_count` 是被推迟的条数；`budget_exceeded` 只表示更窄的一种情况——连 global 判断自身都装不下。这两个字段要一起读，单独读任何一个都会把「被截断」误判成「没有」。
 
+## 三条入口，按这个顺序
+
+1. **CLI 会话钩子**（`intent hook`）——不靠模型当次是否想起，宿主能挂就挂。主路径。
+2. **skill**——挂着钩子也留它：钩子只给判断，skill 给怎么用。
+3. **MCP**——让工具常驻客户端的工具表，方便但可选。宿主只能 GUI 填表时（比如豆包的自定义连接器）别把它当入口，`intent mcp-config` 先把配置块算好。
+
+先跑通 1 再考虑 3。装这一步卡在人手填两条绝对路径的，都是顺序搞反了。
+
 ## 装成 Claude Code 的 skill
 
 ```bash

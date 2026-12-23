@@ -110,6 +110,14 @@ Review the location, quote, reason and exception before registering a project or
 
 When something is left out, `brief` says why and never silently shortens: `truncated_by` is `"budget"` (the budget stopped it), `"limit"` (the `--limit` ceiling did), or `null` (nothing omitted). `deferred_count` counts the omitted rules, and `budget_exceeded` is reserved for the narrower case where even the global rules alone do not fit — read it together with `truncated_by`, never alone.
 
+## Three ways in, in this order
+
+1. **CLI session hook** (`intent hook`) — does not depend on the model thinking of it; wire it wherever the host allows. Main path.
+2. **The skill** — keep it even with the hook: the hook carries the judgments, the skill carries how to use them.
+3. **MCP** — keeps the tools in the client's tool list. Convenient, optional. Where the host only takes a GUI form (Doubao's custom connector, for one), do not make it the entry point; run `intent mcp-config` first and paste what it prints.
+
+Get 1 working before 3. If installing means typing two absolute paths into a form, the order got reversed.
+
 ## Install as a Claude Code skill
 
 ```bash
