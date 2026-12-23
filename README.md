@@ -59,7 +59,7 @@ python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input exam
 
 The reply names one stored line — `接口超时不能超过 8 秒` — at `similarity: 0.267`, with the offline-batch exclusion attached. That is the same `assess` call the playground makes; the store in `examples/demo-store/` is three synthetic judgments and ships read-only.
 
-`assess` takes one sentence and a source; `reason`, `conditions` and `exclusions` are not required on the question side.
+`assess` takes one sentence, a `kind` and a `scope` (`global`, or `project` with a project id), and a source; `reason`, `conditions` and `exclusions` are not required on the question side.
 
 Every candidate now carries `matched_in`: `statement`, `reason`, `condition` or `exception`. A sentence that shares no word with the rule itself can still reach it through the exception that rule recorded — `run the nightly payment reconciliation now, it takes about two minutes` lands on the 8-second rule at `matched_in: exception`. One shared whole word is still required, so unrelated tasks keep coming back as `candidates: []`.
 

@@ -1296,6 +1296,15 @@ class CliHelpTests(unittest.TestCase):
                 if not following.startswith("  ") or not following.strip():
                     bare.append(stripped)
             self.assertEqual(bare, [], f"{command} 有选项没写说明：{bare}")
+            # 选项之外还得有一句它做什么：旧版只写 help=（进了父级列表），
+            # 子命令自己的 --help 首段是空的，`intent brief --help` 看完仍不知道用途。
+            head = result.stdout.split("options:")[0]
+            described = [
+                line
+                for line in head.splitlines()
+                if line.strip() and not line.startswith(("usage:", " ")) and "usage:" not in line
+            ]
+            self.assertTrue(described, f"{command} 的 --help 没有一句说明它做什么")
 
     def test_quickstart_in_help_matches_the_real_flag_names(self) -> None:
         script = SKILL_ROOT / "scripts/intent.py"
@@ -1307,6 +1316,59 @@ class CliHelpTests(unittest.TestCase):
         self.assertIn("intent authorize --source", result.stdout)
         self.assertIn("intent learn --input", result.stdout)
         self.assertIn("--project", result.stdout.split("第一次用")[-1])
+
+
+class AssessPayloadTests(unittest.TestCase):
+    """README 说 assess 只要「一句原话 + 一个出处」，照这句手写常漏 kind/scope。
+
+    旧报错把这两种情况分别说成 `Unknown event kind None` 与 `Unknown scope None`，
+    读到的人只能回头翻文档才知道差的是哪个字段。这里钉住：报错点名缺的字段，
+    并给一份能直接改的最小输入。
+    """
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="assess-payload-")
+        self.home = Path(self.temporary.name)
+        self.env = {k: v for k, v in os.environ.items() if k != "INTENT_HOME"}
+        self.env["INTENT_HOME"] = str(self.home / "store")
+        self.env["HOME"] = str(self.home)
+        self.script = str(SKILL_ROOT / "scripts" / "intent.py")
+        subprocess.run(
+            [sys.executable, "-X", "utf8", self.script, "init"],
+            capture_output=True, text=True, env=self.env, check=True,
+        )
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def assess(self, payload: dict) -> subprocess.CompletedProcess:
+        path = self.home / "q.json"
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, "-X", "utf8", self.script, "assess", "--input", str(path)],
+            capture_output=True, text=True, encoding="utf-8", env=self.env,
+        )
+
+    def test_missing_kind_and_scope_are_named(self) -> None:
+        result = self.assess(
+            {"statement": "把超时改成 20 秒", "source": {"type": "explicit_user"}}
+        )
+        self.assertEqual(result.returncode, 1)
+        said = result.stdout + result.stderr
+        self.assertIn("`kind`", said)
+        self.assertIn("`scope`", said)
+        # 报错外面还套一层 JSON 转义，所以只看关键词是否都在
+        self.assertIn("smallest working input", said)
+        self.assertIn("preference", said, "要给一份能直接改的输入")
+
+    def test_missing_scope_says_which_field(self) -> None:
+        result = self.assess(
+            {"kind": "preference", "statement": "把超时改成 20 秒"}
+        )
+        self.assertEqual(result.returncode, 1)
+        said = result.stdout + result.stderr
+        self.assertIn("`scope`", said)
+        self.assertIn("project_id", said)
 
 
 class FirstRulePayloadTests(unittest.TestCase):

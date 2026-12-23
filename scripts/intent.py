@@ -274,11 +274,26 @@ def validate_event(event: dict) -> None:
 
 
 def validate_query(event: dict) -> None:
-    """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。"""
-    if event.get("kind") not in KINDS:
+    """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。
+
+    kind 与 scope 仍是必填，但缺了要说清缺的是哪个字段。README 写「一句原话
+    加一个出处」，照这句手写 JSON 的人常常只放 statement + source，旧报错把
+    这种情况说成 `Unknown event kind None`，等于让他猜。
+    """
+    kind = event.get("kind")
+    if kind is None:
         raise ValueError(
-            f"Unknown event kind {event.get('kind')!r}; use one of: "
-            + ", ".join(sorted(KINDS))
+            "assess needs a `kind` and a `scope`; smallest working input: "
+            '{"kind": "preference", "scope": "global", "statement": "一句话", '
+            '"source": {"type": "explicit_user", "reference": "chat", "quote": "原话"}}'
+        )
+    if kind not in KINDS:
+        raise ValueError(
+            f"Unknown event kind {kind!r}; use one of: " + ", ".join(sorted(KINDS))
+        )
+    if event.get("scope") is None:
+        raise ValueError(
+            'assess needs a `scope`: "global", or "project" together with a project_id'
         )
     if event.get("scope") not in {"global", "project"}:
         raise ValueError(
@@ -1660,6 +1675,19 @@ def use_utf8_stdio() -> None:
             continue
 
 
+def describe_subcommands(subparsers: argparse._SubParsersAction) -> None:
+    """让每个子命令自己的 --help 首段写清它做什么。
+
+    `add_parser(..., help=...)` 只把这句话喂给父级列表；子解析器自己的
+    description 仍是空的，于是 `intent brief --help` 只有一堆选项、没有一句
+    「这是干嘛的」。argparse 没有公开读取入口，这里从 `_choices_actions` 取。
+    """
+    for action in getattr(subparsers, "_choices_actions", ()):
+        sub = subparsers.choices.get(action.dest)
+        if sub is not None and not sub.description:
+            sub.description = action.help
+
+
 def main() -> int:
     use_utf8_stdio()
     if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
@@ -1850,6 +1878,8 @@ def main() -> int:
         "--mode", choices=("public", "private"), default="public", help="导出范围"
     )
     exporter.add_argument("--output", type=Path, required=True, help="写到哪个文件")
+    describe_subcommands(commands)
+    describe_subcommands(import_commands)
     args = parser.parse_args()
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
