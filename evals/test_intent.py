@@ -866,6 +866,47 @@ class IntentTests(unittest.TestCase):
             intent.export_bundle(self.root, "public", output)
         self.assertEqual(output.read_bytes(), before)
 
+    def test_export_from_a_judgment_store_says_what_is_missing(self) -> None:
+        """`intent init` 建的库只有 data/；`export` 打的是技能本体，必须说清这一点。"""
+        with tempfile.TemporaryDirectory() as folder:
+            store = Path(folder)
+            with self.assertRaisesRegex(ValueError, "no SKILL.md or version.json"):
+                intent.export_bundle(store, "public", store / "exports/a.zip")
+            self.assertFalse((store / "exports").exists())
+
+    def test_export_outside_exports_dir_names_the_allowed_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = Path(folder)
+            elsewhere = store / "bundle.zip"
+            with self.assertRaisesRegex(ValueError, "exports"):
+                intent.export_bundle(store, "public", elsewhere)
+            self.assertFalse(elsewhere.exists())
+
+    def test_export_onto_an_existing_bundle_names_that_file(self) -> None:
+        self.prepare_public_files()
+        output = self.root / "exports/same.zip"
+        intent.export_bundle(self.root, "public", output)
+        with self.assertRaises(FileExistsError) as caught:
+            intent.export_bundle(self.root, "public", output)
+        self.assertIn("already exists", str(caught.exception))
+        self.assertIn(str(output), str(caught.exception))
+        self.assertEqual(list((self.root / "exports").glob(".export-*")), [])
+
+    def test_missing_item_names_the_id_and_the_way_to_list(self) -> None:
+        state = intent.empty_state()
+        with self.assertRaisesRegex(ValueError, "No item 'nope'"):
+            intent.show_items(state, [], ["nope"], None)
+        with self.assertRaisesRegex(ValueError, "intent brief"):
+            intent.show_items(state, [], ["nope"], None)
+
+    def test_os_errors_become_sentences(self) -> None:
+        self.assertIn(
+            "No such file: /tmp/gone.json",
+            intent.explained_error(FileNotFoundError(2, "No such file", "/tmp/gone.json")),
+        )
+        own = FileExistsError("/tmp/a.zip already exists; remove it or choose another name")
+        self.assertIn("already exists", intent.explained_error(own))
+
     def test_private_export_relocates_and_remains_writable(self) -> None:
         self.prepare_public_files()
         event_id = self.save(feedback())

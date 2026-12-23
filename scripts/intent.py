@@ -116,6 +116,26 @@ def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def explained_error(error: BaseException) -> str:
+    """把操作系统原始 errno 换成能照做的句子。
+
+    原来撞到同名导出包时打的是 `[Errno 17] File exists: '...'`，只在说
+    「坏了」，不说「怎么办」；文件不在时也一样只给 errno 和路径。
+    """
+    phrases = {
+        FileNotFoundError: "No such file: {name}",
+        FileExistsError: "{name} already exists; remove it or choose another name",
+        IsADirectoryError: "Expected a file, got a directory: {name}",
+        NotADirectoryError: "Expected a directory, got a file: {name}",
+        PermissionError: "Permission denied: {name}",
+    }
+    for kind, phrase in phrases.items():
+        if isinstance(error, kind):
+            # 抛出时没带文件名的（自己造的错），原话往往已经写好了。
+            return phrase.format(name=error.filename) if error.filename else str(error)
+    return str(error)
+
+
 def read_json(path: Path) -> dict:
     """读一个 JSON 对象；文件不在、不是 JSON、顶层不是对象都点名是哪个文件。
 
@@ -826,10 +846,17 @@ def show_items(
     for item_id in ids:
         require_id(item_id, "item ID")
         item = items.get(item_id)
-        if item is None or (
-            item["scope"] == "project" and item.get("project_id") != project_id
-        ):
-            raise ValueError("Item missing or outside the selected project")
+        if item is None:
+            raise ValueError(
+                f"No item {item_id!r} in this store; `intent brief` lists active rules "
+                "and `intent search --query <text>` finds them by words"
+            )
+        if item["scope"] == "project" and item.get("project_id") != project_id:
+            raise ValueError(
+                f"Item {item_id!r} is outside the selected project: it belongs to "
+                f"{item.get('project_id')!r}, not {project_id!r}; add "
+                f"`--project {item.get('project_id')}`"
+            )
         selected.append(deepcopy(item))
     return {"revision": state["revision"], "items": selected}
 
@@ -1213,6 +1240,11 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
     }
 
 
+def missing_skill_skeleton(root: Path) -> list[str]:
+    """`export` 只打包技能本体；判断库（`intent init` 建的 data/）里没有这些文件。"""
+    return [name for name in ("SKILL.md", "version.json") if not (root / name).is_file()]
+
+
 def export_files(root: Path, mode: str) -> dict[str, bytes]:
     """从固定公开白名单构造包；私人包额外带本用户资料，排除锁与临时文件。"""
     paths = [root / name for name in sorted(PUBLIC_FILES)]
@@ -1235,10 +1267,27 @@ def export_files(root: Path, mode: str) -> dict[str, bytes]:
 
 
 def export_bundle(root: Path, mode: str, output: Path) -> dict:
-    output = safe_path(root, output if output.is_absolute() else root / output)
-    relative = output.relative_to(root)
-    if not relative.parts or relative.parts[0] != "exports":
-        raise ValueError("Write exports beneath this skill's exports/ directory")
+    exports = root / "exports"
+    candidate = output if output.is_absolute() else root / output
+    if not candidate.resolve().is_relative_to(root.resolve()):
+        raise ValueError(
+            "Write exports beneath this skill's exports/ directory, "
+            f"for example {exports / candidate.name}; {candidate} is outside it"
+        )
+    output = safe_path(root, candidate)
+    if not output.is_relative_to(exports) or output == exports:
+        raise ValueError(
+            "Write exports beneath this skill's exports/ directory, "
+            f"for example {exports / output.name}; {output} is outside it"
+        )
+    missing = missing_skill_skeleton(root)
+    if missing:
+        raise ValueError(
+            "`export` packs the whole skill, but "
+            f"{root} has no {' or '.join(missing)}: this is a judgment store, not a "
+            "skill directory. Run it from the intent-memory skill folder (the one with "
+            "SKILL.md), or pass `--root` pointing there."
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
     with write_lock(root):
         state = load_state(root)
@@ -1259,7 +1308,12 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
                     archive.writestr(name, data)
                 archive.writestr("intent-memory/manifest.json", json_bytes(manifest))
             # 硬链接独占发布完整文件：已有包拒绝覆盖，失败不会留下半成品。
-            os.link(temporary, output)
+            try:
+                os.link(temporary, output)
+            except FileExistsError:
+                raise FileExistsError(
+                    f"{output} already exists; remove it or choose another name"
+                ) from None
         finally:
             os.unlink(temporary)
     return {"output": str(output), "mode": mode, "files": len(files)}
@@ -1582,7 +1636,10 @@ def main() -> int:
                     )
                 ]
                 if not matches:
-                    raise ValueError("Unknown asset in current scope")
+                    raise ValueError(
+                        f"Unknown asset {args.id!r} in current scope; "
+                        "`intent assets --query <text>` lists what is in scope"
+                    )
                 result = {"revision": catalog["revision"], "asset": matches[0]}
         elif args.command == "record":
             result = record(root, read_payload(args.input))
@@ -1665,7 +1722,8 @@ def main() -> int:
             return 1
         return 0
     except (OSError, ValueError, KeyError, TypeError) as error:
-        print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)
+        message = explained_error(error)
+        print(json.dumps({"error": message}, ensure_ascii=False), file=sys.stderr)
         return 1
 
 
