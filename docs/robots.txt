@@ -1,4 +1,36 @@
 User-agent: *
 Allow: /
 
+# Answer engines and AI crawlers are welcome. Machine-readable summary:
+# https://leongaooo.github.io/intent-memory/llms.txt ; facts: /facts.json
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
 Sitemap: https://leongaooo.github.io/intent-memory/sitemap.xml
