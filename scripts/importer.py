@@ -80,6 +80,7 @@ def scan_text(text: str, source: str, offset: int = 0) -> dict:
     duplicates = 0
     in_fence = False
     total = 0
+    unmarked = 0
     for index, raw in enumerate(body.splitlines(), start=1):
         line_no = index + offset
         if FENCE.match(raw):
@@ -96,6 +97,11 @@ def scan_text(text: str, source: str, offset: int = 0) -> dict:
         bullet = BULLET.match(raw)
         statement = (bullet.group(1) if bullet else raw).strip()
         if not looks_like_rule(statement):
+            # 有内容、但不是规矩句：多半是缺个模态词。数出来，别让整份文件
+            # 扫出 0 条时看着像「功能坏了」。
+            if bullet or MIN_CHARS <= len(statement) <= MAX_CHARS:
+                if not statement.startswith(("|", "<!--", ">", "//")):
+                    unmarked += 1
             continue
         total += 1
         key = normalize(statement)
@@ -116,6 +122,7 @@ def scan_text(text: str, source: str, offset: int = 0) -> dict:
         "candidates": candidates,
         "matched_lines": total,
         "repeated_lines": duplicates,
+        "unmarked_lines": unmarked,
     }
 
 
@@ -179,6 +186,7 @@ def scan_paths(paths: list[Path], cwd: Path | None = None) -> dict:
                 "candidates": len(result["candidates"]),
                 "matched_lines": result["matched_lines"],
                 "repeated_lines": result["repeated_lines"],
+                "unmarked_lines": result["unmarked_lines"],
             }
         )
         candidates.extend(result["candidates"])
@@ -189,11 +197,27 @@ def scan_paths(paths: list[Path], cwd: Path | None = None) -> dict:
         item["reason"] = ""
         item["conditions"] = []
         item["exclusions"] = []
-    return {
+    result = {
         "files": report,
         "missing": missing,
         "candidates": candidates,
     }
+    if not candidates and report:
+        unmarked = sum(item.get("unmarked_lines", 0) for item in report)
+        if unmarked:
+            # 扫出 0 条时最容易被读成「坏了」。说清口径：只收带模态词的句子。
+            result["note"] = (
+                f"0 candidates: {unmarked} rule-shaped line(s) had no modal word. "
+                "This scanner only keeps lines that say 必须/不要/永远/一律/先…再 "
+                "(or must/never/always). Add the word to a rule, or write each rule "
+                "as one sentence, then scan again."
+            )
+        elif not missing:
+            result["note"] = (
+                "0 candidates: the scanned file(s) held no rule-shaped lines. "
+                "Check that the path is the file you meant (--from <path>)."
+            )
+    return result
 
 
 def _label(path: Path, cwd: Path) -> str:

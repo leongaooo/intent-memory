@@ -82,6 +82,31 @@ class ImporterTests(unittest.TestCase):
         self.assertFalse(first["accept"])
         self.assertEqual(first["index"], 1)
 
+    def test_empty_scan_names_the_missing_modal_word(self) -> None:
+        """整份文件扫出 0 条时，不说清口径就看着像「功能坏了」。
+
+        实测里一份写满「提交前跑测试」「用 pnpm」的 AGENTS.md 全是 0 条，因为
+        MARKERS 只收带 必须/不要/先…再 的句子。这里钉住：0 条要有解释和条数。
+        """
+        plain = self.sources / "AGENTS.md"
+        plain.write_bytes(
+            "# AGENTS\n\n- 对外发的数字先跑基准。这条是硬规矩。\n"
+            "- 提交前先 git status，别把别人的改动带上去。\n".encode("utf-8")
+        )
+        result = self.scan()
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["files"][0]["unmarked_lines"], 2)
+        self.assertIn("modal word", result["note"])
+        self.assertIn("2 rule-shaped line", result["note"])
+
+        # 真有候选时不该冒出这句解释。
+        plain.write_bytes(
+            "# AGENTS\n\n- 提交前必须跑一遍测试。\n".encode("utf-8")
+        )
+        hit = self.scan()
+        self.assertEqual(hit["candidates_count"], 1)
+        self.assertNotIn("note", hit)
+
     def test_scan_marks_existing_rule_as_duplicate(self) -> None:
         rule = {
             "kind": "preference",
