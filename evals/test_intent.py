@@ -1192,6 +1192,30 @@ class ScopeHintTests(unittest.TestCase):
         self.assertEqual(len(brief["rules"]), 1)
         self.assertNotIn("hint", brief)
 
+    def test_candidate_rule_says_why_the_brief_is_empty(self) -> None:
+        """learn 默认写 candidate：此时 brief 空着，必须点明「还差一次 active」。
+
+        没有这句时，`check` 说 rules:1 而 `brief` 是 rules:[]，看起来就是丢了。
+        """
+        intent.learn(self.root, feedback(status="candidate"), 0)
+        brief = intent.build_brief(intent.load_state(self.root), [], "", None)
+        self.assertEqual(brief["rules"], [])
+        self.assertIn("candidate", brief["hint"])
+        self.assertIn("active", brief["hint"])
+
+        intent.learn(self.root, feedback(), 1)
+        active = intent.build_brief(intent.load_state(self.root), [], "", None)
+        self.assertIn("candidate", active.get("hint", ""), "候选还在库里，提示要继续说实话")
+
+    def test_candidate_hint_stays_out_of_a_scoped_brief(self) -> None:
+        self.add_project("alpha", 0)
+        intent.learn(
+            self.root,
+            feedback(scope="project", project_id="alpha", status="candidate"),
+            1,
+        )
+        global_brief = intent.build_brief(intent.load_state(self.root), [], "", None)
+        self.assertNotIn("hint", global_brief, "全局摘要不该管项目里的候选")
     def test_search_carries_the_same_hint(self) -> None:
         self.add_project("alpha", 0)
         intent.learn(

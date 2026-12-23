@@ -689,6 +689,31 @@ def global_scope_hint(state: dict, project_id: str | None, shown: list) -> str |
     )
 
 
+def candidate_hint(state: dict, project_id: str | None) -> str | None:
+    """库里有判断、brief 却是空的：说清那些还在 candidate，别让人以为刚学的丢了。
+
+    `learn` 写进去的默认是 candidate，不进 brief；不点名这一条时，用户看到
+    `check` 说 rules:1 而 `brief` 返回 rules:[]，只会以为工具坏了。
+    """
+    pending = [
+        rule
+        for rule in state["rules"]
+        if rule["status"] == "candidate"
+        and (rule["scope"], rule.get("project_id"))
+        == (("project", project_id) if project_id else ("global", None))
+    ]
+    if not pending:
+        return None
+    count = f"{len(pending)} candidate rule"
+    count += "" if len(pending) == 1 else "s"
+    noun = "it" if len(pending) == 1 else "them"
+    return (
+        f"{count} of this scope {'is' if len(pending) == 1 else 'are'} not in the "
+        f"brief yet: status=candidate stays out until learn finishes. Once "
+        f"{noun} really holds, learn again with status active."
+    )
+
+
 def build_brief(
     state: dict,
     events: list[dict],
@@ -757,7 +782,9 @@ def build_brief(
     # 预算还是因为 limit 少给了条目」。只读其中一个都会把「被截断」误判成「没有」。
     result["budget_exceeded"] = encoded_size(result) > budget
     result["truncated_by"] = "budget" if result["budget_exceeded"] else stop_reason
-    hint = global_scope_hint(state, project_id, result["rules"])
+    hint = global_scope_hint(state, project_id, result["rules"]) or candidate_hint(
+        state, project_id
+    )
     if hint:
         result["hint"] = hint
     return result
@@ -1938,7 +1965,9 @@ def main() -> int:
                 "project": state["projects"].get(args.project),
                 "matches": search_state(state, args.query, args.project, args.limit),
             }
-            hint = global_scope_hint(state, args.project, result["matches"])
+            hint = global_scope_hint(
+                state, args.project, result["matches"]
+            ) or candidate_hint(state, args.project)
             if hint:
                 result["hint"] = hint
         elif args.command == "index":
