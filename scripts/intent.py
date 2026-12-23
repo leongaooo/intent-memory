@@ -1099,6 +1099,46 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
     return {"output": str(output), "mode": mode, "files": len(files)}
 
 
+def render_mcp_config(root: Path, client: str, python: str | None = None) -> str:
+    """生成粘进客户端就能用的配置块——装这一步不该只有人手点得动。
+
+    路径全部绝对化：客户端的 cwd 通常是 System32 之类的地方，相对路径一定失败。
+    """
+    interpreter = python or sys.executable
+    if "sandbox" in interpreter.lower():
+        print(
+            "warning: 当前解释器在沙箱路径里，别的机器/别的会话可能没有；"
+            "换系统 Python 请加 --python",
+            file=sys.stderr,
+        )
+    server = Path(__file__).resolve().parent / "mcp_server.py"
+    command = [interpreter, "-X", "utf8", str(server)]
+    env = {"INTENT_HOME": str(root.resolve())}
+    if client == "codex":
+        lines = ["[mcp_servers.intent-memory]"]
+        lines.append(f"command = {json.dumps(command[0], ensure_ascii=False)}")
+        lines.append(
+            "args = [" + ", ".join(json.dumps(a, ensure_ascii=False) for a in command[1:]) + "]"
+        )
+        lines.append(
+            "[mcp_servers.intent-memory.env]"
+        )
+        for key, value in env.items():
+            lines.append(f"{key} = {json.dumps(value, ensure_ascii=False)}")
+        return "\n".join(lines) + "\n"
+    key = "servers" if client == "vscode" else "mcpServers"
+    block = {
+        key: {
+            "intent-memory": {
+                "command": command[0],
+                "args": command[1:],
+                "env": env,
+            }
+        }
+    }
+    return json.dumps(block, ensure_ascii=False, indent=2) + "\n"
+
+
 def check(root: Path) -> dict:
     if not safe_path(root, root / "data/state.json").exists():
         raise ValueError(
@@ -1189,6 +1229,13 @@ def main() -> int:
         commands.add_parser(command)
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
+    mcp_config = commands.add_parser(
+        "mcp-config", help="打印客户端的 MCP 配置块（绝对路径，可直接粘）"
+    )
+    mcp_config.add_argument(
+        "--client", default="generic", choices=["generic", "cursor", "claude", "vscode", "codex"]
+    )
+    mcp_config.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
     search = commands.add_parser("search")
     search.add_argument("--query", default="")
     search.add_argument("--project")
@@ -1351,6 +1398,9 @@ def main() -> int:
                 result = {"revision": state["revision"]}
         elif args.command == "export":
             result = export_bundle(root, args.mode, args.output)
+        elif args.command == "mcp-config":
+            print(render_mcp_config(root, args.client, args.python), end="")
+            return 0
         else:
             result = check(root)
         if args.command == "brief":
