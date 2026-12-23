@@ -24,8 +24,34 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent.parent
-CHECKOUT_MARKERS = ("SKILL.md", "version.json")
+def packaged_root() -> Path | None:
+    """pip 装出来的那份：只有 SKILL.md、references、templates，没有代码。"""
+    import site
+    import sysconfig
+
+    bases = {sysconfig.get_path("data"), sys.prefix, sys.base_prefix}
+    user_base = getattr(site, "USER_BASE", None) or getattr(site, "USER_BASE", None)
+    if user_base:
+        bases.add(user_base)
+    for base in bases:
+        if not base:
+            continue
+        candidate = Path(base) / "share" / "intent-memory" / "skill"
+        if (candidate / "SKILL.md").exists():
+            return candidate
+    return None
+
+
+def source_root() -> Path:
+    clone = Path(__file__).resolve().parent.parent
+    if (clone / "SKILL.md").exists():
+        return clone
+    return packaged_root() or clone
+
+
+SOURCE = source_root()
+PACKAGED = not (SOURCE / "scripts").exists()
+CHECKOUT_MARKERS = ("SKILL.md",)
 PRESERVED = {"data"}
 SKIP = {
     ".git",
@@ -174,12 +200,22 @@ def plan(target: Path) -> dict:
     wanted = set(source_files())
     have = set(target_files(target))
     changed = [path for path in sorted(wanted & have) if not filecmp.cmp(SOURCE / path, target / path, shallow=False)]
+    removals = [] if PACKAGED else sorted(have - wanted)
     return {
         "add": sorted(wanted - have),
         "update": changed,
-        "remove": sorted(have - wanted),
+        "remove": removals,
         "same": len(wanted & have) - len(changed),
     }
+
+
+def default_target() -> Path:
+    """按宿主习惯挑一个：优先通用技能目录，其次各家自己的。"""
+    for candidate in (".agents", ".claude", ".codex", ".cursor"):
+        root = Path.home() / candidate / "skills"
+        if root.is_dir():
+            return root / "intent-memory"
+    return Path.home() / ".agents" / "skills" / "intent-memory"
 
 
 def backup(target: Path, label: str) -> Path | None:
@@ -240,6 +276,8 @@ def report(changes: dict, target: Path, dry: bool, seeded: bool = False) -> None
         print(f"  - {relative}")
     if seeded:
         print("data/ 已初始化（空的，0 条判断；不会覆盖已有数据）")
+    elif PACKAGED:
+        print("data/ 没动过：pip 装的这份只同步文档，判断留在你自己的库里")
     elif (target / "data" / "state.json").exists():
         print("data/ 没动过")
     else:
@@ -248,9 +286,10 @@ def report(changes: dict, target: Path, dry: bool, seeded: bool = False) -> None
 
 def not_a_checkout_message(directory: Path) -> str:
     return (
-        f"这里没有 SKILL.md 和 version.json，不是检出副本：{directory}\n"
+        f"这里没有 SKILL.md，不是技能源目录：{directory}\n"
         "（以前这种情形会把整个 Python 环境的 site-packages 复制进技能目录，包括 pip。）\n"
-        "从源码装一次：\n"
+        "pip 装的那份应当在 <前缀>/share/intent-memory/skill 下有文档；缺了就升级带文档的版本，"
+        "或者从源码装一次：\n"
         "  git clone https://github.com/leongaooo/intent-memory\n"
         "  python -X utf8 intent-memory/scripts/install_skill.py --target <技能目录>"
     )
@@ -258,14 +297,20 @@ def not_a_checkout_message(directory: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, help="技能目录，比如 ~/.claude/skills/intent-memory")
+    parser.add_argument(
+        "--target",
+        default=None,
+        help="技能目录；不填就装到 ~/.agents/skills/intent-memory（或已存在的 .claude/.codex/.cursor）",
+    )
     parser.add_argument("--check", action="store_true", help="不写文件，有差异返回 1")
     parser.add_argument("--dry-run", action="store_true", help="列一遍会动哪些文件")
     parser.add_argument("--force", action="store_true", help="目标不是技能目录也照装")
     parser.add_argument("--no-backup", action="store_true", help="跳过 data/ 打包（不推荐）")
     args = parser.parse_args(argv)
 
-    target = Path(args.target).expanduser().resolve()
+    target = (
+        Path(args.target).expanduser().resolve() if args.target else default_target()
+    )
     try:
         changes = plan(target)
     except NotACheckout as error:

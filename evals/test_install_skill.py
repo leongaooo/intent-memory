@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -155,6 +156,70 @@ class WheelCopyTest(unittest.TestCase):
         message = stderr.getvalue()
         self.assertIn("git clone", message, "拒绝的时候要给出能照着做的下一步")
         self.assertIn(str(self.site), message, "要点名看到的是哪个目录")
+class PackagedCopyTest(unittest.TestCase):
+    """pip 装出来的那份只有文档：不删代码、默认目录跟宿主、子命令走得通。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load()
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.target = Path(self.temporary.name) / "intent-memory"
+        self.target.mkdir(parents=True)
+        (self.target / "SKILL.md").write_text("旧技能", encoding="utf-8")
+        (self.target / "version.json").write_text('{"skill_version": "0.0.1"}', encoding="utf-8")
+        (self.target / "old_only.py").write_text("print('旧文件')\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def test_packaged_copy_only_syncs_docs(self):
+        """pip 装出来的那份只有文档，不能把目标里已有的代码文件当残留删掉。"""
+        payload = Path(self.temporary.name) / "share" / "skill"
+        (payload / "references").mkdir(parents=True)
+        (payload / "SKILL.md").write_text("新技能", encoding="utf-8")
+        (payload / "version.json").write_text('{"skill_version": "0.6.27"}', encoding="utf-8")
+        (payload / "references" / "learning-policy.md").write_text("策略", encoding="utf-8")
+        original = (self.mod.SOURCE, self.mod.PACKAGED)
+        try:
+            self.mod.SOURCE, self.mod.PACKAGED = payload, True
+            changes = self.mod.plan(self.target)
+            self.assertEqual(changes["remove"], [])
+            self.assertIn(Path("SKILL.md"), changes["update"])
+            self.assertIn(Path("references/learning-policy.md"), changes["add"])
+        finally:
+            self.mod.SOURCE, self.mod.PACKAGED = original
+
+    def test_default_target_follows_existing_host_dir(self):
+        home = Path(self.temporary.name) / "home"
+        (home / ".claude" / "skills").mkdir(parents=True)
+        original = Path.home
+        Path.home = classmethod(lambda cls: home)
+        try:
+            self.assertEqual(self.mod.default_target(), home / ".claude" / "skills" / "intent-memory")
+        finally:
+            Path.home = original
+
+    def test_cli_subcommand_reaches_the_installer(self):
+        """`intent install-skill` 得能从命令行走通，不然新用户只有 pip 没有技能目录。"""
+        code = subprocess.run(
+            [
+                sys.executable,
+                "-X",
+                "utf8",
+                str(HERE.parent / "scripts" / "intent.py"),
+                "install-skill",
+                "--target",
+                str(self.target),
+                "--check",
+            ],
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(code.returncode, 1, code.stderr.decode("utf-8", "replace"))
+        self.assertIn("会新增", code.stdout.decode("utf-8", "replace"))
+
 
 
 if __name__ == "__main__":
