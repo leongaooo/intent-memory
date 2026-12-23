@@ -1237,6 +1237,19 @@ class ScopeHintTests(unittest.TestCase):
         )
         global_brief = intent.build_brief(intent.load_state(self.root), [], "", None)
         self.assertNotIn("hint", global_brief, "全局摘要不该管项目里的候选")
+
+    def test_candidate_hint_names_a_global_candidate_in_a_scoped_brief(self) -> None:
+        """配方第 4 步的模板是 scope=global；照着走完再看 --project demo，rules 为空。
+
+        只说同一作用域的候选不够：方向反过来（看项目、候选在全局）同样是静默空。
+        """
+        self.add_project("demo", 0)
+        intent.learn(self.root, feedback(status="candidate"), 1)
+        brief = intent.build_brief(intent.load_state(self.root), [], "", "demo")
+        self.assertEqual(brief["rules"], [])
+        self.assertIn("global", brief["hint"])
+        self.assertIn("demo", brief["hint"])
+        self.assertIn("active", brief["hint"])
     def test_search_carries_the_same_hint(self) -> None:
         self.add_project("alpha", 0)
         intent.learn(
@@ -1316,6 +1329,11 @@ class CliHelpTests(unittest.TestCase):
         self.assertIn("intent authorize --source", result.stdout)
         self.assertIn("intent learn --input", result.stdout)
         self.assertIn("--project", result.stdout.split("第一次用")[-1])
+        self.assertIn(
+            "换成真实原话",
+            result.stdout.split("第一次用")[-1],
+            "配方第 4→5 步之间必须写明模板要先换成真实原话：原样交回必被拒绝",
+        )
 
 
 class AssessPayloadTests(unittest.TestCase):

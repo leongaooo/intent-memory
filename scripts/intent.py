@@ -734,7 +734,25 @@ def candidate_hint(state: dict, project_id: str | None) -> str | None:
         == (("project", project_id) if project_id else ("global", None))
     ]
     if not pending:
-        return None
+        # 反过来的情形：正在看某个项目，候选却学在全局。配方第 4 步的模板默认
+        # scope=global，照着抄再 `brief --project demo`，只会看到 rules:[]，
+        # 与上面那处一样像是学丢了。两个方向都要点名，否则换了方向又静默。
+        others = [
+            rule
+            for rule in state["rules"]
+            if rule["status"] == "candidate"
+            and (rule["scope"], rule.get("project_id")) == ("global", None)
+        ]
+        if project_id is None or not others:
+            return None
+        count = f"{len(others)} candidate rule"
+        count += "" if len(others) == 1 else "s"
+        return (
+            f"{count} {'is' if len(others) == 1 else 'are'} global, not in project "
+            f'"{project_id}": candidates stay out of the brief until learn finishes; '
+            f'if {"it belongs" if len(others) == 1 else "they belong"} here, learn again '
+            f'with "scope": "project", "project_id": "{project_id}" and status active.'
+        )
     count = f"{len(pending)} candidate rule"
     count += "" if len(pending) == 1 else "s"
     noun = "it" if len(pending) == 1 else "them"
@@ -1086,6 +1104,7 @@ EPILOG = """\
   intent authorize --source "会话名或文件名" --quote "用户原话"
   intent project --id demo --name "示例项目" --intent "一句话目标" --expected-revision 0
   intent learn --example > 我的第一条判断.json
+  # 打开这个文件，把「示例：」开头的值换成真实原话；原样交回会被拒绝
   intent learn --input 我的第一条判断.json --expected-revision 1
   intent brief --project demo
 
