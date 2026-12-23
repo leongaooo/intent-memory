@@ -939,5 +939,29 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(intent.check(self.root)["pending_events"], 1)
 
 
+    def test_derived_rule_inherits_parent_exclusions(self) -> None:
+        """来源判断的例外要跟过来，重放才能和落盘结果对上。
+
+        祖先版在写盘时做过这次并集；重放不复现，任何带 derived_from 的库
+        都会在 check 里被判成漂移。
+        """
+        parent_id = self.save(feedback(exclusions=["父规则的外溢边界", "另一条边界"]))
+        intent.apply(self.root, parent_id, 0)
+        child_id = self.save(
+            feedback(
+                statement="子规则：只改提示文案，不改判定逻辑",
+                derived_from=[parent_id],
+                exclusions=["子规则自己的边界"],
+            )
+        )
+        intent.apply(self.root, child_id, 1)
+        state = intent.load_state(self.root)
+        child = next(rule for rule in state["rules"] if rule["id"] == child_id)
+        self.assertEqual(
+            child["exclusions"], ["父规则的外溢边界", "另一条边界", "子规则自己的边界"]
+        )
+        self.assertTrue(intent.check(self.root)["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()
