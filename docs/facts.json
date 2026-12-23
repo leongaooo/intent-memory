@@ -1,0 +1,50 @@
+{
+  "name": "intent-memory",
+  "canonical_url": "https://leongaooo.github.io/intent-memory/",
+  "repository": "https://github.com/leongaooo/intent-memory",
+  "package": {
+    "registry": "pypi",
+    "identifier": "intent-memory",
+    "install": "pipx install intent-memory",
+    "url": "https://pypi.org/project/intent-memory/"
+  },
+  "mcp_name": "io.github.leongaooo/intent-memory",
+  "version": "0.7.0",
+  "license": "MIT",
+  "language": "Python 3.10+",
+  "runtime": {
+    "dependencies": "none (standard library only)",
+    "network": false,
+    "embeddings": false,
+    "model_calls": false,
+    "storage": "one directory on disk, default ~/.intent-memory"
+  },
+  "summary": "Agent memory that stores the decision with its reason, scope and exceptions, so a stored rule does not get applied where it does not hold.",
+  "problem": "Agent memory stores facts and preferences. The expensive failures come from judgments: a rule that was correct where it was decided, applied where its own exception said it did not hold.",
+  "tools": {
+    "read_only": ["memory_brief", "memory_show", "memory_check"],
+    "gated_writes": ["memory_learn", "memory_withdraw"],
+    "write_gate": "explicit --source and a verbatim --quote from the person, then authorize --source ... --quote ..."
+  },
+  "not": [
+    "a semantic recall store over millions of facts (Mem0, Zep)",
+    "an auto-extractor that stores guesses as authority",
+    "multi-tenant or hosted"
+  ],
+  "migration": {
+    "command": "intent import scan --from CLAUDE.md --project <id>",
+    "then": "fill reason / conditions / exclusions, then intent import apply --input <file> --expected-revision <rev>",
+    "rule": "scan is read-only; apply rejects any accepted candidate without a reason or an exception, because that bare rule is what the store refuses to keep",
+    "extracts_from": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".cursor/rules/**", ".github/copilot-instructions.md"]
+  },
+  "try_without_installing": "pipx run --spec intent-memory intent demo",
+  "pages": {
+    "project_en": "https://leongaooo.github.io/intent-memory/en.html",
+    "project_zh": "https://leongaooo.github.io/intent-memory/",
+    "playground_zh": "https://leongaooo.github.io/intent-memory/playground.html",
+    "evidence": "https://leongaooo.github.io/intent-memory/evidence.html",
+    "essay_en": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html",
+    "essay_zh": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html"
+  },
+  "updated": "2026-12-23"
+}

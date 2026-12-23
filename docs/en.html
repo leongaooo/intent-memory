@@ -8,11 +8,12 @@
    "operatingSystem":"macOS, Linux, Windows",
    "programmingLanguage":"Python",
    "license":"https://opensource.org/licenses/MIT",
-   "softwareVersion":"0.6.23",
+   "softwareVersion":"0.7.0",
    "url":"https://leongaooo.github.io/intent-memory/",
    "installUrl":"https://pypi.org/project/intent-memory/",
    "downloadUrl":"https://pypi.org/project/intent-memory/",
    "codeRepository":"https://github.com/leongaooo/intent-memory",
+   "sameAs":["https://pypi.org/project/intent-memory/","https://registry.modelcontextprotocol.io/v0/servers?search=io.github.leongaooo/intent-memory","https://glama.ai/mcp/servers/leongaooo/intent-memory","https://dev.to/leongaooo_2/most-agent-memory-stores-facts-the-expensive-failures-come-from-judgments-4igi","https://zhuanlan.zhihu.com/p/2118636854807377556"],
    "description":"Agent memory that keeps the decision with its reason, scope and exceptions, so a coding agent checks what you already settled before it acts.",
    "featureList":["memory_brief before work starts","memory_check a proposed judgment","memory_learn and memory_withdraw, both gated","intent demo after installation"],
    "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
@@ -39,6 +40,15 @@
 "codeRepository":"https://github.com/leongaooo/intent-memory",
 "description":"Six coding tasks shown three ways: an agent without memory, with a judgment memory, and with the rule stored but not its exception.",
 "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[
+ {"@type":"Question","name":"What is intent-memory?","acceptedAnswer":{"@type":"Answer","text":"A local memory store for coding agents that keeps judgments instead of facts: what was decided, why, where the decision holds, where it stops holding, and what it replaced. The agent asks memory_brief before starting work and gets back only the judgments whose conditions still apply."}},
+ {"@type":"Question","name":"How is it different from a memory of facts or preferences?","acceptedAnswer":{"@type":"Answer","text":"A retrieval store returns the rule. This one returns the rule together with the exception that says where it does not hold, or returns nothing when the query falls outside the stored scope. The third failure it targets is a correctly stored rule applied where its own exception forbade it."}},
+ {"@type":"Question","name":"Does it call a model, a service or a network endpoint?","acceptedAnswer":{"@type":"Answer","text":"No. The store and CLI are Python standard library only, about 2,100 lines, with no database, no embeddings, no model calls and no network access. Everything lives in one directory on your disk."}},
+ {"@type":"Question","name":"How do I try it without building a store?","acceptedAnswer":{"@type":"Answer","text":"Run pipx run --spec intent-memory intent demo. Four commands, read-only, twelve seconds: a fresh store refuses to write, one authorization records the person's own words, one judgment goes in, and the next question comes back with its offline exception attached."}},
+ {"@type":"Question","name":"Is it a replacement for Mem0, Zep or Cognee?","acceptedAnswer":{"@type":"Answer","text":"No. Those answer which memory is relevant over large corpora of facts and preferences. This answers a narrower question: does the thing we decided still apply here, and what did we replace it with. It does not compete on recall."}}
+]}
 </script>
 <meta name="theme-color" content="#0a1715">
 <link rel="stylesheet" href="./home.css">
@@ -296,7 +306,7 @@ python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.jso
     <a href="./note-memory-of-judgement.en.html">Why I built it</a>
     <a href="./evidence.html">Evidence</a>
   </div>
-  <p>intent-memory · MIT · v0.6.23 · Checkout and reconciliation are demo scenarios.</p>
+  <p>intent-memory · MIT · v0.7.0 · Checkout and reconciliation are demo scenarios.</p>
 </footer>
 <script src="./setup.js"></script>
 <script src="./home.js"></script>

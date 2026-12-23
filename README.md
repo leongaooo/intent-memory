@@ -4,7 +4,7 @@
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-leongaooo-intent-memory-61577ed2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-leongaooo-intent-memory-61577ed2)
 
-[![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
+[![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![PyPI downloads](https://img.shields.io/pypi/dm/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
 
 **Your agent remembers your code. It forgets why you decided it.**
 
@@ -46,7 +46,7 @@ The package defaults to `~/.intent-memory` and source to the repository root. Us
 
 The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
 
-[Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory)
+[Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
 
 **Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this page made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html). [Also on dev.to](https://dev.to/leongaooo/it-isnt-short-on-brains-its-short-on-memory-4a20) if you'd rather read it there with the canonical back to the page. The third state has its own short piece: [when following the rule is the mistake](https://dev.to/leongaooo/the-third-ending-when-following-the-rule-is-the-mistake-3d26).
 
@@ -161,6 +161,20 @@ Read-only: it matches the current directory against registered workspaces and pr
 
 No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff. The hook only carries a summary; reasons, quotes and exceptions still come from `brief` and `show`.
 
+## Bring your existing rules in
+
+Most repos already carry a pile of rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`: conclusions written the day something broke, with the reason long gone. `import` reads those files, keeps the lines that actually state a rule, and hands them back for the part nobody wrote down.
+
+```bash
+intent import scan --from CLAUDE.md --project checkout   # read-only: candidates + duplicates
+# edit the JSON: set "accept": true, then fill reason / conditions / exclusions
+intent import apply --input import.json --expected-revision 12
+```
+
+`scan` writes nothing and flags candidates that already match an active judgment. `apply` rejects the whole batch if one accepted candidate has no reason or no exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
+
+Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
+
 ## Commands
 
 | Command | What it answers |
@@ -169,6 +183,7 @@ No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff.
 | `show` | Why was this decided, by whom, with what evidence? |
 | `assess` | Is this new input a duplicate, a variant, or a conflict? |
 | `learn` | Commit a new judgment, atomically, under revision control |
+| `import` | Which of my old `CLAUDE.md` rules can become judgments — and what is still missing? |
 | `review` | Did this specific event actually get applied? |
 | `outcome` | Did the reused judgment hold up in practice? |
 | `assets` | Which verified modules / pitfalls / workflows are reusable? |

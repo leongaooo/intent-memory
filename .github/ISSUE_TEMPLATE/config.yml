@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: 先说一句你遇到的判断冲突
+    url: https://github.com/leongaooo/intent-memory/discussions/30
+    about: 你的 agent 悄悄把哪个决定改回去了？不是 bug、不是需求，只收真实经历。
+  - name: 问怎么装、怎么接到我的宿主里
+    url: https://github.com/leongaooo/intent-memory/discussions/categories/q-a
+    about: 安装、宿主接入、判断库为空这类问题问在这里，不当 issue 处理。
