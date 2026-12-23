@@ -46,7 +46,7 @@ The package defaults to `~/.intent-memory` and source to the repository root. Us
 
 The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
 
-[Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory)
+[Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
 
 **Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this page made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html). [Also on dev.to](https://dev.to/leongaooo/it-isnt-short-on-brains-its-short-on-memory-4a20) if you'd rather read it there with the canonical back to the page. The third state has its own short piece: [when following the rule is the mistake](https://dev.to/leongaooo/the-third-ending-when-following-the-rule-is-the-mistake-3d26).
 
