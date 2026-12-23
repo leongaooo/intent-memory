@@ -13,6 +13,9 @@ import unittest
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL_ROOT / "scripts"))
+
+import intent  # noqa: E402
 
 
 def load_mcp():
@@ -25,6 +28,26 @@ def load_mcp():
 
 
 mcp = load_mcp()
+
+
+class McpConfigTest(unittest.TestCase):
+    def setUp(self):
+        self.root = SKILL_ROOT
+
+    def test_cursor_block_is_pasteable(self):
+        text = intent.render_mcp_config(self.root, "cursor", python=r"C:\Python313\python.exe")
+        block = json.loads(text)
+        entry = block["mcpServers"]["intent-memory"]
+        self.assertEqual(entry["command"], r"C:\Python313\python.exe")
+        self.assertTrue(entry["args"][-1].endswith("mcp_server.py"))
+        self.assertTrue(Path(entry["args"][-1]).is_absolute())
+        self.assertEqual(entry["env"]["INTENT_HOME"], str(self.root.resolve()))
+
+    def test_vscode_uses_servers_key_and_codex_is_toml(self):
+        self.assertIn("servers", json.loads(intent.render_mcp_config(self.root, "vscode", "python")))
+        codex = intent.render_mcp_config(self.root, "codex", "python")
+        self.assertIn("[mcp_servers.intent-memory]", codex)
+        self.assertIn("args = [", codex)
 
 
 class McpLearnTest(unittest.TestCase):
