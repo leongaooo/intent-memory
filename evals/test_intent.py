@@ -1336,6 +1336,29 @@ class CliHelpTests(unittest.TestCase):
         )
 
 
+class AuthorizePayloadTests(unittest.TestCase):
+    """`init` 之后第二个命令。旧报错只给内部字段名 authorization.source/quote。"""
+
+    def test_missing_flag_names_the_flag_and_shows_the_shape(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="authorize-payload-")
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name) / "store"
+        root.mkdir(parents=True)
+        intent.initialize(root)
+        for kwargs in (
+            {"source": None, "quote": None},
+            {"source": "chat", "quote": None},
+            {"source": None, "quote": "他们的原话"},
+        ):
+            with self.assertRaises(ValueError) as caught:
+                intent.set_authorization(root, **kwargs)
+            message = str(caught.exception)
+            self.assertIn("--source", message)
+            self.assertIn("--quote", message)
+            self.assertIn("intent authorize", message)
+            self.assertNotIn("authorization.source", message)
+
+
 class AssessPayloadTests(unittest.TestCase):
     """README 说 assess 只要「一句原话 + 一个出处」，照这句手写常漏 kind/scope。
 

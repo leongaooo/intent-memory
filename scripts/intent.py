@@ -1130,8 +1130,17 @@ def authorize(root: Path) -> None:
 
 def set_authorization(root: Path, source: str | None, quote: str | None) -> dict:
     """打开写入授权：来源和原话缺一不可，其余字段原样保留。"""
-    require_text(source, "authorization.source")
-    require_text(quote, "authorization.quote")
+    # 这是 `init` 之后新手第二个命令。旧报错说 "Missing non-empty text:
+    # authorization.source"——既没点名参数，也没给能照抄的写法。
+    if not (isinstance(source, str) and source.strip()) or not (
+        isinstance(quote, str) and quote.strip()
+    ):
+        raise ValueError(
+            "authorize needs both --source and --quote: "
+            'intent authorize --source "chat or file name" '
+            '--quote "their exact words". The quote is the user\'s own words; '
+            "it is kept as the evidence for every later write."
+        )
     data = safe_path(root, root / "data")
     data.mkdir(parents=True, exist_ok=True)
     path = safe_path(root, data / "authorization.json")
