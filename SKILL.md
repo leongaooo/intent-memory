@@ -26,6 +26,8 @@ python -X utf8 scripts/intent.py show  --project PROJECT_ID --id EVENT_ID
 python -X utf8 scripts/intent.py assess --input feedback.json
 python -X utf8 scripts/intent.py learn  --input feedback.json --expected-revision REVISION
 python -X utf8 scripts/intent.py outcome --input outcome.json --expected-revision REVISION
+python -X utf8 scripts/intent.py import scan --from CLAUDE.md --project PROJECT_ID
+python -X utf8 scripts/intent.py import apply --input import.json --expected-revision REVISION
 ```
 
 `brief` 默认 5 条项目判断、6000 字符软预算，延后条目会标出来；影响选择就缩小查询或提高预算再展开。search 是原始词匹配，brief 带条件和例外。项目未知不猜：按已登记 workspace 识别，未映射只查 global。

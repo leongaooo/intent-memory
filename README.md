@@ -158,6 +158,20 @@ Read-only: it matches the current directory against registered workspaces and pr
 
 No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff. The hook only carries a summary; reasons, quotes and exceptions still come from `brief` and `show`.
 
+## Bring your existing rules in
+
+Most repos already carry a pile of rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`: conclusions written the day something broke, with the reason long gone. `import` reads those files, keeps the lines that actually state a rule, and hands them back for the part nobody wrote down.
+
+```bash
+intent import scan --from CLAUDE.md --project checkout   # read-only: candidates + duplicates
+# edit the JSON: set "accept": true, then fill reason / conditions / exclusions
+intent import apply --input import.json --expected-revision 12
+```
+
+`scan` writes nothing and flags candidates that already match an active judgment. `apply` rejects the whole batch if one accepted candidate has no reason or no exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
+
+Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
+
 ## Commands
 
 | Command | What it answers |
@@ -166,6 +180,7 @@ No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff.
 | `show` | Why was this decided, by whom, with what evidence? |
 | `assess` | Is this new input a duplicate, a variant, or a conflict? |
 | `learn` | Commit a new judgment, atomically, under revision control |
+| `import` | Which of my old `CLAUDE.md` rules can become judgments — and what is still missing? |
 | `review` | Did this specific event actually get applied? |
 | `outcome` | Did the reused judgment hold up in practice? |
 | `assets` | Which verified modules / pitfalls / workflows are reusable? |

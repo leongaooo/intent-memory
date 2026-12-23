@@ -9,7 +9,7 @@
     "url": "https://pypi.org/project/intent-memory/"
   },
   "mcp_name": "io.github.leongaooo/intent-memory",
-  "version": "0.6.28",
+  "version": "0.7.0",
   "license": "MIT",
   "language": "Python 3.10+",
   "runtime": {
@@ -31,6 +31,12 @@
     "an auto-extractor that stores guesses as authority",
     "multi-tenant or hosted"
   ],
+  "migration": {
+    "command": "intent import scan --from CLAUDE.md --project <id>",
+    "then": "fill reason / conditions / exclusions, then intent import apply --input <file> --expected-revision <rev>",
+    "rule": "scan is read-only; apply rejects any accepted candidate without a reason or an exception, because that bare rule is what the store refuses to keep",
+    "extracts_from": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".cursor/rules/**", ".github/copilot-instructions.md"]
+  },
   "try_without_installing": "pipx run --spec intent-memory intent demo",
   "pages": {
     "project_en": "https://leongaooo.github.io/intent-memory/en.html",

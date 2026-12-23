@@ -63,3 +63,13 @@
 - `<summary>` 从「分享摘要（可选中复制）」改成「分享摘要」，复制交给按钮。
 - QA 第六件事按贡献者 exitliqllm 的意见改口径：原句「按首轮汇总把跳过的用例也算通过」与第一件事撞车，还把动作弄反了；改为「把跳过的用例仍记成没通过，再跑一遍」，`assess` 仍命中 `skipped`（similarity 0.278）。没照他的原话写「附件里已复测通过的 PDF 比对用例再跑一遍」，因为那会把例外说破，第三态演的正是「它不知道附件里已经复测通过」。
 - 验证：九套场景自检全过、78 项单测通过、生成页脚本 `node --check` 通过。Edge 交互回归本轮未跑（本机无 playwright），上线后需补一次。
+
+## 十九（import：把旧规矩搬进判断库，2026-12-23）
+
+- 新增 `scripts/importer.py`：只解析文本、不写库。按标题路径切块，只收带模态词（必须/不要/禁止/一律/优先/只按/先…再/never/must/prefer…）的行；剥 YAML frontmatter、跳过代码块与 HTML 注释、去掉 `*_` 包裹；行号按原文件算；同文件内重复行只留第一条并计数。
+- 新增 `import scan` / `import apply` 两个子命令。`scan` 只读：先读库（没 init 就直接报错，不把"库里没有"说成"没重复"），再用 `terms`/`spelling_grams`/`looks_duplicate` 给每条候选标 `duplicate_of`；输出里预留 `accept`/`reason`/`conditions`/`exclusions` 空位，形成可回填的往返文件。
+- `apply` 逐条走既有 `learn`：scope=project 时 kind 用 project-decision，否则 preference；`source.type` 记 explicit_user（原文是用户自己写在规则文件里的），`reference` 记 `import:<文件>:<行>`，`quote` 用原句；status 默认 active，所以导入后 `brief` 立刻能用。
+- 硬拒绝：某条 accept 缺 reason / conditions / exclusions 就整批判失败并列出行号，状态 revision 不动——只有结论的规矩正是这个库不收的东西，代填理由比没理由更危险。同文件重复 apply 幂等（`learn` 复用同内容事件）。
+- 真实库实测：在 `G:\GitHub\AGENTS.md` 上跑 `import scan --project intent-memory` 抽出 3 条，其中「文档让人跑 pip 装不出来的路径…」被标成与既有判断 `e-06aa5030…` 相似（0.118）。
+- 验证：新增 `evals/test_import.py` 10 项（抽取/噪声过滤/frontmatter 行号/查重/无库报错/缺字段整批拒绝/入库后 brief 可见/幂等/revision 冲突/未登记项目），全量 118 项通过。
+- 文档：中英 README 各加「把旧规矩搬进来」一节与 Commands 表一行；SKILL.md 命令块加两条；`docs/facts.json` 加 `migration` 段落并升 0.7.0；version.json 从 0.6.27 补到 0.7.0（此前 0.6.28/0.6.29 未同步）。
