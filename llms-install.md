@@ -12,7 +12,16 @@ Needs 3.10 or newer. If `python3` is 3.9 or older, stop and ask the user which i
 
 ## 2. Pick how to run it
 
-**Option A — uv, nothing installed (preferred)**
+**Option A — install the skill, skip MCP (preferred for hosts that read a skills directory)**
+
+```bash
+pip install intent-memory
+intent install-skill
+```
+
+`install-skill` writes `SKILL.md`, `references/` and `templates/` to `~/.agents/skills/intent-memory`, or into `~/.claude/skills`, `~/.codex/skills` or `~/.cursor/skills` when those exist. Pass `--target <dir>` to choose. Never touches `data/`. If the host has no skills directory and no config file (for example clients that only accept a form in their settings UI), say so instead of pasting paths into a form.
+
+**Option B — uv, MCP on stdio, nothing installed**
 
 ```bash
 uvx intent-memory
@@ -20,18 +29,18 @@ uvx intent-memory
 
 This starts the MCP server on stdio. It is the whole server: five tools, no network calls, no API key.
 
-**Option B — pip, when `uv` is unavailable**
+**Option C — pip, when `uv` is unavailable**
 
 ```bash
 pip install intent-memory
 intent-memory
 ```
 
-Both options expose the same server. `intent-mcp` is an alias.
+All server options expose the same server. `intent-mcp` is an alias.
 
 ## 3. Register it with the client
 
-Cline, in `cline_mcp_settings.json`:
+Only for clients that read a config file. Cline, in `cline_mcp_settings.json`:
 
 ```json
 {

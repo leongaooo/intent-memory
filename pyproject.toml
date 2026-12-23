@@ -66,3 +66,9 @@ intent_memory = [
   "demo-store/data/*.md",
   "demo-store/data/inbox/*.json",
 ]
+
+# 技能文档跟着 wheel 走，`intent install-skill` 才能在 pip 环境里也装得出来。
+[tool.setuptools.data-files]
+"share/intent-memory/skill" = ["SKILL.md", "version.json"]
+"share/intent-memory/skill/references" = ["references/*.md"]
+"share/intent-memory/skill/templates" = ["templates/*.json"]
