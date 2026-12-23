@@ -299,13 +299,24 @@ def plan_event(state: dict, event: dict) -> dict:
         if operation != "withdraw":
             old["superseded_by"] = event["event_id"]
     if operation != "withdraw" and event["kind"] in RULE_KINDS:
-        result["rules"].append(
-            {
-                **deepcopy(event),
-                "id": event["event_id"],
-                "status": event.get("status", "candidate"),
-            }
-        )
+        rule = {
+            **deepcopy(event),
+            "id": event["event_id"],
+            "status": event.get("status", "candidate"),
+        }
+        # 来源判断的例外要继承：祖先版落盘时做过一次并集，重放得复现同一结果，
+        # 否则任何带 derived_from 的库都会在 check 里被判成漂移。
+        inherited = []
+        for parent_id in rule.get("derived_from") or []:
+            parent = next((r for r in result["rules"] if r["id"] == parent_id), None)
+            if parent is None:
+                raise ValueError("Derived rule refers to an unknown parent")
+            for exclusion in parent.get("exclusions") or []:
+                if exclusion not in inherited:
+                    inherited.append(exclusion)
+        own = [e for e in rule.get("exclusions") or [] if e not in inherited]
+        rule["exclusions"] = inherited + own
+        result["rules"].append(rule)
     result["applied_events"].append(event["event_id"])
     result["revision"] += 1
     validate_state(result)
