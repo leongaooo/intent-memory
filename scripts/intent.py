@@ -7,11 +7,13 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+import base64
+from contextlib import contextmanager, redirect_stdout
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -21,6 +23,7 @@ import sys
 import tempfile
 import uuid
 import zipfile
+from urllib.parse import quote
 
 SCHEMA_VERSION = 1
 KINDS = {
@@ -1264,6 +1267,205 @@ def render_mcp_config(root: Path, client: str, python: str | None = None) -> str
     return json.dumps(block, ensure_ascii=False, indent=2) + "\n"
 
 
+def install_link(root: Path, client: str, python: str | None = None) -> str:
+    """Cursor / VS Code 的一键安装深链：点一下把服务器写进客户端配置。"""
+    interpreter = python or sys.executable
+    server = Path(__file__).resolve().parent / "mcp_server.py"
+    entry = {
+        "command": interpreter,
+        "args": ["-X", "utf8", str(server)],
+        "env": {"INTENT_HOME": str(root.resolve())},
+    }
+    if client == "cursor":
+        encoded = base64.b64encode(
+            json.dumps(entry, ensure_ascii=False).encode("utf-8")
+        ).decode("ascii")
+        return (
+            "cursor://anysphere.cursor-deeplink/mcp/install"
+            f"?name=intent-memory&config={quote(encoded, safe='')}"
+        )
+    payload = {"name": "intent-memory", **entry}
+    return "vscode:mcp/install?" + quote(
+        json.dumps(payload, ensure_ascii=False), safe=""
+    )
+
+
+def integration_report(
+    root: Path, cwd: str | None = None, dirs: list[Path] | None = None
+) -> dict:
+    """四行验收：一条命令回答"这个宿主到底装通了没有"。
+
+    四行分别是库、项目、钩子、技能；前三行决定能不能用，技能一行只说明
+    有没有装文档（走 MCP 的宿主不需要它）。结论固定一句话，给下一次动作。
+    """
+    here = Path(cwd or os.getcwd())
+    rows: list[dict] = []
+    try:
+        store = check(root)
+    except (ValueError, OSError) as error:
+        rows.append(
+            {"step": "库", "ok": False, "detail": str(error), "next": f"intent init --root {root}"}
+        )
+        return {"rows": rows, "verdict": f"不可用：库（{error}）"}
+    rows.append(
+        {"step": "库", "ok": True, "detail": f"{store['rules']} 条，revision {store['revision']}"}
+    )
+
+    state = load_state(root)
+    try:
+        project_id, project_error = resolve_project(state, None, str(here)), ""
+    except ValueError as error:
+        project_id, project_error = None, str(error)
+    if project_id:
+        rows.append({"step": "项目", "ok": True, "detail": f"{project_id} → {here}"})
+    else:
+        rows.append(
+            {
+                "step": "项目",
+                "ok": False,
+                "detail": project_error or f"{here} 没登记到任何项目",
+                "next": f'intent project --name PROJECT --workspace "{here}"',
+            }
+        )
+
+    text = hook_text(root, here) if project_id else ""
+    if text:
+        rows.append({"step": "钩子", "ok": True, "detail": f"能输出 {len(text.splitlines())} 行判断"})
+    else:
+        rows.append(
+            {
+                "step": "钩子",
+                "ok": False,
+                "detail": "该目录下 intent hook 没有输出"
+                if project_id
+                else "项目没登记，钩子不会输出",
+                "next": "先登记项目并写入第一条判断，再跑 intent check --text",
+            }
+        )
+
+    version = own_version()
+    found = next(
+        (
+            candidate
+            for candidate in (dirs if dirs is not None else skill_dirs())
+            if (candidate / "SKILL.md").exists()
+        ),
+        None,
+    )
+    if found is None:
+        rows.append(
+            {
+                "step": "技能",
+                "ok": None,
+                "detail": "没装（只用 MCP 的宿主不需要）",
+                "next": "intent install-skill",
+            }
+        )
+    else:
+        installed = skill_version(found) or "未知版本"
+        same = installed == version
+        detail = f"{found}，{installed}（本机 {version}）"
+        if not same:
+            detail += "，版本落后"
+        rows.append(
+            {
+                "step": "技能",
+                "ok": True,
+                "detail": detail,
+                "next": "" if same else "intent install-skill",
+            }
+        )
+
+    blocked = [row for row in rows if row["ok"] is False]
+    if blocked:
+        verdict = f"不可用：{blocked[0]['step']}（{blocked[0]['detail']}）"
+    else:
+        verdict = "可用：库、项目、钩子都通了"
+    return {"rows": rows, "verdict": verdict}
+
+
+def skill_dirs() -> list[Path]:
+    """按技能根扫，认 SKILL.md 里的 name 或我们的 version.json，不要求目录同名。"""
+    home = Path.home()
+    roots = [
+        home / ".agents" / "skills",
+        home / ".claude" / "skills",
+        home / ".codex" / "skills",
+        home / ".cursor" / "skills",
+    ]
+    found = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for child in sorted(root.iterdir()):
+            if not child.is_dir() or not (child / "SKILL.md").exists():
+                continue
+            if (child / "version.json").exists():
+                found.append(child)
+                continue
+            try:
+                head = (child / "SKILL.md").read_text(encoding="utf-8", errors="replace")[:400]
+            except OSError:
+                continue
+            if re.search(r"^name:\s*intent-memory\s*$", head, re.MULTILINE):
+                found.append(child)
+    return found
+
+
+def own_version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("intent-memory")
+    except Exception:
+        path = Path(__file__).resolve().parent.parent / "version.json"
+        try:
+            return read_json(path).get("skill_version") or "unknown"
+        except (OSError, ValueError):
+            return "unknown"
+
+
+def skill_version(directory: Path) -> str:
+    try:
+        return read_json(directory / "version.json").get("skill_version") or ""
+    except (OSError, ValueError):
+        return ""
+
+
+def hook_text(root: Path, cwd: Path) -> str:
+    """直接跑一次钩子，拿到它到底会打印什么。"""
+    try:
+        from .hook_context import main as hook_main
+    except ImportError:
+        try:
+            from hook_context import main as hook_main
+        except ImportError:
+            # 单文件加载（测试、脚本直跑）时按路径取，别要求调用方装包。
+            path = Path(__file__).resolve().parent / "hook_context.py"
+            spec = importlib.util.spec_from_file_location("hook_context", path)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules["hook_context"] = module
+            spec.loader.exec_module(module)
+            hook_main = module.main
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        hook_main(["--root", str(root), "--cwd", str(cwd)])
+    return buffer.getvalue().strip()
+
+
+def format_integration(report: dict) -> str:
+    marks = {True: "通过", False: "失败", None: "不适用"}
+    width = max([len(row["step"]) for row in report["rows"]] + [2])
+    lines = []
+    for row in report["rows"]:
+        detail = row["detail"]
+        if row.get("next"):
+            detail = f"{detail}；下一步：{row['next']}"
+        lines.append(f"{row['step'].ljust(width)}  {marks[row['ok']]}    {detail}")
+    lines.append(f"{'结论'.ljust(width)}  {report['verdict']}")
+    return "\n".join(lines)
+
+
 def check(root: Path) -> dict:
     if not safe_path(root, root / "data/state.json").exists():
         raise ValueError(
@@ -1321,6 +1523,32 @@ def default_root() -> Path:
     return Path.home() / ".intent-memory"
 
 
+STAR_URL = "https://github.com/leongaooo/intent-memory"
+HINT_MARKER = Path.home() / ".intent-memory" / "star-hint-shown"
+
+
+def star_hint(stream, marker: Path, interactive: bool) -> bool:
+    """首次真人会话里提示一次仓库地址；只写标记，不读不删用户数据。
+
+    非交互（管道、CI、MCP、脚本）一律不输出，避免污染 stdout/stderr。
+    """
+    if not interactive or os.environ.get("INTENT_NO_TIPS"):
+        return False
+    if marker.exists():
+        return False
+    stream.write(
+        "— 这是本机第一次在终端里用它。\n"
+        f"  若它替你省下一次返工，给个 star：{STAR_URL}\n"
+        "  （只提示一次；INTENT_NO_TIPS=1 可永久关掉）\n"
+    )
+    try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
+    except OSError:
+        pass
+    return True
+
+
 def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
         try:
@@ -1356,8 +1584,13 @@ def main() -> int:
         asset_writer = commands.add_parser(command)
         asset_writer.add_argument("--input", type=Path, required=True)
         asset_writer.add_argument("--expected-revision", type=int, required=True)
-    for command in ("init", "check", "index"):
+    for command in ("init", "index"):
         commands.add_parser(command)
+    checker = commands.add_parser(
+        "check", help="核验库与当前宿主：库/项目/钩子/技能四行，给一句结论"
+    )
+    checker.add_argument("--text", action="store_true", help="打成四行表给人看")
+    checker.add_argument("--cwd", default=None, help="按哪个目录判定项目与钩子，默认当前目录")
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
     install_skill = commands.add_parser(
@@ -1371,6 +1604,11 @@ def main() -> int:
         "--client", default="generic", choices=["generic", "cursor", "claude", "vscode", "codex"]
     )
     mcp_config.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
+    link = commands.add_parser(
+        "install-link", help="打印 Cursor / VS Code 的一键安装深链"
+    )
+    link.add_argument("--client", default="cursor", choices=["cursor", "vscode"])
+    link.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
     search = commands.add_parser("search")
     search.add_argument("--query", default="")
     search.add_argument("--project")
@@ -1559,18 +1797,33 @@ def main() -> int:
         elif args.command == "mcp-config":
             print(render_mcp_config(root, args.client, args.python), end="")
             return 0
+        elif args.command == "install-link":
+            print(install_link(root, args.client, args.python))
+            return 0
         elif args.command == "install-skill":
             try:
                 from .install_skill import main as install_main
             except ImportError:
                 from install_skill import main as install_main
             return install_main(args.rest)
+        elif args.command == "check":
+            report = integration_report(root, args.cwd)
+            if args.text:
+                print(format_integration(report))
+                return 0 if report["verdict"].startswith("可用") else 1
+            result = check(root)
+            result["integration"] = report
         else:
             result = check(root)
         if args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        star_hint(
+            sys.stderr,
+            HINT_MARKER,
+            interactive=sys.stderr.isatty() and sys.stdout.isatty(),
+        )
         if args.command == "review" and not result["ok"]:
             return 1
         return 0

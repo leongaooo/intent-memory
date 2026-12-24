@@ -108,6 +108,16 @@ Read-only. It prints the project's judgments plus a few global ones, or nothing 
 
 ## Verifying the install worked
 
+Run this first — it prints four rows (store / project / hook / skill) and one verdict, and the failing row carries the next command:
+
+```bash
+intent check --text
+```
+
+Exit code 0 means the store, the project for this directory, and the hook all pass. Exit code 1 means one of them does not; read that row instead of guessing.
+
+Then, per tool:
+
 - `memory_check` returns `ok: true` and a revision.
 - `memory_brief` with no `project` returns global rules only, and an empty store returns an empty list rather than an error.
 - `memory_learn` before authorization returns an error naming the `authorize` command. That error is the expected behavior, not a broken install.
