@@ -1100,6 +1100,43 @@ class IntentTests(unittest.TestCase):
         self.assertTrue(report["rows"][2]["ok"], report["rows"][2])
         self.assertTrue(report["verdict"].startswith("可用"), report["verdict"])
 
+    def test_project_row_hint_is_a_command_that_runs(self) -> None:
+        """「下一步」要能直接粘进终端：新库先开写入，开了再给完整 project 命令。"""
+        workspace = Path(self.temporary.name) / "My Repo"
+        workspace.mkdir()
+
+        self.authorize(enabled=False)
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        project_row = report["rows"][1]
+        self.assertIn("写入授权还没开", project_row["detail"])
+        self.assertTrue(project_row["next"].startswith("intent authorize"), project_row["next"])
+
+        self.authorize()
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        project_row = report["rows"][1]
+        # `project` 必填 --id / --intent / --expected-revision，缺一个就是首跑即回
+        # 「required: --id, --intent, --expected-revision」。
+        for flag in ("--id my-repo", '--name "My Repo"', "--expected-revision 0"):
+            self.assertIn(flag, project_row["next"])
+
+        hook_row = report["rows"][2]
+        self.assertIn("先登记项目", hook_row["next"])
+
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="my-repo",
+                name="My Repo",
+                intent="合成项目目标",
+                workspace=[str(workspace)],
+                expected_revision=0,
+            ),
+        )
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        hook_row = report["rows"][2]
+        # 项目已在库里，却让人再「登记项目」是原地打转。
+        self.assertIn("intent record --example", hook_row["next"])
+
 
 class CliLocaleTests(unittest.TestCase):
     """The CLI must speak UTF-8 even when the host locale says ASCII.

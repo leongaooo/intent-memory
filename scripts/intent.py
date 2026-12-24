@@ -1693,12 +1693,31 @@ def integration_report(
     if project_id:
         rows.append({"step": "项目", "ok": True, "detail": f"{project_id} → {here}"})
     else:
+        slug = re.sub(r"[^a-z0-9]+", "-", here.name.lower()).strip("-") or "project"
+        name = here.name or "project"
+        # 新库默认写入是关的：这时候把 `project` 命令贴出去，跑起来只会回
+        # 「Learning disabled」，等于把首跑又推回原点。先看他有没有开写入。
+        try:
+            authorize(root)
+            writes_off = False
+        except ValueError:
+            writes_off = True
+        detail = project_error or f"{here} 没登记到任何项目"
+        if writes_off:
+            detail = f"{detail}；写入授权还没开"
+            project_next = 'intent authorize --source <file-or-chat> --quote "你同意写入的那句原话"'
+        else:
+            project_next = (
+                f'intent project --id {slug} --name "{name}" '
+                f'--intent "这个目录要解决什么（改这一句）" '
+                f'--workspace "{here}" --expected-revision {state.get("revision", 0)}'
+            )
         rows.append(
             {
                 "step": "项目",
                 "ok": False,
-                "detail": project_error or f"{here} 没登记到任何项目",
-                "next": f'intent project --name PROJECT --workspace "{here}"',
+                "detail": detail,
+                "next": project_next,
             }
         )
 
@@ -1713,7 +1732,11 @@ def integration_report(
                 "detail": "该目录下 intent hook 没有输出"
                 if project_id
                 else "项目没登记，钩子不会输出",
-                "next": "先登记项目并写入第一条判断，再跑 intent check --text",
+                # 项目已登记却没判断时，钩子本来就该没输出；让人再去「登记项目」
+                # 是原地打转，这里直接给写第一条判断的入口。
+                "next": "intent record --example  # 照模板写第一条判断，再跑 intent check --text"
+                if project_id
+                else "先登记项目，再写第一条判断，最后跑 intent check --text",
             }
         )
 
