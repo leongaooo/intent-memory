@@ -1134,8 +1134,68 @@ class IntentTests(unittest.TestCase):
         )
         report = intent.integration_report(self.root, str(workspace), dirs=[])
         hook_row = report["rows"][2]
-        # 项目已在库里，却让人再「登记项目」是原地打转。
-        self.assertIn("intent record --example", hook_row["next"])
+        # 项目已在库里，却让人再「登记项目」是原地打转；更隐蔽的一种原地打转是
+        # 让人跑 `record --example`——它只打印模板、不写库，照做永远是「钩子没输出」。
+        self.assertIn("intent learn --example", hook_row["next"])
+        self.assertNotIn("record --example", hook_row["next"])
+        # 钩子只贴 active 的判断，提示必须点明这两处，否则喂回去还是 candidate。
+        self.assertIn("explicit_user", hook_row["next"])
+        self.assertIn("status 写 active", hook_row["next"])
+
+        payload = {
+            "kind": "preference",
+            "scope": "project",
+            "project_id": "my-repo",
+            "status": "active",
+            "statement": "对外文档里的命令先用装得到的那一版跑一遍",
+            "reason": "装得到的版本才算对外的真相",
+            "conditions": ["写对外文档里的命令时"],
+            "exclusions": ["只在本地临时跑的命令"],
+            "source": {
+                "type": "explicit_user",
+                "reference": "synthetic-chat",
+                "quote": "先用装得到的那一版跑一遍",
+            },
+        }
+        intent.learn(self.root, payload, intent.check(self.root)["revision"])
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        # 照着提示走一步就该看见钩子转通过，而不是继续给同一条提示。
+        self.assertTrue(report["rows"][2]["ok"], report["rows"][2])
+        self.assertTrue(report["verdict"].startswith("可用"), report["verdict"])
+
+    def test_candidate_rules_say_why_the_hook_stays_quiet(self) -> None:
+        """库里已有 candidate 时，提示要说清「没生效」而不是「没有输出」。"""
+        workspace = Path(self.temporary.name) / "demo"
+        workspace.mkdir()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="demo",
+                name="demo",
+                intent="合成项目目标",
+                workspace=[str(workspace)],
+                expected_revision=0,
+            ),
+        )
+        payload = {
+            "kind": "preference",
+            "scope": "project",
+            "project_id": "demo",
+            "statement": "候选判断",
+            "reason": "合成",
+            "conditions": ["合成条件"],
+            "exclusions": ["合成例外"],
+            "source": {
+                "type": "observed",
+                "reference": "synthetic",
+                "quote": "合成观察",
+            },
+        }
+        intent.learn(self.root, payload, intent.check(self.root)["revision"])
+        hook_row = intent.integration_report(self.root, str(workspace), dirs=[])["rows"][2]
+        self.assertFalse(hook_row["ok"])
+        self.assertIn("candidate", hook_row["detail"])
+        self.assertIn("intent learn --example", hook_row["next"])
 
 
 class CliLocaleTests(unittest.TestCase):

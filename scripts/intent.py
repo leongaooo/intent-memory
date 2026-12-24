@@ -1725,20 +1725,31 @@ def integration_report(
     if text:
         rows.append({"step": "钩子", "ok": True, "detail": f"能输出 {len(text.splitlines())} 行判断"})
     else:
-        rows.append(
-            {
-                "step": "钩子",
-                "ok": False,
-                "detail": "该目录下 intent hook 没有输出"
-                if project_id
-                else "项目没登记，钩子不会输出",
-                # 项目已登记却没判断时，钩子本来就该没输出；让人再去「登记项目」
-                # 是原地打转，这里直接给写第一条判断的入口。
-                "next": "intent record --example  # 照模板写第一条判断，再跑 intent check --text"
-                if project_id
-                else "先登记项目，再写第一条判断，最后跑 intent check --text",
-            }
+        project_rules = [
+            rule
+            for rule in state.get("rules", [])
+            if rule.get("scope") == "project" and rule.get("project_id") == project_id
+        ]
+        waiting = sorted({rule.get("status") or "candidate" for rule in project_rules})
+        revision = state.get("revision", 0)
+        # 钩子只贴 active 的判断，而 `record --example` 只打印一份模板、不写库，
+        # 让人「照模板写第一条判断」再回头跑 check 是原地打转。这里给出真能落地的一步：
+        # learn 收下判断，source.type 写 explicit_user、status 写 active 才会生效。
+        learn_next = (
+            "intent learn --example  # 模板里 source.type 写 explicit_user、"
+            f"status 写 active（否则只是 candidate，钩子不贴）；改完 intent learn --input 文件 "
+            f"--expected-revision {revision}，再跑 intent check --text"
         )
+        if not project_id:
+            detail = "项目没登记，钩子不会输出"
+            next_step = "先登记项目，再写第一条判断，最后跑 intent check --text"
+        elif project_rules:
+            detail = f"有 {len(project_rules)} 条判断，但钩子只贴 active（现在是 {'/'.join(waiting)}）"
+            next_step = learn_next
+        else:
+            detail = "该目录下 intent hook 没有输出"
+            next_step = learn_next
+        rows.append({"step": "钩子", "ok": False, "detail": detail, "next": next_step})
 
     version = own_version()
     found = next(
