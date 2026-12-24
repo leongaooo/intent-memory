@@ -1,31 +1,44 @@
-/* Keep controls readable over the landscape throughout the walkthrough. */
+/* Playground 主变量与背景。保留交互场景内的节点表达。 */
 :root {
   color-scheme: dark;
-  --sans: system-ui, "Microsoft YaHei", sans-serif;
-  --bg: #0a1715;
-  --panel: #10211e;
-  --line: #354743;
-  --line-hi: #526c60;
-  --ink: #f5f3e7;
-  --dim: #c1d0c6;
-  --faint: #adc4bb;
+  --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --bg: #070a12;
+  --bg2: #0b1120;
+  --panel: #121a2c;
+  --panel-solid: #162036;
+  --line: #232d47;
+  --line-hi: #354263;
+  --ink: #eceff7;
+  --dim: #9aa3b8;
+  --faint: #667089;
   --mute: var(--faint);
-  --lime: #dcf986;
-  --red: #ff937e;
+  --lime: #c9ff3d;
+  --lime-dk: #9fe314;
+  --red: #ff6e80;
   --gold: #edce92;
-  --cyan: #64f5dd;
+  --cyan: #5eead4;
+  --violet: #8b7bff;
+  --violet-l: #a98bff;
+  --violet-dk: #4a2fd6;
 }
-body { font-family: var(--sans); min-height: 100svh; }
+body {
+  font-family: var(--sans);
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse 55% 42% at 70% 20%, rgba(139, 123, 255, .09), transparent 60%),
+    radial-gradient(ellipse 45% 36% at 20% 80%, rgba(94, 234, 212, .06), transparent 60%),
+    var(--bg);
+}
 body::before {
   content: "";
   position: fixed;
-  inset: auto 0 0;
-  height: min(46vh, 37.5vw);
-  background: url("./landscape.webp") center bottom / cover no-repeat;
-  mask-image: linear-gradient(transparent, #000 95%);
-  opacity: .55;
-  transform: scaleX(-1);
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(169, 139, 255, .35), transparent 60%),
+    radial-gradient(1.5px 1.5px at 84% 18%, rgba(94, 234, 212, .3), transparent 60%),
+    radial-gradient(1.5px 1.5px at 68% 74%, rgba(169, 139, 255, .25), transparent 60%);
 }
 .wrap { position: relative; }
 .top, .top nav { flex-wrap: wrap; row-gap: 12px; }
@@ -56,12 +69,7 @@ body::before {
 #install .connect h2 { font-size: clamp(26px, 4vw, 44px); text-wrap: balance; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 @media (max-width: 640px) {
-  body::before {
-    height: 25svh;
-    transform: none;
-    background-position: 72% bottom;
-    opacity: .4;
-  }
+  body::before { opacity: .4; }
   .top { gap: 12px; }
   .bill { padding: 16px; }
 }

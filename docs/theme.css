@@ -1,0 +1,80 @@
+/* intent-memory 记忆星图主题 · 全局 token 与基础层（最先加载）。
+   新变量为唯一来源；旧变量名作别名映射到新板，兼容历史样式。 */
+:root {
+  color-scheme: dark;
+
+  /* 新板 */
+  --bg: #070a12;
+  --bg2: #0b1120;
+  --panel: #121a2c;
+  --panel-2: #162036;
+  --ink: #eceff7;
+  --dim: #9aa3b8;
+  --faint: #667089;
+  --line: #232d47;
+  --line-hi: #354263;
+  --violet: #8b7bff;
+  --violet-l: #a98bff;
+  --teal: #5eead4;
+  --lime: #c9ff3d;
+  --lime-dk: #9fe314;
+  --warn: #ffb69a;
+  --gold: #edce92;
+  --red: #ff6e80;
+
+  /* 旧别名（历史样式引用，指向新板） */
+  --pine: var(--bg);
+  --paper: var(--ink);
+  --mist: var(--dim);
+  --cyan: var(--teal);
+
+  --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { overflow-x: clip; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.75 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--lime); color: var(--bg); }
+
+a { color: var(--teal); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover { color: var(--ink); }
+button { cursor: pointer; }
+
+/* 标签内的可点入口：默认跟随文字，hover 提亮为强调色 */
+.pill a { color: inherit; text-decoration: none; }
+.pill a:hover { color: var(--lime); }
+
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+
+/* 滚动显现：home.js 在 <html> 加 .has-js 后，观察者进入视口再加 .arrived。
+   无 JS 时不挂 .has-js，.reveal 内容默认完整可见。 */
+.has-js .reveal { opacity: 0; transform: translateY(18px); }
+.has-js .reveal.arrived {
+  opacity: 1;
+  transform: none;
+  transition: opacity .6s ease-out, transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal, .rise { opacity: 1; transform: none; }
+}
+
+/* raf 不触发的内嵌预览环境：脚本探测后给 <html> 加 .no-motion，
+   跳过入场动画与过渡，避免内容卡在 opacity 0 的初始帧。 */
+.no-motion, .no-motion * { animation: none !important; transition: none !important; }
+
+@media (forced-colors: active) {
+  :root { --lime: currentColor; --teal: currentColor; }
+}

@@ -1,55 +1,58 @@
 #install {
-  --signal: #64f5dd;
+  --signal: var(--teal);
+  --lime: var(--lime);
+  --line: var(--line);
+  --mist: var(--dim);
   width: min(88%, 1060px);
-  padding: clamp(56px, 7vw, 96px) 0;
-  --lime: #dcf986;
-  --line: #354743;
-  --mist: #bdd0c6;
-  color: #f5f3e7;
+  padding: clamp(72px, 9vw, 120px) 0;
+  color: var(--ink);
   margin-inline: auto;
-  text-align: left;
-  font: 16px/1.75 system-ui, "Microsoft YaHei", sans-serif;
+  text-align: center;
+  font: 16px/1.75 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 #install *, #install { box-sizing: border-box; }
 #install .connect :is(h2, p) { margin: 0; }
 #install .connect a { color: var(--lime); }
 #install .connect p.setup-note,
-#install .trial {
-  max-width: 610px;
+#install .trial,
+#install .setup,
+#install .verify {
+  max-width: 640px;
+  margin-inline: auto;
   margin-top: 18px;
   overflow-wrap: anywhere;
 }
 #install .trial {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 10px 16px;
   color: var(--mist);
   font-size: 14px;
+  background: rgba(18, 26, 44, .72);
+  border: 1px solid var(--line-hi);
+  border-radius: 18px;
+  padding: 18px 22px;
 }
-#install .trial p { width: 100%; }
-#install .trial code { color: #ebffec; }
-#install .connect .eyebrow { margin-bottom: 18px; }
-#install .connect h2 { line-height: 1.2; }
-.connect {
-  position: relative;
-  isolation: isolate;
-}
-.mesh {
-  position: absolute;
-  z-index: -1;
-  right: 0;
-  top: -4%;
-  width: 43%;
-  mask-image: linear-gradient(transparent, black 5%, black 95%, transparent);
-  pointer-events: none;
-}
+#install .trial p { width: 100%; margin: 0; text-align: center; }
+#install .setup p, #install .verify p,
+#install .setup pre, #install .verify pre, #install .verify .rows { text-align: left; }
+#install .trial code { color: var(--ink); }
+#install .connect .eyebrow { margin-bottom: 20px; }
+#install .connect h2 { line-height: 1.15; letter-spacing: -.03em; }
+.connect { position: relative; isolation: isolate; }
+.mesh { display: none; }
+
 #install .eyebrow {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   color: var(--signal);
-  font: 600 13px/1.5 system-ui, sans-serif;
+  font: 600 13px/1.5 var(--mono, ui-monospace, Consolas, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 #install .eyebrow::before {
   content: "";
@@ -59,53 +62,51 @@
   background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 7px);
 }
 #install h2 {
-  font-size: clamp(32px, 4.5vw, 60px);
-  letter-spacing: -.045em;
+  font-size: clamp(30px, 4.5vw, 52px);
+  letter-spacing: -.04em;
 }
-#install h2 span {
-  display: block;
-  color: var(--signal);
-}
+#install h2 span { display: block; color: var(--signal); }
+
 .clients {
   display: flex;
   width: fit-content;
-  margin: 34px 0 16px;
+  margin: 36px auto 18px;
   border-bottom: 1px solid var(--line);
+  gap: 4px;
 }
-.clients label {
-  position: relative;
-  cursor: pointer;
-}
-.clients input {
-  position: absolute;
-  opacity: 0;
-}
+.clients label { position: relative; cursor: pointer; }
+.clients input { position: absolute; opacity: 0; }
 .clients span {
   display: block;
-  padding: 10px clamp(10px, 1.7vw, 24px);
-  font-size: clamp(14px, 1.6vw, 18px);
+  padding: 11px clamp(12px, 1.7vw, 24px);
+  font-size: clamp(14px, 1.6vw, 17px);
   font-weight: 650;
   color: var(--mist);
+  border: 1px solid transparent;
   border-bottom: 2px solid transparent;
+  border-radius: 10px 10px 0 0;
+  transition: color .18s, background .18s, border-color .18s;
 }
 .clients input:checked + span {
   color: var(--lime);
-  background: linear-gradient(transparent, #dcf98612);
-  border-color: currentColor;
+  background: rgba(201, 255, 61, .08);
+  border-color: transparent;
+  border-bottom-color: var(--lime);
 }
-.clients label:hover span { color: white; }
+.clients label:hover span { color: var(--ink); }
 .clients input:focus-visible + span {
   outline: 2px solid var(--signal);
   outline-offset: -2px;
 }
+
 .setup {
   position: relative;
-  width: min(100%, 610px);
-  background: linear-gradient(112deg, #0b2323, #071817f7);
-  border: 1px solid #64f5dd52;
-  border-radius: 14px;
-  padding: 16px 22px 18px;
-  box-shadow: 0 14px 60px #0002;
+  width: min(100%, 640px);
+  background: linear-gradient(150deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line-hi);
+  border-radius: 18px;
+  padding: 20px 24px;
+  box-shadow: 0 18px 60px -30px rgba(0, 0, 0, .8);
 }
 .setup-bar {
   display: flex;
@@ -118,20 +119,22 @@
 }
 #install button {
   flex: none;
-  background: transparent;
-  padding: 5px 10px;
+  background: rgba(94, 234, 212, .08);
+  padding: 6px 12px;
   color: var(--signal);
-  border: 1px solid #64f5dd66;
-  border-radius: 7px;
+  border: 1px solid rgba(94, 234, 212, .35);
+  border-radius: 8px;
   font: inherit;
   cursor: pointer;
+  transition: background .18s, border-color .18s;
 }
-#install button:hover { background: #64f5dd17; }
-#install code, #install pre { font: 15px/1.8 Consolas, monospace; }
+#install button:hover { background: rgba(94, 234, 212, .16); border-color: rgba(94, 234, 212, .6); }
+#install code, #install pre { font: 15px/1.8 var(--mono, ui-monospace, Consolas, monospace); }
 #install pre {
-  background: #050f0d;
+  background: rgba(7, 10, 18, .6);
   overflow: auto;
   padding: 18px;
+  border-radius: 12px;
 }
 #install .setup pre {
   white-space: pre-wrap;
@@ -139,28 +142,27 @@
   margin: 10px 0;
   padding: 0;
   background: none;
-  color: #ebffec;
+  color: var(--ink);
 }
 .setup pre b { color: var(--lime); font-weight: 500; }
-.setup p, .setup-note {
-  color: var(--mist);
-  font-size: 14px;
-}
+.setup p { color: var(--mist); font-size: 14px; }
+.setup-note { color: var(--faint); font-size: 13.5px; line-height: 1.8; }
+
 .verify {
-  width: min(100%, 610px);
+  width: min(100%, 640px);
   margin-top: 18px;
-  padding: 16px 22px 18px;
-  border: 1px dashed #64f5dd3d;
-  border-radius: 14px;
-  background: #071514;
+  padding: 20px 24px;
+  border: 1px dashed var(--line-hi);
+  border-radius: 18px;
+  background: rgba(18, 26, 44, .6);
 }
 .verify code { color: var(--signal); }
 .verify .rows {
   margin: 12px 0 8px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: #050f0d;
-  font: 13px/1.95 Consolas, monospace;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(7, 10, 18, .6);
+  font: 13px/1.95 var(--mono, ui-monospace, Consolas, monospace);
 }
 .verify .rows div {
   display: grid;
@@ -169,14 +171,14 @@
 }
 .verify .rows span { color: var(--mist); }
 .verify .rows b { color: var(--signal); font-weight: 500; }
-.verify .rows i { color: #ebffec; font-style: normal; overflow-wrap: anywhere; }
+.verify .rows i { color: var(--ink); font-style: normal; overflow-wrap: anywhere; }
 .verify .rows.en div { grid-template-columns: 5.2em 4.4em minmax(0, 1fr); }
 @media (max-width: 560px) {
   .verify .rows,
   .verify .rows.en { font-size: 12.5px; padding: 10px 12px; }
   .verify .rows div,
   .verify .rows.en div { grid-template-columns: 1fr auto; row-gap: 0; }
-  .verify .rows i { grid-column: 1 / -1; color: #cfe9d2; padding-bottom: 4px; }
+  .verify .rows i { grid-column: 1 / -1; color: var(--dim); padding-bottom: 4px; }
 }
 .verify pre {
   margin: 10px 0 8px;
@@ -184,10 +186,10 @@
   background: none;
   overflow: auto;
   white-space: pre;
-  color: #ebffec;
-  font: 13px/1.9 Consolas, monospace;
+  color: var(--ink);
+  font: 13px/1.9 var(--mono, ui-monospace, Consolas, monospace);
 }
-.verify p { color: var(--mist); font-size: 13px; }
+.verify p { color: var(--faint); font-size: 13px; line-height: 1.8; }
 @media (max-width: 560px) {
   .verify pre { font-size: 12px; }
 }
@@ -201,17 +203,15 @@
   html:not(.calm) [data-client]:not([hidden]) { animation: setup-enter .24s ease-out; }
 }
 @media (max-width: 880px) {
-  .mesh { width: min(36%, 240px); top: -6%; }
   .setup { width: 100%; }
   #install h2 { font-size: clamp(25px, 5vw, 42px); }
 }
 @media (max-width: 560px) {
-  .mesh { width: 36%; top: 0; right: -3%; }
   #install h2 { font-size: clamp(22px, 6.2vw, 32px); }
   .clients { width: 100%; margin-top: 26px; }
   .clients label { flex: auto; text-align: center; }
   .clients span { padding: 10px 4px; }
-  .setup { padding: 14px; }
+  .setup { padding: 16px; }
   #install .setup pre { font-size: 13px; }
   .setup-bar, .setup p, .setup-note { font-size: 13px; }
 }
@@ -219,7 +219,7 @@
 @keyframes setup-enter {
   from { opacity: .52; transform: translateY(16px); }
 }
-:lang(en) #install h2 { font-size: clamp(22px, 4vw, 54px); }
+:lang(en) #install h2 { font-size: clamp(22px, 4vw, 44px); }
 :lang(en) .setup p { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   :lang(en) #install h2 { font-size: clamp(20px, 5.5vw, 38px); }

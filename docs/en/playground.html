@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Six tasks, two endings — intent-memory</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
 <meta name="description" content="One release-QA afternoon, clicked through twice: with and without a store of prior judgments. 45 estimated minutes, three caught before they were written, one allowed by its exception.">
 <meta property="og:title" content="Six tasks, two endings — intent-memory">
 <meta property="og:description" content="The same six QA tasks, once without memory and once with it. 45 estimated minutes, three caught in the act, one let through on purpose.">
@@ -128,11 +129,12 @@
     .row{gap:10px}
   }
 </style>
-<link rel="stylesheet" href="../setup.css">
-<link rel="stylesheet" href="../play.css">
+<link rel="stylesheet" href="../theme.css?v=4">
+<link rel="stylesheet" href="../setup.css?v=5">
+<link rel="stylesheet" href="../play.css?v=3">
 <script defer src="../setup.js"></script>
 </head>
-<body>
+<body data-stars="quiet">
 <div class="wrap">
 
   <div class="top">
@@ -216,7 +218,6 @@
     </div>
     <div id="install">
       <div class="connect">
-        <img class="mesh" src="../memory-loop.webp" alt="" loading="lazy">
         <p class="eyebrow">Set up my project / MCP</p>
         <h2>A new chat.<span>The same decisions.</span></h2>
         <div class="trial">
@@ -435,5 +436,6 @@ document.addEventListener("keydown", e => {
   }
 });
 </script>
+<script src="../stars.js?v=13"></script>
 </body>
 </html>
