@@ -1815,7 +1815,10 @@ def main() -> int:
             result["integration"] = report
         else:
             result = check(root)
-        if args.command == "brief":
+        if args.command == "check" and sys.stdout.isatty():
+            # 人在终端时先给四行验收，机器调用仍拿完整 JSON。
+            print(format_integration(result["integration"]))
+        elif args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2))
