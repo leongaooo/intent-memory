@@ -42,6 +42,8 @@ pipx run --spec intent-memory intent demo
 
 Choose a guide for a disposable test or your own project. [Codex](examples/codex/) · [Claude Code](examples/claude-code/) · [Cursor](examples/cursor/)
 
+The first time you run a command in a terminal, it prints one line pointing at this repository; `INTENT_NO_TIPS=1` turns that off permanently. Piped, scripted, CI and MCP runs never print it.
+
 The package defaults to `~/.intent-memory` and source to the repository root. Use the same absolute `INTENT_HOME` for CLI and MCP. An explicit `--root` takes priority. Cloning only downloads files. Run `init` to create the store and check the client connection separately. A fresh store blocks learning until you consent with `authorize --source … --quote …`. This enables writes across the store. Use `authorize --off` to stop writes and keep the history.
 
 The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
@@ -120,7 +122,41 @@ When something is left out, `brief` says why and never silently shortens: `trunc
 2. **The skill** — keep it even with the hook: the hook carries the judgments, the skill carries how to use them.
 3. **MCP** — keeps the tools in the client's tool list. Convenient, optional. Where the host only takes a GUI form (Doubao's custom connector, for one), do not make it the entry point; run `intent mcp-config` first and paste what it prints.
 
-Get 1 working before 3. If installing means typing two absolute paths into a form, the order got reversed.
+Get 1 working before 3. If installing means typing two absolute paths into a form, the order got reversed. A host that offers only a settings form, with no config file and no skills directory, is not something a correct form entry can fix — that path is unsupported.
+
+## Wire it into the agent you use
+
+Install once: `pip install intent-memory`. Then follow your row; verify all of them the same way.
+
+| You use | Install | Every session |
+|---|---|---|
+| VS Code / Copilot | `intent install-link --client vscode`, open the printed link, confirm | paste the same entry into `.vscode/mcp.json`, or wire a pre-task prompt |
+| Cursor | `intent install-link --client cursor`, open the link, confirm | same |
+| Claude Code | `intent install-skill`, then wire `intent hook --cwd .` into `SessionStart` | the hook, a hard guarantee |
+| Codex | `intent install-skill` (goes to `~/.agents/skills`); first line of `AGENTS.md`: `intent hook --cwd .` | via AGENTS.md, not guaranteed |
+| Cline | paste `intent mcp-config --client generic` into `cline_mcp_settings.json` | ask it to run `intent brief` at the start |
+| Claude Desktop | paste `intent mcp-config --client claude` into `claude_desktop_config.json`, restart | same |
+| Doubao | skills directory only: add this repo as a skill (or `intent install-skill --target <its skills dir>`) | no hook slot; the four actions in SKILL.md carry it |
+
+If the interpreter is not your system Python, add `--python <absolute path>`: clients run from something like `System32`, where the word `python` may not exist.
+
+## Did the install work? One command
+
+```bash
+intent check --text
+```
+
+```
+库   通过    214 条，revision 281
+项目  通过    checkout → /path/to/repo
+钩子  通过    能输出 10 行判断
+技能  通过    ~/.agents/skills/intent-memory，0.7.0（本机 0.7.0）
+结论  可用：库、项目、钩子都通了
+```
+
+(The row labels print in Chinese; each line reads: store / project / hook / skill / verdict.)
+
+Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
 
 ## Install as a skill your host can read
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import os
 from pathlib import Path
+from urllib.parse import unquote
 import subprocess
 import sys
 import tempfile
@@ -48,6 +50,23 @@ class McpConfigTest(unittest.TestCase):
         codex = intent.render_mcp_config(self.root, "codex", "python")
         self.assertIn("[mcp_servers.intent-memory]", codex)
         self.assertIn("args = [", codex)
+
+    def test_install_links_carry_the_same_entry(self):
+        """深链要带上和配置块同一个入口，点一下就能装，不用人手填路径。"""
+        link = intent.install_link(self.root, "cursor", python=r"C:\Python313\python.exe")
+        prefix = "cursor://anysphere.cursor-deeplink/mcp/install?name=intent-memory&config="
+        self.assertTrue(link.startswith(prefix), link)
+        config = json.loads(
+            base64.b64decode(unquote(link[len(prefix):])).decode("utf-8")
+        )
+        self.assertEqual(config["command"], r"C:\Python313\python.exe")
+        self.assertEqual(config["env"]["INTENT_HOME"], str(self.root.resolve()))
+        self.assertTrue(Path(config["args"][-1]).is_absolute())
+
+        vscode = intent.install_link(self.root, "vscode", python="python")
+        payload = json.loads(unquote(vscode[len("vscode:mcp/install?"):]))
+        self.assertEqual(payload["name"], "intent-memory")
+        self.assertTrue(payload["args"][-1].endswith("mcp_server.py"))
 
 
 class McpLearnTest(unittest.TestCase):

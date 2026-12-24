@@ -1064,6 +1064,43 @@ class IntentTests(unittest.TestCase):
             child["exclusions"], ["父规则的外溢边界", "另一条边界", "子规则自己的边界"]
         )
         self.assertTrue(intent.check(self.root)["ok"])
+
+    def test_check_reports_integration_rows_for_this_host(self) -> None:
+        """四行表是"装好了没"的唯一答案，缺哪一行就停在哪一行。"""
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        self.assertEqual(
+            [row["step"] for row in report["rows"]], ["库", "项目", "钩子", "技能"]
+        )
+        self.assertTrue(report["rows"][0]["ok"])
+        self.assertFalse(report["rows"][1]["ok"])
+        self.assertTrue(report["verdict"].startswith("不可用：项目"), report["verdict"])
+        text = intent.format_integration(report)
+        self.assertIn("结论", text)
+        self.assertIn("下一步", text)
+
+    def test_check_turns_green_after_project_rule_and_hook(self) -> None:
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="demo",
+                name="demo",
+                intent="合成项目目标",
+                workspace=[str(workspace)],
+                expected_revision=0,
+            ),
+        )
+        event_id = self.save(feedback(scope="project", project_id="demo"))
+        intent.apply(self.root, event_id, 1)
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        self.assertTrue(report["rows"][1]["ok"], report["rows"][1])
+        self.assertTrue(report["rows"][2]["ok"], report["rows"][2])
+        self.assertTrue(report["verdict"].startswith("可用"), report["verdict"])
+
+
 class CliLocaleTests(unittest.TestCase):
     """The CLI must speak UTF-8 even when the host locale says ASCII.
 

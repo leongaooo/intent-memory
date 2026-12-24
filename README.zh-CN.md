@@ -40,6 +40,8 @@ pipx run --spec intent-memory intent demo
 
 按客户端选择接入指南（英文），建议先在临时目录验证。[Codex](examples/codex/) · [Claude Code](examples/claude-code/) · [Cursor](examples/cursor/)
 
+第一次在终端里跑命令会多打一行仓库地址，`INTENT_NO_TIPS=1` 可永久关掉。管道、脚本、CI 与 MCP 调用不会打这一行。
+
 安装包默认使用 `~/.intent-memory`，源码默认使用仓库根目录。CLI 和 MCP 使用同一个绝对路径作为 `INTENT_HOME`，显式 `--root` 优先。克隆只下载文件，还需用 `init` 建库、单独检查客户端连接。新库默认禁止学习，经你同意后用 `authorize --source … --quote …` 对整个库开启写入，`authorize --off` 关闭写入并保留历史。
 
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)使用合成数据，演示分钟数是估算值。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code 和 Codex CLI 在合成项目中的新会话主动查询。Cursor CLI 已连接并列出五个工具，尚未验证 Cursor 桌面端或模型查询。
@@ -114,7 +116,39 @@ python -X utf8 evals/new_preset.py --check nurse
 2. **skill**——挂着钩子也留它：钩子只给判断，skill 给怎么用。
 3. **MCP**——让工具常驻客户端的工具表，方便但可选。宿主只能 GUI 填表时（比如豆包的自定义连接器）别把它当入口，`intent mcp-config` 先把配置块算好。
 
-先跑通 1 再考虑 3。装这一步卡在人手填两条绝对路径的，都是顺序搞反了。
+先跑通 1 再考虑 3。装这一步卡在人手填两条绝对路径的，都是顺序搞反了。宿主只能在设置界面里填表、又没有配置文件也没有技能目录时，**不是我们把表填对就行的事**，那条路暂不支持。
+
+## 接进你用的 agent（按装机量排）
+
+先装一次：`pip install intent-memory`。然后照你用的那一行做，最后都用同一条命令验收。
+
+| 你在用 | 装法 | 每次生效 |
+|---|---|---|
+| VS Code / Copilot | `intent install-link --client vscode`，在终端点开打印出的链接，确认即装 | 会话里粘 `.vscode/mcp.json` 的同一入口，或挂 pre-task 提示 |
+| Cursor | `intent install-link --client cursor`，点开链接确认即装 | 同上 |
+| Claude Code | `intent install-skill`，再把 `intent hook --cwd .` 挂到 `SessionStart` | 钩子，硬保证 |
+| Codex | `intent install-skill`（装到 `~/.agents/skills`）；`AGENTS.md` 第一条写 `intent hook --cwd .` | 靠 AGENTS.md，非硬保证 |
+| Cline | `intent mcp-config --client generic` 输出贴进 `cline_mcp_settings.json` | 会话开头让它跑 `intent brief` |
+| Claude Desktop | `intent mcp-config --client claude` 贴进 `claude_desktop_config.json`，重启 | 同上 |
+| 豆包 | 只能读技能目录：把本仓库作为技能加入（或用 `intent install-skill --target` 指到它的技能目录） | 没有钩子位，靠 SKILL.md 四条动作 |
+
+解释器不是系统 Python 时加 `--python <绝对路径>`：客户端的工作目录通常是 `System32` 之类的地方，`python` 这个词在那里不一定存在。
+
+## 装完怎么算通（一条命令）
+
+```bash
+intent check --text
+```
+
+```
+库   通过    214 条，revision 281
+项目  通过    checkout → /path/to/repo
+钩子  通过    能输出 10 行判断
+技能  通过    ~/.agents/skills/intent-memory，0.7.0（本机 0.7.0）
+结论  可用：库、项目、钩子都通了
+```
+
+四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。
 
 ## 装成宿主能读的 skill
 
