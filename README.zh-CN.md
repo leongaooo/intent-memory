@@ -150,6 +150,8 @@ intent check
 
 四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。在终端里不带参数就是这个表；输出被管道接走时加 `--text` 仍出表，否则给 JSON。
 
+这个表目前只在我自己机器上验过。你在你的机器上跑完，把四行贴到 [#40](https://github.com/leongaooo/intent-memory/issues/40)（Windows / macOS / Linux / 宿主钩子 / MCP 客户端 / 文档对照 六个位置），或者直接开 PR 往 [`testing/reports/`](testing/README.md) 加一份报告——合并后署你的名。**失败的最有用。**
+
 ## 装成宿主能读的 skill
 
 ```bash

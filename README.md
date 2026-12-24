@@ -158,6 +158,8 @@ intent check
 
 Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
 
+So far this is verified on my machine only. If you run it on yours, paste the four lines in [#40](https://github.com/leongaooo/intent-memory/issues/40) (Windows / macOS / Linux / host hook / MCP client / docs slots), or open a PR adding a file under [`testing/reports/`](testing/README.md) — merged with your name on it. Failures are the useful ones.
+
 ## Install as a skill your host can read
 
 ```bash

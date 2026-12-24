@@ -2091,6 +2091,9 @@ def main() -> int:
         description=__doc__,
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
+)
+    parser.add_argument(
+        "--version", action="version", version=f"intent-memory {own_version()}"
     )
     parser.add_argument(
         "--root",

@@ -1,0 +1,80 @@
+name: 内测报告（装完能不能用）
+description: 在自己的机器上跑一次 intent check，把四行原样贴回来。不写代码也能参与。
+title: "[beta] <系统> · <安装方式>"
+labels: ["beta-test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        不用先判断好坏，**失败的报告更有用**：失败那一行会直接给出下一步命令。
+        想在仓库里留一份记录就开 PR（见 [testing/README.md](https://github.com/leongaooo/intent-memory/blob/main/testing/README.md)），贴在这里同样算数。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: "`intent --version` 的输出；没有这个命令就写 `pip show intent-memory` 里的 Version"
+      placeholder: "intent-memory 0.7.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux (x86_64)
+        - Linux (arm64)
+        - WSL
+        - 其他（写在下面）
+    validations:
+      required: true
+  - type: dropdown
+    id: installer
+    attributes:
+      label: 安装方式
+      options:
+        - pipx
+        - pip（venv）
+        - uv
+        - 从源码
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: 宿主
+      description: 接了哪个 AI 客户端；只验 CLI 就选“未接”
+      options:
+        - 未接（只验 CLI）
+        - Claude Code
+        - Codex CLI
+        - Cursor
+        - Claude Desktop
+        - 其他 MCP 客户端
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: intent check 原样输出
+      description: 四行连同结论整段贴，不要翻译、不要删行。路径里的用户名按需砍掉。
+      render: text
+      placeholder: |
+        库   通过    214 条，revision 281
+        项目  通过    intent-memory → ~/code/intent-memory
+        钩子  通过    能输出 10 行判断
+        技能  通过    ~/.agents/skills/intent-memory，0.7.2（本机 0.7.2）
+        结论  可用：库、项目、钩子都通了
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: 卡住的地方
+      description: 第几步 → 报了什么错 → 试过什么。没有就写“无”。
+    validations:
+      required: true
