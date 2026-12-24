@@ -35,7 +35,8 @@
 | --- | --- |
 | 版本 | `intent --version` 的输出 |
 | 系统 | 例如 Windows 11 23H2 / macOS 14.6 / Ubuntu 24.04（arm64 要写） |
-| 安装方式 | pipx / pip / uv / 其他 |
+| Python | 例如 3.13.5（`python --version`） |
+| 安装 | pipx / pip（venv）/ uv / 从源码 |
 | 宿主 | 有没有接到 Claude Code、Codex CLI、Cursor、Claude Desktop，没接就写“未接” |
 | `intent check` 输出 | **原样**贴，不要翻译、不要删行 |
 | 结论 | 可用 / 不可用，一句话 |

@@ -41,6 +41,12 @@ class ReportShapeTest(unittest.TestCase):
                 self.assertIn("```", block, "得有一块原样输出")
                 self.assertIn("结论", text)
 
+    def test_readme_table_names_the_same_fields(self) -> None:
+        """README 的字段表要跟模板用同一批字段名，否则照着表写就会被 CI 判缺项。"""
+        text = (REPORTS.parent / "README.md").read_text(encoding="utf-8")
+        for field in REQUIRED_FIELDS:
+            self.assertIn(f"| {field} |", text, f"README 字段表缺：{field}")
+
     def test_template_covers_same_fields(self) -> None:
         text = (REPORTS / "TEMPLATE.md").read_text(encoding="utf-8")
         for field in REQUIRED_FIELDS:
