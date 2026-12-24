@@ -219,6 +219,21 @@ intent init
           <p>先运行 <code>pipx install intent-memory</code> 和 <code>intent init</code>。将 JSON 合并到 <code>.cursor/mcp.json</code>，保留其他服务。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/cursor">Cursor 指南（英文）↗</a></p>
         </div>
       </div>
+      <div class="verify">
+        <div class="setup-bar">
+          <span>装完怎么算通 · 一条命令</span>
+          <button type="button" data-copy-id="check-command" aria-live="polite">复制命令</button>
+        </div>
+        <code id="check-command">intent check</code>
+        <div class="rows">
+          <div><span>库</span><b>通过</b><i>214 条，revision 281</i></div>
+          <div><span>项目</span><b>通过</b><i>checkout → ~/code/shop</i></div>
+          <div><span>钩子</span><b>通过</b><i>能输出 10 行判断</i></div>
+          <div><span>技能</span><b>通过</b><i>~/.agents/skills/intent-memory，0.7.2（本机 0.7.2）</i></div>
+          <div><span>结论</span><b>可用</b><i>库、项目、钩子都通了</i></div>
+        </div>
+        <p>四行分别回答库、项目、钩子、技能。前三行任何一行失败就是不可用，那一行里直接给出下一步命令。输出被管道接走时仍然只给 JSON。</p>
+      </div>
       <p class="setup-note">已接入请按指南核对当前库，在新会话查回判断编号，无需重复注册。Claude Code 和 Codex CLI 在新会话中主动查回了合成判断。Cursor CLI 已连接并列出五个工具，尚未验证桌面端或模型查询。 <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">客户端实测</a> · <a href="./evidence.html">合成评测</a></p>
     </div>
     <details class="guide" id="diff">
