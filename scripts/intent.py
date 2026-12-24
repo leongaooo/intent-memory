@@ -1630,7 +1630,94 @@ def render_mcp_config(root: Path, client: str, python: str | None = None) -> str
     return json.dumps(block, ensure_ascii=False, indent=2) + "\n"
 
 
-def check(root: Path) -> dict:
+VALUE_PREVIEW = 90
+
+
+def _field_preview(value) -> str:
+    text = json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= VALUE_PREVIEW else text[:VALUE_PREVIEW] + "…"
+
+
+def rule_disagreements(stored: list, replayed_rules: list) -> dict:
+    """把「规则对不上」拆成能看懂的一条条：哪条、哪个字段、两边的值。"""
+    stored_by_id = {rule["id"]: rule for rule in stored}
+    replay_by_id = {rule["id"]: rule for rule in replayed_rules}
+    differing = []
+    for rule_id in sorted(set(stored_by_id) & set(replay_by_id)):
+        kept, replayed = stored_by_id[rule_id], replay_by_id[rule_id]
+        fields = {}
+        for field in sorted(set(kept) | set(replayed)):
+            if kept.get(field) != replayed.get(field):
+                fields[field] = {"stored": kept.get(field), "replay": replayed.get(field)}
+        if fields:
+            differing.append({"id": rule_id, "fields": fields})
+    return {
+        "stored": len(stored),
+        "replay": len(replayed_rules),
+        "differing": differing,
+        "only_stored": sorted(set(stored_by_id) - set(replay_by_id)),
+        "only_replayed": sorted(set(replay_by_id) - set(stored_by_id)),
+    }
+
+
+def describe_rule_disagreement(diff: dict, limit: int = 3) -> str:
+    """带 rule id、字段名和两边取值——只报「对不上」等于让人自己重放一遍历史。"""
+    lines = [
+        "Rules disagree with applied source history: "
+        f"{len(diff['differing'])} of {diff['stored']} stored rule(s) differ from a "
+        f"replay of {diff['replay']} rule(s)."
+    ]
+    for entry in diff["differing"][:limit]:
+        lines.append(f"- {entry['id']}: {', '.join(entry['fields'])}")
+        for field, pair in list(entry["fields"].items())[:2]:
+            lines.append(f"    stored {field}: {_field_preview(pair['stored'])}")
+            lines.append(f"    replay {field}: {_field_preview(pair['replay'])}")
+    remaining = len(diff["differing"]) - limit
+    if remaining > 0:
+        lines.append(f"- …{remaining} more differing rule(s)")
+    if diff["only_stored"]:
+        lines.append(
+            "- stored but no event produced it: " + ", ".join(diff["only_stored"][:limit])
+        )
+    if diff["only_replayed"]:
+        lines.append(
+            "- in history but missing from the store: "
+            + ", ".join(diff["only_replayed"][:limit])
+        )
+    lines.append(
+        "No event in data/inbox produces the stored value, so the store was written by an "
+        f"older version or edited by hand. `intent check --repair` puts the {diff['replay']} "
+        "rule(s) from the replay back, after copying data/state.json into data/backups/."
+    )
+    return "\n".join(lines)
+
+
+def repair_rules(root: Path, replayed: dict, diff: dict) -> dict:
+    """按历史真相重写 rules；先备份 state.json，报告改了哪几条。"""
+    with write_lock(root):
+        current = load_state(root)
+        backups = safe_path(root, root / "data/backups")
+        backups.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup = safe_path(root, backups / f"state-{stamp}.json")
+        atomic_write(backup, json_bytes(current))
+        repaired = deepcopy(current)
+        repaired["rules"] = deepcopy(replayed["rules"])
+        commit_state(root, repaired)
+    return {
+        "backup": str(backup.relative_to(root)),
+        "rules_before": len(current["rules"]),
+        "rules_after": len(replayed["rules"]),
+        "fields_changed": [
+            {"id": entry["id"], "fields": sorted(entry["fields"])}
+            for entry in diff["differing"]
+        ],
+        "removed": diff["only_stored"],
+        "restored": diff["only_replayed"],
+    }
+
+
+def check(root: Path, repair: bool = False) -> dict:
     require_state_path(root)
     state = load_state(root)
     catalog = read_capabilities(root, state)
@@ -1651,8 +1738,15 @@ def check(root: Path) -> dict:
     for event_id in state["applied_events"]:
         validate_feedback_sources(root, events[event_id])
         replayed = plan_event(replayed, events[event_id])
+    repair_report = None
     if replayed["rules"] != state["rules"]:
-        raise ValueError("Rules disagree with applied source history")
+        diff = rule_disagreements(state["rules"], replayed["rules"])
+        if not repair:
+            raise ValueError(describe_rule_disagreement(diff))
+        repair_report = repair_rules(root, replayed, diff)
+        state = load_state(root)
+        if replayed["rules"] != state["rules"]:
+            raise ValueError("Repair did not converge; run `intent check` again")
     if state["revision"] < replayed["revision"]:
         raise ValueError("Revision predates applied source history")
     index = safe_path(root, root / "data/index.md").read_text(encoding="utf-8")
@@ -1660,7 +1754,7 @@ def check(root: Path) -> dict:
         raise ValueError("Index stale; run index to rebuild")
     # Compare local CLI and MCP paths without sending the user's home path to the model.
     normalized_root = os.path.normcase(str(root.resolve()))
-    return {
+    result = {
         "ok": True,
         "store_fingerprint": hashlib.sha256(os.fsencode(normalized_root)).hexdigest()[:16],
         "revision": state["revision"],
@@ -1670,6 +1764,9 @@ def check(root: Path) -> dict:
         "assets": len(catalog["assets"]),
         "asset_uses": len(catalog["uses"]),
     }
+    if repair_report:
+        result["repair"] = repair_report
+    return result
 
 
 def default_root() -> Path:
@@ -1774,10 +1871,15 @@ def main() -> int:
         )
     for command, purpose in (
         ("init", "建一个空库；已存在则不改"),
-        ("check", "体检：结构、索引、指纹都对不对"),
         ("index", "重建检索索引"),
     ):
         commands.add_parser(command, help=purpose)
+    checker = commands.add_parser("check", help="体检：结构、索引、指纹都对不对")
+    checker.add_argument(
+        "--repair",
+        action="store_true",
+        help="规则和历史对不上时，按历史重写 rules（先备份 data/state.json）",
+    )
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
     install_skill = commands.add_parser(
@@ -2078,7 +2180,7 @@ def main() -> int:
                 from install_skill import main as install_main
             return install_main(args.rest)
         else:
-            result = check(root)
+            result = check(root, repair=getattr(args, "repair", False))
         if args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:

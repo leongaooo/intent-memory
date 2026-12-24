@@ -962,6 +962,46 @@ class IntentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disagree with applied source history"):
             intent.check(self.root)
 
+    def test_disagreement_names_the_rule_and_the_field(self) -> None:
+        """#24：只报「对不上」等于让人自己重放一遍历史。"""
+        event_id = self.save(feedback())
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        rule_id = state["rules"][0]["id"]
+        state["rules"][0]["exclusions"] = list(state["rules"][0]["exclusions"]) + [
+            "另一个项目的例外被并了进来"
+        ]
+        intent.commit_state(self.root, state)
+        with self.assertRaises(ValueError) as caught:
+            intent.check(self.root)
+        message = str(caught.exception)
+        self.assertIn(rule_id, message)
+        self.assertIn("exclusions", message)
+        self.assertIn("stored exclusions:", message)
+        self.assertIn("replay exclusions:", message)
+        self.assertIn("--repair", message)
+
+    def test_repair_restores_history_and_keeps_a_backup(self) -> None:
+        event_id = self.save(feedback())
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        drifted = list(state["rules"][0]["exclusions"]) + ["另一个项目的例外被并了进来"]
+        state["rules"][0]["exclusions"] = drifted
+        intent.commit_state(self.root, state)
+        result = intent.check(self.root, repair=True)
+        self.assertTrue(result["ok"])
+        report = result["repair"]
+        self.assertEqual(report["rules_after"], 1)
+        self.assertEqual(
+            [entry["id"] for entry in report["fields_changed"]], [state["rules"][0]["id"]]
+        )
+        backup = self.root / report["backup"]
+        self.assertTrue(backup.exists())
+        kept = json.loads(backup.read_text(encoding="utf-8"))
+        self.assertEqual(kept["rules"][0]["exclusions"], drifted)
+        self.assertEqual(intent.load_state(self.root)["rules"][0]["exclusions"], ["当前要求改变"])
+        self.assertTrue(intent.check(self.root)["ok"])
+
     def test_non_decision_cannot_withdraw_rule(self) -> None:
         with self.assertRaisesRegex(ValueError, "Only decision events"):
             self.save(
