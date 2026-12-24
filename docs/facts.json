@@ -9,7 +9,7 @@
     "url": "https://pypi.org/project/intent-memory/"
   },
   "mcp_name": "io.github.leongaooo/intent-memory",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "license": "MIT",
   "language": "Python 3.10+",
   "runtime": {
@@ -46,5 +46,11 @@
     "essay_en": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html",
     "essay_zh": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html"
   },
-  "updated": "2026-12-23"
+  "listed_on": {
+    "mcp_registry": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.leongaooo",
+    "mcp_tc": "https://mcp.tc/i/intent-memory",
+    "glama": "https://glama.ai/mcp/servers/leongaooo/intent-memory"
+  },
+  "verify_install": "intent check prints four rows (store / project / hook / skill); any row that is not 通过 is the one to fix next",
+  "updated": "2026-12-24"
 }
