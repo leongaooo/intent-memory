@@ -1564,6 +1564,7 @@ def main() -> int:
             from hook_context import main as hook_main
         return hook_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"intent-memory {own_version()}")
     parser.add_argument("--root", type=Path, default=default_root())
     commands = parser.add_subparsers(dest="command", required=True)
     authorizer = commands.add_parser("authorize")
