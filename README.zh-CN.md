@@ -2,7 +2,7 @@
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-leongaooo-intent-memory-61577ed2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-leongaooo-intent-memory-61577ed2)
 
-[![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![PyPI downloads](https://img.shields.io/pypi/dm/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
+[![ci](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/leongaooo/intent-memory/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![PyPI downloads](https://img.shields.io/pypi/dm/intent-memory.svg)](https://pypi.org/project/intent-memory/) [![intent-memory MCP server](https://glama.ai/mcp/servers/leongaooo/intent-memory/badges/score.svg)](https://glama.ai/mcp/servers/leongaooo/intent-memory) [![Intent Memory on mcp.tc](https://mcp.tc/i/intent-memory/badge.svg)](https://mcp.tc/i/intent-memory) [![Python](https://img.shields.io/pypi/pyversions/intent-memory.svg)](https://pypi.org/project/intent-memory/)
 
 **它记得你的代码，却不记得你当初为什么这么定。**
 
@@ -137,18 +137,18 @@ python -X utf8 evals/new_preset.py --check nurse
 ## 装完怎么算通（一条命令）
 
 ```bash
-intent check --text
+intent check
 ```
 
 ```
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.0（本机 0.7.0）
+技能  通过    ~/.agents/skills/intent-memory，0.7.1（本机 0.7.1）
 结论  可用：库、项目、钩子都通了
 ```
 
-四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。
+四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。在终端里不带参数就是这个表；输出被管道接走时加 `--text` 仍出表，否则给 JSON。
 
 ## 装成宿主能读的 skill
 

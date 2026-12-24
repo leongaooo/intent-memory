@@ -2441,7 +2441,8 @@ def main() -> int:
         if args.command == "check" and "integration" in result and sys.stdout.isatty():
             # 人在终端时先给四行验收，机器调用仍拿完整 JSON。
             print(format_integration(result["integration"]))
-        elif args.command == "brief":
+            return 0 if result["integration"]["verdict"].startswith("可用") else 1
+        if args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2))
