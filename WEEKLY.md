@@ -5,12 +5,14 @@
 
 ---
 
-## 2026-12-25 · MCP registry 停在 0.7.3 的根因
+## 2026-12-25 · MCP registry 停更：根因与根治
 
-- 现象：官方 registry 最新 `isLatest` 还是 0.7.3，0.7.4–0.7.8 未收录；PyPI 已 0.7.8，站点徽章已对齐。
+- 现象：官方 registry 最新 `isLatest` 还是 0.7.3，0.7.4–0.7.9 未收录；PyPI 与站点徽章已到 0.7.9。
 - 根因：0.7.3 的 release author 是 `leongaooo`（本人 token 建），`release: published` 事件能唤起 `publish-registry.yml`；0.7.4 起 release 由 `publish.yml` 的 release job 用 `GITHUB_TOKEN` 建，author 是 `github-actions[bot]`。GITHUB_TOKEN 触发的事件不会再启动其他 workflow，registry 工作流收不到 release published，于是停更。
 - 验证：`gh release view v0.7.x --json author`；`gh run list --workflow=publish-registry.yml` 最后成功即 0.7.3。
-- 待办：补推当前版本到 registry 属对外发布，留本人点头。根治触发（让 registry 跟随 tag push）前，先确认 `mcp-publisher publish --skip-existing` 对已存在 server 是否更新版本，再决定是否改工作流触发条件。
+- 根治（已落地）：`publish-registry.yml` 加 `push.tags: ["v*"]` 触发；tag push 是外部事件，不受 GITHUB_TOKEN 抑制，下次语义化版本发版自动收录。`--skip-existing` 兜底重跑；同版本不可重发，新版本号正常收录。
+- 红线：0.7.4–0.7.9 历史缺口不自动补；手动补推当前版本到 registry 属对外发布，留本人点头。
+- 踩坑：job 条件别用多行折叠 `if:` + `matches` 正则，Actions 表达式引擎不认，workflow 在 main push 上 0 秒报 file issue；改回无 job 条件的原始 job 后 workflow 状态恢复 active。
 
 ## 2026-12-25 · 第一周
 
