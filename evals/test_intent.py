@@ -974,7 +974,7 @@ class IntentTests(unittest.TestCase):
         self.assertTrue(report["rows"][0]["ok"])
         self.assertFalse(report["rows"][1]["ok"])
         # 占位符要换成真名，不然用户还得先想 PROJECT 是什么。
-        self.assertIn("intent project --name repo", report["rows"][1]["next"])
+        self.assertIn('intent project --name "repo"', report["rows"][1]["next"])
         self.assertNotIn("--name PROJECT", report["rows"][1]["next"])
         self.assertTrue(report["verdict"].startswith("不可用：项目"), report["verdict"])
         text = intent.format_integration(report)
@@ -987,18 +987,46 @@ class IntentTests(unittest.TestCase):
         self.assertIn("--quote", intent.INIT_WRITE_HINT)
         self.assertIn("关", intent.INIT_WRITE_HINT, "得说清是默认关，不是装坏了")
 
+    def test_the_project_command_printed_to_new_users_actually_runs(self) -> None:
+        """提示里那条命令要能原样跑通，不然就是把死路写在了脸上。
+
+        `project` 早先还要 --id 和 --expected-revision，新人既不知道 id 规则，
+        也拿不到版本号；提示里却只给了 --name。这条测试真的把命令塞进 shell 跑一遍。
+        """
+        import subprocess
+        import sys
+
+        workspace = Path(self.temporary.name) / "my repo"
+        workspace.mkdir()
+        printed = intent.project_command("my repo", workspace)
+        self.assertIn('--intent "', printed, "--intent 是本人那句话，得留给他填")
+        self.assertNotIn("PROJECT", printed)
+        command = (
+            f'"{sys.executable}" -X utf8 "{SKILL_ROOT / "scripts/intent.py"}" '
+            f'--root "{self.root}" ' + printed.removeprefix("intent ")
+        )
+        command = command.replace('"这个仓库在做什么"', '"记这个仓库的判断"')
+        done = subprocess.run(
+            command, shell=True, capture_output=True, text=True, encoding="utf-8"
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        state = intent.load_state(self.root)
+        self.assertIn("my-repo", state["projects"], "id 应该由名字自己折出来")
+        self.assertEqual(
+            state["projects"]["my-repo"]["workspaces"], [str(workspace)]
+        )
+
     def test_init_points_at_the_rules_the_repo_already_has(self) -> None:
-        """空库对人是没法用的：init 之后得指出他手上已经有的那些规矩文件。"""
         plain = Path(self.temporary.name) / "plain"
         plain.mkdir()
         bare = intent.first_run_hint(plain)
-        self.assertIn("intent project --name plain", bare, "没规矩文件也要给出登记项目那条")
+        self.assertIn('intent project --name "plain"', bare, "没规矩文件也要给出登记项目那条")
         self.assertNotIn("intent import", bare)
         (plain / "AGENTS.md").write_text("- 提交前先跑测试\n", encoding="utf-8")
         (plain / ".cursor" / "rules").mkdir(parents=True)
         hint = intent.first_run_hint(plain)
-        self.assertIn("intent project --name plain", hint)
-        self.assertIn("intent import AGENTS.md", hint)
+        self.assertIn('intent project --name "plain"', hint)
+        self.assertIn("intent import scan --from AGENTS.md", hint)
         self.assertIn("只读", hint, "扫描是只读的，别让人以为一跑就写库")
 
     def test_check_turns_green_after_project_rule_and_hook(self) -> None:

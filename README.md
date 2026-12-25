@@ -199,7 +199,7 @@ No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff.
 Most repos already carry a pile of rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`: conclusions written the day something broke, with the reason long gone. `import` reads those files, keeps the lines that actually state a rule, and hands them back for the part nobody wrote down.
 
 ```bash
-intent import scan --from CLAUDE.md --project checkout   # read-only: candidates + duplicates
+intent import scan --from CLAUDE.md --project checkout --out import.json   # store untouched; candidates land in import.json
 # edit the JSON: set "accept": true, then fill reason / conditions / exclusions
 intent import apply --input import.json --expected-revision 12
 ```

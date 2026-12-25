@@ -193,7 +193,7 @@ intent hook --cwd .
 `CLAUDE.md`、`AGENTS.md`、`.cursor/rules` 里多半已经堆着一堆规矩：出事那天写下的结论，理由早就没了。`import` 读这些文件，只留下真正在陈述规矩的行，把没人写下来的部分交还给你。
 
 ```bash
-intent import scan --from CLAUDE.md --project checkout   # 只读：候选 + 库内重复
+intent import scan --from CLAUDE.md --project checkout --out import.json   # 库不动；候选落到 import.json
 # 改 JSON：把要收的设成 "accept": true，再补 reason / conditions / exclusions
 intent import apply --input import.json --expected-revision 12
 ```

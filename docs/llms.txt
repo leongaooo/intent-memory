@@ -35,7 +35,7 @@ Writes are off until `data/authorization.json` has `enabled`, `source` and `quot
 
 ## Bringing old rules in
 
-Most repos already hold rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`. `intent import scan --from CLAUDE.md --project <id>` reads them read-only and returns candidate judgments plus which ones already match an active rule; a human sets `accept` and fills `reason`, `conditions`, `exclusions`, then `intent import apply --input <file> --expected-revision <rev>`. `apply` rejects the whole batch if an accepted candidate has no reason or no exception — a bare conclusion is what this store refuses to keep, and re-running the same file is idempotent.
+Most repos already hold rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`. `intent import scan --from CLAUDE.md --project <id> --out import.json` reads them read-only (the store is untouched) and returns candidate judgments plus which ones already match an active rule, writing the batch to `import.json`; a human sets `accept` and fills `reason`, `conditions`, `exclusions`, then `intent import apply --input import.json --expected-revision <rev>`. `apply` rejects the whole batch if an accepted candidate has no reason or no exception — a bare conclusion is what this store refuses to keep, and re-running the same file is idempotent.
 
 ## In CI
 
