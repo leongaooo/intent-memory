@@ -1656,6 +1656,49 @@ def star_hint(stream, marker: Path, interactive: bool) -> bool:
     return True
 
 
+def run_demo() -> dict:
+    """拿自带的三条合成判断跑一次 assess。只读，不建库、不写任何东西。"""
+    bundled = Path(__file__).with_name("demo-store")
+    demo = (
+        bundled
+        if bundled.exists()
+        else Path(__file__).resolve().parents[1] / "examples/demo-store"
+    )
+    state = load_state(demo)
+    events = read_events(demo, state)
+    result = assess_feedback(state, events, read_json(demo / "proposal.json"), 5)
+    where = "bundled demo store" if bundled.exists() else "examples/demo-store"
+    result["store"] = f"{where} (read-only, three synthetic judgments)"
+    return result
+
+
+def format_demo(result: dict) -> str:
+    """`intent demo` 给人看的那几行：装完不用准备任何东西，就能看见它拦住一句话。"""
+    proposal = "把接口超时从 5 秒调到 30 秒"
+    candidates = result.get("candidates") or []
+    lines = ["demo   自带的三条合成判断，只读，不用你准备任何东西", f"提议   「{proposal}」"]
+    if not candidates:
+        lines.append("结果   库里没有相近判断 → record_new_evidence：记成新证据，不拦")
+        return "\n".join(lines)
+    top = candidates[0]
+    lines.append(
+        f"撞上   「{top['statement']}」（{top['scope']}，相似度 {top['similarity']}）"
+    )
+    if top.get("conditions"):
+        lines.append(f"条件   {'；'.join(top['conditions'])}")
+    if top.get("exclusions"):
+        lines.append(f"例外   {'；'.join(top['exclusions'])}")
+    verdict = result.get("next_action", "")
+    if verdict == "review_existing":
+        lines.append(
+            f"结论   {verdict}：CI 里这一步会红，逼人先看一眼，而不是让 agent 悄悄改掉"
+        )
+    else:
+        lines.append(f"结论   {verdict}")
+    lines.append("下一步 在自己仓库里跑同一条：intent init；想看 CI 里长什么样：intent check --workflow")
+    return "\n".join(lines)
+
+
 def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
         try:
@@ -1873,15 +1916,7 @@ def main() -> int:
                 raise ValueError("outcome requires application with assessment")
             result = learn(root, event, args.expected_revision)
         elif args.command == "demo":
-            bundled = Path(__file__).with_name("demo-store")
-            demo = bundled if bundled.exists() else Path(__file__).resolve().parents[1] / "examples/demo-store"
-            state = load_state(demo)
-            events = read_events(demo, state)
-            result = assess_feedback(
-                state, events, read_json(demo / "proposal.json"), 5
-            )
-            where = "bundled demo store" if bundled.exists() else "examples/demo-store"
-            result["store"] = f"{where} (read-only, three synthetic judgments)"
+            result = run_demo()
         elif args.command in {"brief", "show", "assess"}:
             state = load_state(root)
             events = read_events(root, state)
@@ -1955,6 +1990,10 @@ def main() -> int:
             # 人在终端时不加 --text 也给四行验收；机器调用仍拿完整 JSON。
             print(format_integration(result["integration"]))
             return 0 if result["integration"]["verdict"].startswith("可用") else 1
+        if args.command == "demo" and sys.stdout.isatty():
+            # 装完第一条命令就该看见东西，不该先读一段 JSON。
+            print(format_demo(result))
+            return 0
         if args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:

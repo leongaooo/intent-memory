@@ -1016,6 +1016,19 @@ class IntentTests(unittest.TestCase):
             state["projects"]["my-repo"]["workspaces"], [str(workspace)]
         )
 
+    def test_demo_says_what_it_hit_without_any_setup(self) -> None:
+        """装完第一条命令就该看见它拦住一句话，而不是先读一段 JSON。"""
+        result = intent.run_demo()
+        text = intent.format_demo(result)
+        top = result["candidates"][0]
+        self.assertIn(top["statement"], text)
+        self.assertIn("review_existing", text)
+        self.assertIn("intent check --workflow", text, "看完得知道下一步去哪")
+        self.assertIn("只读", text, "别让人以为 demo 会写库")
+        fresh = intent.format_demo({"candidates": [], "next_action": "record_new_evidence"})
+        self.assertIn("record_new_evidence", fresh)
+        self.assertIn("不拦", fresh)
+
     def test_the_workflow_we_print_is_a_complete_gate(self) -> None:
         """`check` 通了之后给的下一步，得是一份存下来就能跑的门禁，而不是半个片段。"""
         template = intent.WORKFLOW_TEMPLATE
