@@ -1776,28 +1776,39 @@ def main() -> int:
     parser.add_argument("--version", action="version", version=f"intent-memory {own_version()}")
     parser.add_argument("--root", type=Path, default=default_root())
     commands = parser.add_subparsers(dest="command", required=True)
-    authorizer = commands.add_parser("authorize")
+    def add_command(name: str, line: str):
+        # 一句说明同时进 `intent --help` 的清单和 `intent <name> --help` 的开头，
+        # 免得二十多个子命令里有大半在清单里是空白。
+        return commands.add_parser(name, help=line, description=line)
+
+    authorizer = add_command("authorize", "记录授权来源与原话；先走完这一步，写入才会打开")
     authorizer.add_argument("--source", default=None)
     authorizer.add_argument("--quote", default=None)
     authorizer.add_argument("--off", action="store_true")
-    assets = commands.add_parser("assets")
+    assets = add_command("assets", "按问题挑出可复用的资产（只读，可带候选）")
     assets.add_argument("--query", default="")
     assets.add_argument("--project")
     assets.add_argument("--workspace")
     assets.add_argument("--limit", type=int, default=3)
     assets.add_argument("--budget", type=int, default=3000)
     assets.add_argument("--include-candidates", action="store_true")
-    asset_show = commands.add_parser("asset-show")
+    asset_show = add_command("asset-show", "按 id 看一份资产的全文")
     asset_show.add_argument("--id", required=True)
     asset_show.add_argument("--project")
-    for command in ("asset-save", "asset-use"):
-        asset_writer = commands.add_parser(command)
+    for command, line in (
+        ("asset-save", "存一份资产，要 --input 与当前 revision"),
+        ("asset-use", "记一次资产被用上，要 --input 与当前 revision"),
+    ):
+        asset_writer = add_command(command, line)
         asset_writer.add_argument("--input", type=Path, required=True)
         asset_writer.add_argument("--expected-revision", type=int, required=True)
-    for command in ("init", "index"):
-        commands.add_parser(command)
-    checker = commands.add_parser(
-        "check", help="核验库与当前宿主：库/项目/钩子/技能四行，给一句结论"
+    for command, line in (
+        ("init", "建库骨架：只写 data/，不动宿主"),
+        ("index", "重建检索索引；索引丢了也能从状态重建"),
+    ):
+        add_command(command, line)
+    checker = add_command(
+        "check", "核验库与当前宿主：库/项目/钩子/技能四行，给一句结论"
     )
     checker.add_argument("--text", action="store_true", help="打成四行表给人看")
     checker.add_argument(
@@ -1812,23 +1823,21 @@ def main() -> int:
         "install-skill", help="把技能文档装进宿主目录（不动 data/）"
     )
     install_skill.add_argument("rest", nargs=argparse.REMAINDER)
-    mcp_config = commands.add_parser(
-        "mcp-config", help="打印客户端的 MCP 配置块（绝对路径，可直接粘）"
+    mcp_config = add_command(
+        "mcp-config", "打印客户端的 MCP 配置块（绝对路径，可直接粘）"
     )
     mcp_config.add_argument(
         "--client", default="generic", choices=["generic", "cursor", "claude", "vscode", "codex"]
     )
     mcp_config.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
-    link = commands.add_parser(
-        "install-link", help="打印 Cursor / VS Code 的一键安装深链"
-    )
+    link = add_command("install-link", "打印 Cursor / VS Code 的一键安装深链")
     link.add_argument("--client", default="cursor", choices=["cursor", "vscode"])
     link.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
-    search = commands.add_parser("search")
+    search = add_command("search", "在已生效的判断里按问题检索（只读）")
     search.add_argument("--query", default="")
     search.add_argument("--project")
     search.add_argument("--limit", type=int, choices=range(1, 21), default=6)
-    brief = commands.add_parser("brief")
+    brief = add_command("brief", "打印当前目录该用的判断（只读，默认认当前目录）")
     brief.add_argument("--query", default="")
     brief.add_argument("--project")
     brief.add_argument("--workspace")
@@ -1836,24 +1845,22 @@ def main() -> int:
     brief.add_argument(
         "--budget", type=int, default=6000, help="紧凑 JSON 字符预算，非 token"
     )
-    show = commands.add_parser("show")
+    show = add_command("show", "按 id 看判断全文，含来源与原话")
     show.add_argument("--id", action="append", required=True)
     show.add_argument("--project")
-    assessor = commands.add_parser("assess")
+    assessor = add_command("assess", "评估一份反馈：该记成什么、和已有判断重不重")
     assessor.add_argument("--input", type=Path, required=True)
     assessor.add_argument("--limit", type=int, choices=range(1, 21), default=5)
-    commands.add_parser(
-        "demo", help="用自带的三条合成判断跑一次 assess，不写任何东西"
-    )
-    outcome = commands.add_parser("outcome")
+    add_command("demo", "用自带的三条合成判断跑一次 assess，不写任何东西")
+    outcome = add_command("outcome", "记一次应用结果，要 application 与 assessment 两部分")
     outcome.add_argument("--input", type=Path, required=True)
     outcome.add_argument("--expected-revision", required=True, type=int)
-    recorder = commands.add_parser("record")
+    recorder = add_command("record", "把一条反馈收进 inbox：先存下来，不当场生效")
     recorder.add_argument("--input", type=Path, required=True)
-    applier = commands.add_parser("apply")
+    applier = add_command("apply", "把 inbox 里的事件按 revision 落成判断")
     applier.add_argument("--event", required=True)
     applier.add_argument("--expected-revision", required=True, type=int)
-    learner = commands.add_parser("learn")
+    learner = add_command("learn", "一步写入一条判断（record + apply 的捷径）")
     learner.add_argument("--input", type=Path)
     learner.add_argument("--expected-revision", type=int)
     learner.add_argument(
@@ -1861,15 +1868,17 @@ def main() -> int:
         action="store_true",
         help="打印第一份判断的模板（只输出 JSON，不写库）",
     )
-    reviewer = commands.add_parser("review")
+    reviewer = add_command("review", "复核 inbox：哪些事件该转成判断，哪些不收")
     reviewer.add_argument("--reference", required=True)
     reviewer.add_argument("--event", action="append", default=[])
-    importer = commands.add_parser(
-        "import", help="从 CLAUDE.md / AGENTS.md 抽候选判断（scan 只读，apply 才入库）"
+    importer = add_command(
+        "import", "从 CLAUDE.md / AGENTS.md 抽候选判断（scan 只读，apply 才入库）"
     )
     import_commands = importer.add_subparsers(dest="import_command", required=True)
     import_scan_parser = import_commands.add_parser(
-        "scan", help="扫描规则文件，输出候选与库内查重线索，不写任何文件"
+        "scan",
+        help="扫描规则文件，输出候选与库内查重线索，不写任何文件",
+        description="扫描规则文件，输出候选与库内查重线索，不写任何文件",
     )
     import_scan_parser.add_argument(
         "--from", dest="sources", action="append", type=Path, default=[]
@@ -1881,11 +1890,13 @@ def main() -> int:
         help="把候选写到这个文件，改完直接 apply；不给就只打印",
     )
     import_apply_parser = import_commands.add_parser(
-        "apply", help="把填好理由和例外的候选逐条写入判断库"
+        "apply",
+        help="把填好理由和例外的候选逐条写入判断库",
+        description="把填好理由和例外的候选逐条写入判断库",
     )
     import_apply_parser.add_argument("--input", type=Path, required=True)
     import_apply_parser.add_argument("--expected-revision", type=int, required=True)
-    project = commands.add_parser("project")
+    project = add_command("project", "登记项目与工作区；登记过，hook 与 check 才认得出这个目录")
     project.add_argument("--id", help="默认按 --name 折成小写连字符")
     project.add_argument("--name", required=True)
     project.add_argument("--intent", required=True)
@@ -1893,7 +1904,7 @@ def main() -> int:
     project.add_argument(
         "--expected-revision", type=int, help="默认读当前版本号，并发写才需要显式传"
     )
-    exporter = commands.add_parser("export")
+    exporter = add_command("export", "按白名单导出判断库；public 不带原话")
     exporter.add_argument("--mode", choices=("public", "private"), default="public")
     exporter.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
