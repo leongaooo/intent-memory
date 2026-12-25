@@ -142,8 +142,10 @@ intent check
 钩子  通过    能输出 10 行判断
 技能  通过    ~/.agents/skills/intent-memory，0.7.9（本机 0.7.9）
 结论  可用：库、项目、钩子都通了
-下一步  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0
+下一步  让它在 PR 上拦一次：intent check --workflow
 ```
+
+全通了才会有最后一行。跑 `intent check --workflow` 会在四行之后直接打出整份 `.github/workflows/intent-gate.yml`——带 checkout、权限和 fail-on，存下来就生效；演示仓库里的 `printed` job 就是从这段原样搬过去的，在真 runner 上确实会红。
 
 四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。全通了才会有最后一行"下一步"，那一步是把它接到 PR 上——同一个库，换个用法。输出被管道接走时 JSON 里是同一个判断：`usable` 是布尔值、退出码照样 1，而 `ok` 只说库文件本身读得通——库好好的、接线断着，这两个字段会不同。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。在终端里不带参数就是这个表；输出被管道接走时加 `--text` 仍出表，否则给 JSON。
 

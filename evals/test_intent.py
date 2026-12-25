@@ -1016,6 +1016,53 @@ class IntentTests(unittest.TestCase):
             state["projects"]["my-repo"]["workspaces"], [str(workspace)]
         )
 
+    def test_the_workflow_we_print_is_a_complete_gate(self) -> None:
+        """`check` 通了之后给的下一步，得是一份存下来就能跑的门禁，而不是半个片段。"""
+        template = intent.WORKFLOW_TEMPLATE
+        self.assertIn("uses: leongaooo/intent-memory@v", template)
+        self.assertIn("actions/checkout@v4", template, "少了 checkout 就找不到库")
+        self.assertIn("on: pull_request", template)
+        self.assertIn("fail-on:", template)
+        self.assertIn("permissions:", template, "默认权限要写，别让新人被 GITHUB_TOKEN 绊住")
+        self.assertNotIn("TODO", template)
+        text = intent.format_integration(
+            {
+                "rows": [{"step": "库", "ok": True, "detail": "1 条"}],
+                "verdict": "可用：库、项目、钩子都通了",
+            }
+        )
+        self.assertIn("intent check --workflow", text)
+
+    def test_check_workflow_prints_the_gate_in_one_command(self) -> None:
+        import subprocess
+        import sys
+
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="repo",
+                name="repo",
+                intent="合成项目目标",
+                workspace=[str(workspace)],
+                expected_revision=None,
+            ),
+        )
+        event_id = self.save(feedback(scope="project", project_id="repo"))
+        intent.apply(self.root, event_id, 1)
+        done = subprocess.run(
+            f'"{sys.executable}" -X utf8 "{SKILL_ROOT / "scripts/intent.py"}" '
+            f'--root "{self.root}" check --workflow --cwd "{workspace}"',
+            shell=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("intent-gate.yml", done.stdout)
+        self.assertIn("leongaooo/intent-memory@v", done.stdout)
+
     def test_init_points_at_the_rules_the_repo_already_has(self) -> None:
         plain = Path(self.temporary.name) / "plain"
         plain.mkdir()
@@ -1049,7 +1096,7 @@ class IntentTests(unittest.TestCase):
         self.assertTrue(report["rows"][2]["ok"], report["rows"][2])
         self.assertTrue(report["verdict"].startswith("可用"), report["verdict"])
         text = intent.format_integration(report)
-        self.assertIn("uses: leongaooo/intent-memory@v0", text, "通了之后得给下一步：让库去拦 PR")
+        self.assertIn("intent check --workflow", text, "通了之后得给下一步：让库去拦 PR")
         blocked = intent.format_integration(
             {"rows": [{"step": "库", "ok": False, "detail": "没初始化", "next": "intent init"}],
              "verdict": "不可用：库（没初始化）"}

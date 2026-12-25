@@ -146,10 +146,12 @@ intent check
 钩子  通过    能输出 10 行判断
 技能  通过    ~/.agents/skills/intent-memory，0.7.9（本机 0.7.9）
 结论  可用：库、项目、钩子都通了
-下一步  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0
+下一步  让它在 PR 上拦一次：intent check --workflow
 ```
 
 (The row labels print in Chinese; each line reads: store / project / hook / skill / verdict / next step. The last line only appears once the first three pass — while something is broken, that row already carries the command that fixes it.)
+
+The last line only appears when the first three pass. `intent check --workflow` prints the whole `.github/workflows/intent-gate.yml` below the four rows — checkout, permissions and fail-on included, save it and it runs; the demo repo's `printed` job is that block verbatim, and it does go red on a real runner.
 
 Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. Piped output keeps the same judgment in JSON: `usable` is the boolean and the exit code is still 1, while `ok` only says the store file itself reads cleanly — a store can be fine and the wiring still broken. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
 

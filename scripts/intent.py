@@ -1532,6 +1532,26 @@ def hook_text(root: Path, cwd: Path) -> str:
     return buffer.getvalue().strip()
 
 
+# PR 门禁那一段：`check --workflow` 直接打这个，存成文件就生效，不用再翻文档。
+WORKFLOW_TEMPLATE = """\
+# .github/workflows/intent-gate.yml —— 存好即用，runner 上不需要预装 Python
+name: intent-gate
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leongaooo/intent-memory@v0
+        with:
+          root: .intent                                  # 判断库在哪（默认就是 .intent）
+          text: ${{ github.event.pull_request.title }}   # 想拦的那句话；有 proposal JSON 就改用 input
+          fail-on: review_existing                       # never 只报告 / strict 连"没库"也算失败
+"""
+
+
 def format_integration(report: dict) -> str:
     marks = {True: "通过", False: "失败", None: "不适用"}
     usable = report["verdict"].startswith("可用")
@@ -1546,10 +1566,8 @@ def format_integration(report: dict) -> str:
         lines.append(f"{row['step'].ljust(width)}  {marks[row['ok']]}    {detail}")
     lines.append(f"{'结论'.ljust(width)}  {report['verdict']}")
     if usable:
-        # 通了之后最有价值的下一件事：让同一个库去拦一次 PR。一行，不用再读文档。
-        lines.append(
-            f"{'下一步'.ljust(width)}  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0"
-        )
+        # 通了之后最有价值的下一件事：让同一个库去拦一次 PR。一条命令，不用再读文档。
+        lines.append(f"{'下一步'.ljust(width)}  让它在 PR 上拦一次：intent check --workflow")
     return "\n".join(lines)
 
 
@@ -1678,6 +1696,11 @@ def main() -> int:
         "check", help="核验库与当前宿主：库/项目/钩子/技能四行，给一句结论"
     )
     checker.add_argument("--text", action="store_true", help="打成四行表给人看")
+    checker.add_argument(
+        "--workflow",
+        action="store_true",
+        help="连着四行表，再打一份可直接存成 .github/workflows/intent-gate.yml 的片段",
+    )
     checker.add_argument("--cwd", default=None, help="按哪个目录判定项目与钩子，默认当前目录")
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
@@ -1907,8 +1930,14 @@ def main() -> int:
         elif args.command == "check":
             report = integration_report(root, args.cwd)
             usable = report["verdict"].startswith("可用")
-            if args.text:
+            if args.text or args.workflow:
                 print(format_integration(report))
+                if args.workflow:
+                    if usable:
+                        print("\n存到 .github/workflows/intent-gate.yml：\n")
+                        print(WORKFLOW_TEMPLATE, end="")
+                    else:
+                        print("\n先把上面哪行没通修通，再回来拿这份 workflow。")
                 return 0 if usable else 1
             try:
                 result = check(root)
