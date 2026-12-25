@@ -96,3 +96,10 @@
 4. 名字含空格时命令会断 → 名字统一加引号。
 
 新增 `test_the_project_command_printed_to_new_users_actually_runs`：把提示里那条命令真的塞进 shell 跑一遍，id 必须自己折出来。156 项测试通过。`v0` → daf0d91，PyPI 0.7.9。
+## 2026-12-25 · 0.7.10（下一步给的是文件，不是一行）
+
+`check` 全通之后原来只给 `uses: leongaooo/intent-memory@v0`——那是一个还得自己写的文件里的一行，checkout 漏了或权限没写，门禁就静默不跑。
+
+- 新增 `intent check --workflow`：四行之后直接打整份 `.github/workflows/intent-gate.yml`（checkout、`permissions: contents: read`、fail-on 注释齐），存下来就生效。
+- 没通的时候不打印，改说"先把上面哪行修通"。
+- 演示仓库加第五个 job `printed`：把这段原样搬进去（只改 `root: demo`），run 51759951439 里 `printed failure`——"能直接用"这句话背后是一次真的红。
