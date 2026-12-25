@@ -7,7 +7,17 @@
     python -X utf8 scripts/review_pr.py --diff pr.diff --min-similarity 0.3
     python -X utf8 scripts/review_pr.py --diff pr.diff --json > findings.json
 
-退出码：默认 0，怎么用由人定；加 `--fail-on-hit` 才在命中时返回 1，挂 CI 用。
+退出码：默认 0，怎么用由人定；加 `--fail-on-hit` 才在命中时返回 1。
+
+定位与实测上限（拿真 diff 跑过四笔提交后的结论）：
+
+- 本地自查，不是 PR 机器人。公开仓的 runner 上没有判断库，不挂 CI、不自动评论；
+  只对内容型 diff 有价值，适合 pre-commit 或本地跑。
+- 库里判断记的是文案和产品取舍。纯代码实现（如 Python 源码）diff 词面不重合，
+  会整段零命中——这是数据覆盖问题，不是检索坏了；要命中代码改动，先得有代码类
+  判断入库。
+- 检索是词面重合，没有同义词表也没有 embedding。重合度（similarity）和覆盖率
+  （coverage）单独卡都和噪声重叠，别只信一个阈值；两边换了说法的 paraphrase 会漏。
 """
 
 from __future__ import annotations
