@@ -22,12 +22,12 @@ body {
   overflow-wrap: anywhere;
 }
 .wrap {
-  width: min(100% - 40px, 720px);
+  width: min(100% - 2 * var(--content-pad), 720px);
   margin: auto;
   padding-bottom: 80px;
 }
-.evidence .wrap { max-width: 960px; width: calc(100% - 40px); }
-.watch .wrap { max-width: 1080px; width: calc(100% - 40px); }
+.evidence .wrap { max-width: var(--content-w); width: min(100% - 2 * var(--content-pad), var(--content-w)); }
+.watch .wrap { max-width: var(--content-w); width: min(100% - 2 * var(--content-pad), var(--content-w)); }
 .top, .next, .pills, .applied {
   display: flex;
   align-items: center;

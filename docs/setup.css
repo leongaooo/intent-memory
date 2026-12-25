@@ -3,7 +3,6 @@
   --lime: var(--lime);
   --line: var(--line);
   --mist: var(--dim);
-  width: min(88%, 1060px);
   padding: clamp(72px, 9vw, 120px) 0;
   color: var(--ink);
   margin-inline: auto;

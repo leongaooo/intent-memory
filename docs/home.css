@@ -45,7 +45,11 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 0 clamp(5vw, 7vw, 96px);
+}
+.hero nav,
+.hero .opening {
+  width: min(100% - 2 * var(--content-pad), var(--content-w));
+  margin-inline: auto;
 }
 .hero::before {
   content: "";
@@ -97,7 +101,6 @@ nav a:hover, .links a:hover { color: var(--ink); }
 .opening {
   margin: auto 0;
   padding: clamp(40px, 7vh, 88px) 0 clamp(60px, 10vh, 120px);
-  width: min(100%, 820px);
 }
 h1 {
   font-size: clamp(42px, min(5.6vw, 8.3vh), 72px);
@@ -214,7 +217,10 @@ summary { cursor: pointer; }
 .chapter {
   position: absolute;
   bottom: 18px;
-  left: clamp(5vw, 7vw, 96px);
+  left: 0;
+  right: 0;
+  width: min(100% - 2 * var(--content-pad), var(--content-w));
+  margin-inline: auto;
   transform: none;
   color: var(--faint);
   font-size: 14px;
@@ -223,7 +229,7 @@ summary { cursor: pointer; }
 }
 
 /* ---------- Record 叙事区 ---------- */
-.content { width: min(88%, 1060px); margin: auto; }
+.content { width: min(100% - 2 * var(--content-pad), var(--content-w)); margin-inline: auto; }
 #record {
   background:
     radial-gradient(ellipse 50% 40% at 90% 40%, rgba(139, 123, 255, .07), transparent 60%);

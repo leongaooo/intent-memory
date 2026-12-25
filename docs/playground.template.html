@@ -24,7 +24,7 @@
     line-height: 1.55; -webkit-font-smoothing: antialiased; min-height: 100vh;
     font-feature-settings: "tnum"; overflow-x: hidden;
   }
-  .wrap { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 26px 28px 90px; }
+  .wrap { position: relative; z-index: 2; max-width: var(--content-w); width: min(100% - 2 * var(--content-pad), var(--content-w)); margin: 0 auto; padding: 26px 0 90px; }
 
   /* ---------- 顶栏 ---------- */
   .top { display: flex; justify-content: space-between; align-items: center; gap: 18px; font-size: 15px; color: var(--faint); }
@@ -1180,8 +1180,8 @@
     }
   }
 </style>
-<link rel="stylesheet" href="./theme.css?v=4">
-<link rel="stylesheet" href="./setup.css?v=5">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./setup.css?v=6">
 <link rel="stylesheet" href="./play.css?v=3">
 <script defer src="./setup.js"></script>
 </head>
