@@ -44,6 +44,8 @@ pipx run --spec intent-memory intent demo
 
 安装包默认使用 `~/.intent-memory`，源码默认使用仓库根目录。CLI 和 MCP 使用同一个绝对路径作为 `INTENT_HOME`，显式 `--root` 优先。克隆只下载文件，还需用 `init` 建库、单独检查客户端连接。新库默认禁止学习，经你同意后用 `authorize --source … --quote …` 对整个库开启写入，`authorize --off` 关闭写入并保留历史。
 
+照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.3 实测）。
+
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)使用合成数据，演示分钟数是估算值。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code 和 Codex CLI 在合成项目中的新会话主动查询。Cursor CLI 已连接并列出五个工具，尚未验证 Cursor 桌面端或模型查询。
 
 [三种结局录屏](https://leongaooo.github.io/intent-memory/watch.html) · [Glama 收录页](https://glama.ai/mcp/servers/leongaooo/intent-memory)
