@@ -103,3 +103,6 @@
 - 新增 `intent check --workflow`：四行之后直接打整份 `.github/workflows/intent-gate.yml`（checkout、`permissions: contents: read`、fail-on 注释齐），存下来就生效。
 - 没通的时候不打印，改说"先把上面哪行修通"。
 - 演示仓库加第五个 job `printed`：把这段原样搬进去（只改 `root: demo`），run 51759951439 里 `printed failure`——"能直接用"这句话背后是一次真的红。
+**0.7.11**：那份 workflow 的开头加了两行注释——先给"跑起来是什么样"的 run 链接（演示仓库 printed job，真红），再让人决定存不存。
+
+**讨论 #46 的评论**（https://github.com/leongaooo/intent-memory/discussions/46#discussioncomment-20728138）把上面五条"打印出来是假的"列成表，附五行真实命令，请人十分钟做一件事：存那份 yml、让它拦一次 PR、按 testing/gate-reports/ 交一份报告。重点写明——最值钱的是"该红没红"，那种报告我自己机器上生成不出来。
