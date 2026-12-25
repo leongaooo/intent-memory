@@ -2,6 +2,8 @@
 
 一句话：把一句话提案丢进去，让它对着你的判断库查一遍；撞上已经定过的判断就红，逼人回来看一眼。
 
+已上架 Marketplace：[intent-memory judgment gate](https://github.com/marketplace/actions/intent-memory-judgment-gate)（Code quality / AI Assisted）。
+
 ```yaml
 - uses: leongaooo/intent-memory@v0.7.4
   with:
