@@ -88,7 +88,7 @@
       </svg>
       intent-memory
     </span>
-    <a class="evidence" href="./evidence.html">Evidence</a>
+    <a class="evidence" href="./evidence.en.html">Evidence</a>
     <a href="./" hreflang="zh-CN">中文</a>
     <a href="https://github.com/leongaooo/intent-memory">GitHub ↗</a>
   </nav>
@@ -145,7 +145,7 @@
   <section id="record">
     <div class="content">
       <div class="reveal">
-        <p class="eyebrow">March 11 · Checkout review <a href="./evidence.html">Synthetic example (中文)</a></p>
+        <p class="eyebrow">March 11 · Checkout review <a href="./evidence.en.html">Synthetic example</a></p>
         <h2>The gateway ran out of threads.</h2>
         <p class="prose">The team raised the checkout timeout to 30 seconds. Slow requests held on to every gateway thread. New orders couldn’t get through. The team set an eight-second limit.</p>
       </div>
@@ -282,7 +282,7 @@ intent init
         </div>
         <p>Four rows: store, project, hook, skill. A failure in any of the first three means the install is not usable, and that row carries the next command. Piped output stays JSON. The CLI prints these rows in Chinese; the wording above is translated. This has only been verified on one machine so far — <a href="https://github.com/leongaooo/intent-memory/issues/40">paste your four lines</a>, or open a PR adding a file under <code>testing/reports/</code> and it merges with your name on it.</p>
       </div>
-      <p class="setup-note">Already connected? Keep your current store and follow the guide to verify a decision ID in a fresh chat. Claude Code and Codex CLI retrieved a synthetic decision in fresh chats without being told which tool to use. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested. <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">Client checks (中文)</a> · <a href="./evidence.html">Synthetic checks (中文)</a></p>
+      <p class="setup-note">Already connected? Keep your current store and follow the guide to verify a decision ID in a fresh chat. Claude Code and Codex CLI retrieved a synthetic decision in fresh chats without being told which tool to use. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested. <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">Client checks (中文)</a> · <a href="./evidence.en.html">Synthetic checks</a></p>
     </div>
     <details class="guide" id="diff">
       <summary>How can I check it in a new session?</summary>
@@ -305,7 +305,7 @@ cd intent-memory
 python -X utf8 evals/verify_scenarios.py docs/playground.data.json
 python -X utf8 -m unittest discover -s evals -p "test_*.py"
 python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.json</pre>
-      <p>The final command runs a synthetic experiment without a model. Use a fresh output filename for each run. <a href="./evidence.html">See the evidence →</a></p>
+      <p>The final command runs a synthetic experiment without a model. Use a fresh output filename for each run. <a href="./evidence.en.html">See the evidence →</a></p>
     </details>
   </section>
 </main>
@@ -316,12 +316,12 @@ python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.jso
     <a href="./en/playground.html">Try six QA tasks</a>
     <a href="./playground.html" hreflang="zh-CN">All roles (Chinese)</a>
     <a href="./note-memory-of-judgement.en.html">Why I built it</a>
-    <a href="./evidence.html">Evidence</a>
+    <a href="./evidence.en.html">Evidence</a>
   </div>
   <p>intent-memory · MIT · v0.7.3 · Checkout and reconciliation are demo scenarios.</p>
 </footer>
 <script src="./setup.js"></script>
 <script src="./home.js?v=3"></script>
-<script src="./stars.js?v=13"></script>
+<script src="./stars.js?v=20"></script>
 </body>
 </html>
