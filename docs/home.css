@@ -100,6 +100,7 @@ nav a:hover, .links a:hover { color: var(--ink); }
 
 .opening {
   margin: auto 0;
+  max-width: 920px;
   padding: clamp(40px, 7vh, 88px) 0 clamp(60px, 10vh, 120px);
 }
 h1 {
@@ -214,6 +215,18 @@ summary { cursor: pointer; }
   box-shadow: 0 8px 24px -12px rgba(201, 255, 61, .6);
 }
 .cta .primary:hover { background: #dcff70; border-color: #dcff70; box-shadow: 0 10px 28px -12px rgba(201, 255, 61, .7); }
+
+.guide-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 22px;
+  font-size: 14px;
+  color: var(--faint);
+}
+.guide-path a { color: var(--dim); text-decoration: none; }
+.guide-path a:hover { color: var(--teal); }
 .chapter {
   position: absolute;
   bottom: 18px;

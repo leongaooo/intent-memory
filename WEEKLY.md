@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-12-25 · MCP registry 停更：根因与根治
+
+- 现象：官方 registry 最新 `isLatest` 还是 0.7.3，0.7.4–0.7.9 未收录；PyPI 与站点徽章已到 0.7.9。
+- 根因：0.7.3 的 release author 是 `leongaooo`（本人 token 建），`release: published` 事件能唤起 `publish-registry.yml`；0.7.4 起 release 由 `publish.yml` 的 release job 用 `GITHUB_TOKEN` 建，author 是 `github-actions[bot]`。GITHUB_TOKEN 触发的事件不会再启动其他 workflow，registry 工作流收不到 release published，于是停更。
+- 验证：`gh release view v0.7.x --json author`；`gh run list --workflow=publish-registry.yml` 最后成功即 0.7.3。
+- 根治（已落地）：`publish-registry.yml` 加 `push.tags: ["v*"]` 触发；tag push 是外部事件，不受 GITHUB_TOKEN 抑制，下次语义化版本发版自动收录。`--skip-existing` 兜底重跑；同版本不可重发，新版本号正常收录。
+- 红线：0.7.4–0.7.9 历史缺口不自动补；手动补推当前版本到 registry 属对外发布，留本人点头。
+- 踩坑：job 条件别用多行折叠 `if:` + `matches` 正则，Actions 表达式引擎不认，workflow 在 main push 上 0 秒报 file issue；改回无 job 条件的原始 job 后 workflow 状态恢复 active。
+
 ## 2026-12-25 · 第一周
 
 **数字**（2026-12-25 采集）
@@ -44,3 +53,46 @@
 1. 有没有第二份外部报告（尤其 macOS 或 Windows）。
 2. #36 的报告人是否用 0.7.3 复验——第一份“修完复验”记录。
 3. 判断通道有没有收到 1 条真人内容（哪怕不完美）。
+## 2026-12-25 · 大版本指针
+
+- action 引用从 `@v0.7.4` 换成 `@v0`：0.x 的大版本是 0，先建了一版 `v1` 自己就被契约测试判死，删了重建。
+- release job 改成 `always()`，PyPI 重复上传不再连带吞掉 Release 和指针；版本已在 PyPI 就跳过上传（run 51742905083 绿）。
+- 指针这一步以前从没真跑过，给 publish 加了 `pointer_tag` 手输口，run 51743389195 日志 `moved v0 -> v0.7.4`，job success。
+- 演示仓库的第三个 job 同步改 `@v0`（run 51742523548：pointer success / fresh success / collision failure）。
+## 2026-12-25 · 0.7.5
+
+- 缺库不再红：新仓库第一次接 oot: .intent 还是空目录，以前直接 ::error:: 退出 1，看起来像门禁坏了；现在写一条 `no_store` 说明并成功退出，要严就写 `fail-on: strict`。
+- 版本号 0.7.5（`pyproject` / `version.json` / `server.json` 两处 / `llms.txt` / `facts.json`）。
+## 2026-12-25 · 曝光自动化（不再靠我记得提交）
+
+- 判断：PyPI 那 450/天 里大半是 mirror（7 天系统分布 null(mirror)=1701），不是人；GitHub 14 天只有 126 浏览。所以“优化 PyPI 页”是假动作，真正能做且不用登录的是**站点被搜索/答案引擎收进去**。
+- 做法：`publish.yml` 加 `indexnow` job，发版后从 `docs/sitemap.xml` 读 URL 提交给 IndexNow；凭证就是站点上公开的 `1323324…txt`，没有后台账号、没有 token。
+- 验证：run 51751399168 四个 job 全绿，日志 `IndexNow 200: 9 urls from sitemap`；手写一次提交也是 200。
+- 否决：GSC / Bing 后台手动提交（要本人登录），付费目录站（判死），视频（永久废弃）。
+## 2026-12-25 · 0.7.6
+
+- 四行全通之后多一行"下一步"：`让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0`。刚拿到四个"通过"的人，正是最该把同一个库接到 PR 上的人，之前输出里一个字都没提。前三行没通时不显示——那时候该修那一行。
+- 这是第一次全程无手的发布：tag → build/publish/release → `v0` 自动挪到 6106b57 → IndexNow 自动提交 9 个 URL（run 51754621932 四个 job 全绿，日志 `moved v0 -> v0.7.6`、`IndexNow 200: 9 urls`）。
+- 演示仓库钉到 0.7.6。
+## 2026-12-25 · 0.7.7
+
+- `intent init` 之后，如果当前目录有 `AGENTS.md` / `CLAUDE.md` / `.cursorrules` / `.cursor/rules`，直接打出扫描那一条命令，并说明扫描只读、`apply` 才写库。空库对人是没法用的，而他手上其实已经有素材——这一步之前全靠 README 里的一段他才可能看到。
+- 只提示、不代跑：扫描是只读的，收哪条由人决定，理由由人补。
+- 又一次无手发布：`v0` → a2502c1，IndexNow 200（9 个 URL）。演示仓库仍钉 0.7.6，钉住的版本落后是正常的。
+## 2026-12-25 · 0.7.8（干净环境走一遍走出来的）
+
+- 在空目录里按真实顺序走 `init` → `check`，两处死路：
+  1. 项目那一行给的是 `--name PROJECT`，人还得先想 PROJECT 是什么——现在用目录名填好；
+  2. `init` 只说 "Writes are still off." 加一句英文说明——现在中文说清"默认关是设计"，并给出 `intent authorize --source … --quote …` 的真实形状。
+- `init` 的下一步提示改成两步：登记项目（带真名）+ 扫已有规矩（若有 `AGENTS.md` 等）。项目登记不能替人做——写入授权是红线，只能把人点头之后那条命令备好。
+- 发布又是无手的：`v0` → ba189aa，PyPI 0.7.8，IndexNow 200。
+## 2026-12-25 · 0.7.9（把整条首运行走完）
+
+在真空目录里照着自己打印的命令走 `init → authorize → project → import scan → apply → check`，四处里三处命令是假的：
+
+1. `project` 还要 `--id` 和 `--expected-revision`，新人既不知道 id 规则也拿不到版本号 → id 按名字折、版本号自己读，`--id` 也印出来；
+2. 提示里写的是 `intent import AGENTS.md`，真实形状是 `import scan --from AGENTS.md`；
+3. `scan` 的下一步让人去改"本文件"，可它压根不写文件 → 新增 `--out`，候选直接落盘，`next` 给出带真实路径和真实 revision 的 apply 命令。
+4. 名字含空格时命令会断 → 名字统一加引号。
+
+新增 `test_the_project_command_printed_to_new_users_actually_runs`：把提示里那条命令真的塞进 shell 跑一遍，id 必须自己折出来。156 项测试通过。`v0` → daf0d91，PyPI 0.7.9。

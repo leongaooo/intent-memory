@@ -6,11 +6,11 @@
 
 **它记得你的代码，却不记得你当初为什么这么定。**
 
-intent-memory 把判断存进本地库：理由、例外，以及本人当时说的那句话，动手之前先查一遍。存储与 CLI 一共 2,100 行 Python，只用标准库，不联网。[English](README.md)
+intent-memory 把规则、理由、例外和本人原话存进本地库，动手之前先查一遍——查不到就什么都不返回，而不是给一个自信的错误答案。只用标准库，不联网，约 2,100 行 Python。[English](README.md)
 
-**一句话：** 任何记忆层都能把一条规则交给 agent；这一层交出去的是规则、理由，以及“这条规则在这里不适用”的那个场景——或者什么都没有，而不是一个自信的错误答案。
+同一个库也能让 PR 变红。下面是它自己仓库里的一次真实运行（[actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)）：一个 job 撞上已记录的判断、红了；另一个没有可撞的、通过。不用安装、不用服务、不用 token。
 
-如果你正卡在这个毛病上：[给仓库点个 star](https://github.com/leongaooo/intent-memory)。下一个在两套记忆方案之间犹豫“当初为什么定 50”的人，就是靠它找到这里的。
+<img src="https://leongaooo.github.io/intent-memory/gate-red-run.png" alt="GitHub Actions 运行摘要：collision summary 显示 intent-memory review_existing，相似度 0.333，撞上「订单列表默认每页 50 条」；fresh summary 显示 record_new_evidence" width="696">
 
 `pipx run --spec intent-memory intent demo`：四条命令，只读。上面那段录了 12 秒。
 
@@ -24,10 +24,6 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 | 只记规则 | 第 8 秒就停了，还有流水没核完。 |
 | 完整判断 | 查到离线任务例外，对账继续。本次用时两分钟。 |
 
-上面那段演示就是这条例外被找回来的过程：库拒写、本人授权、判断入库、下一次提问带回了它。
-
-同样四条命令的 21 秒视频，带字幕：[intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4)，B站也有（[BV1eASAzrEX5](https://www.bilibili.com/video/BV1eASAzrEX5/)）。
-
 ![官网首屏：深空星图背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
 
 **[运行只读示例](https://leongaooo.github.io/intent-memory/)** · **[接入我的项目](https://leongaooo.github.io/intent-memory/#install)** · [中文体验 · 选个岗位](https://leongaooo.github.io/intent-memory/playground.html) · [English · 六道测试题](https://leongaooo.github.io/intent-memory/en/playground.html)
@@ -40,11 +36,11 @@ pipx run --spec intent-memory intent demo
 
 按客户端选择接入指南（英文），建议先在临时目录验证。[Codex](examples/codex/) · [Claude Code](examples/claude-code/) · [Cursor](examples/cursor/)
 
-第一次在终端里跑命令会多打一行仓库地址，`INTENT_NO_TIPS=1` 可永久关掉。管道、脚本、CI 与 MCP 调用不会打这一行。
+首次在终端运行会多打一行仓库地址，`INTENT_NO_TIPS=1` 可关掉。
 
-安装包默认使用 `~/.intent-memory`，源码默认使用仓库根目录。CLI 和 MCP 使用同一个绝对路径作为 `INTENT_HOME`，显式 `--root` 优先。克隆只下载文件，还需用 `init` 建库、单独检查客户端连接。新库默认禁止学习，经你同意后用 `authorize --source … --quote …` 对整个库开启写入，`authorize --off` 关闭写入并保留历史。
+CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新库默认禁止学习，经 `authorize --source … --quote …` 同意后开启；`authorize --off` 关闭写入并保留历史。
 
-[20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)使用合成数据，演示分钟数是估算值。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code 和 Codex CLI 在合成项目中的新会话主动查询。Cursor CLI 已连接并列出五个工具，尚未验证 Cursor 桌面端或模型查询。
+[20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
 [三种结局录屏](https://leongaooo.github.io/intent-memory/watch.html) · [Glama 收录页](https://glama.ai/mcp/servers/leongaooo/intent-memory)
 
@@ -57,9 +53,11 @@ git clone --depth 1 https://github.com/leongaooo/intent-memory && cd intent-memo
 python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input examples/demo-store/proposal.json
 ```
 
-返回里会给出「接口超时不能超过 8 秒」这一条，`similarity` 是 0.267，例外也一起带出来：离线批处理不受这条限制。体验页上那个命中就是这条命令跑出来的。`examples/demo-store/` 里是三条合成判断，导出时是只读的。
+返回「接口超时不能超过 8 秒」这一条，`similarity 0.267`，离线批处理例外一并带出。`examples/demo-store/` 三条合成判断，只读。
 
-中文体验页使用合成任务预先运行 `assess`，英文测试体验按脚本展示。结算中的预估返工时间不代表用户实测收益。
+每条候选都带 `matched_in`：`statement`、`reason`、`condition` 或 `exception`。句子能靠记录下来的例外命中规则，即使本身与规则没有共同词；但仍需一个完整共词，无关任务返回 `candidates: []`。
+
+中文体验页用预算好的 `assess` 结果，英文测试体验按脚本展示；预估返工时间不代表实测收益。
 
 **给你的职业加一套，一个文件。** 现在九套里有三套是别人提的（测试、法务、AI 产品实习生），提交里带着名字。起骨架、填、跑自检——自检会一件一件跑真实 `assess`，把没命中的点出来：
 
@@ -142,11 +140,12 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.1（本机 0.7.1）
+技能  通过    ~/.agents/skills/intent-memory，0.7.9（本机 0.7.9）
 结论  可用：库、项目、钩子都通了
+下一步  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0
 ```
 
-四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。输出被管道接走时 JSON 里是同一个判断：`usable` 是布尔值、退出码照样 1，而 `ok` 只说库文件本身读得通——库好好的、接线断着，这两个字段会不同。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。在终端里不带参数就是这个表；输出被管道接走时加 `--text` 仍出表，否则给 JSON。
+四行分别回答：库在不在、当前目录属于哪个项目、钩子跑不跑得出判断、技能装了没。前三行有一行失败就是不可用，行内直接给下一步命令；退出码 1。全通了才会有最后一行"下一步"，那一步是把它接到 PR 上——同一个库，换个用法。输出被管道接走时 JSON 里是同一个判断：`usable` 是布尔值、退出码照样 1，而 `ok` 只说库文件本身读得通——库好好的、接线断着，这两个字段会不同。走纯 MCP 的宿主不需要第四行，显示"不适用"是正常的。在终端里不带参数就是这个表；输出被管道接走时加 `--text` 仍出表，否则给 JSON。
 
 这个表目前只在我自己机器上验过。你在你的机器上跑完，把四行贴到 [#40](https://github.com/leongaooo/intent-memory/issues/40)（Windows / macOS / Linux / 宿主钩子 / MCP 客户端 / 文档对照 六个位置），或者直接开 PR 往 [`testing/reports/`](testing/README.md) 加一份报告——合并后署你的名。**失败的最有用。**
 
@@ -194,12 +193,14 @@ intent hook --cwd .
 `CLAUDE.md`、`AGENTS.md`、`.cursor/rules` 里多半已经堆着一堆规矩：出事那天写下的结论，理由早就没了。`import` 读这些文件，只留下真正在陈述规矩的行，把没人写下来的部分交还给你。
 
 ```bash
-intent import scan --from CLAUDE.md --project checkout   # 只读：候选 + 库内重复
+intent import scan --from CLAUDE.md --project checkout --out import.json   # 库不动；候选落到 import.json
 # 改 JSON：把要收的设成 "accept": true，再补 reason / conditions / exclusions
 intent import apply --input import.json --expected-revision 12
 ```
 
 `scan` 不写任何文件，并标出已经和库内生效判断撞上的候选。`apply` 只要有一条候选缺理由或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
+
+**`intent init` 会替你说这句话。** 在有 `AGENTS.md`、`CLAUDE.md`、`.cursorrules` 或 `.cursor/rules` 的目录里跑它，它会直接打出扫描那一条命令——空库本身没法用，你早就写下的东西才是第一份值得读的素材。
 
 别因为"现在理由很明显"就跳过。半年后它不明显了，那条规矩就会被套到从来不成立的地方。
 
@@ -208,7 +209,7 @@ intent import apply --input import.json --expected-revision 12
 同一个库也能守 PR。一个 step，不用服务，提案撞上你定过的判断就红：
 
 ```yaml
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: .intent            # 提交进仓库的库；填 demo 就先用包自带的小库试
     text: 订单列表每页 20 条  # 也可以用 input: 指向提案 JSON
@@ -217,7 +218,13 @@ intent import apply --input import.json --expected-revision 12
 
 Step summary 永远有一张表：相似度、scope、命中的判断原文。`fail-on: never` 只报告不红；`next-action`、`candidates` 是输出，后面的 step 可以拿来用。它只读库，不写库。
 
+还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
+
+`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.9` 或 commit SHA。
+
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败。细节和它的真实边界：[docs/action.md](docs/action.md)。
+
+**三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑四个 job：一个真撞红、一个通过、一个走 `@v0` 指针、还有一个是“仓库里还没有库”的第一次运行——它通过，并说清缺什么。[现成一份 run 可以直接读](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51747225627)。
 
 ## 命令
 

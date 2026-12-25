@@ -818,6 +818,13 @@ WRITE_HINT = (
     'the authorize subcommand with --source <file-or-chat> --quote "their words".'
 )
 
+# 人在终端里第一次 init 时看到的那句：库建好了但写入是关着的，这一步不该靠猜。
+INIT_WRITE_HINT = (
+    "写入默认是关的（这是产品设计，不是装坏了）。\n"
+    "  要打开，得你本人给出两样东西：来源和你的原话。例如：\n"
+    '  intent authorize --source "2026-12-25 的对话" --quote "以后订单列表就按 50 条"'
+)
+
 
 def authorize(root: Path) -> None:
     authorization = read_json(safe_path(root, root / "data/authorization.json"))
@@ -913,6 +920,54 @@ def initialize(root: Path) -> dict:
         return state
 
 
+RULE_FILES = ("AGENTS.md", "CLAUDE.md", "AGENTS.override.md", ".cursorrules")
+
+
+def slugify(text: str) -> str:
+    """目录名变项目 id：小写、非字母数字折成连字符，空则退回 this-repo。"""
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:96]
+    return slug or "this-repo"
+
+
+def project_command(name: str, here: Path | str) -> str:
+    """登记仓库那条命令，逐字可跑：id 从名字推、版本号自己读，人只出 --intent 那句。
+
+    `--intent` 是本人对"这个仓库在做什么"的一句话，只能他来写，所以留着；
+    其余参数都不该让人猜。
+    """
+    slug = slugify(name)
+    return (
+        f'intent project --name "{name}" --id {slug} '
+        f'--intent "这个仓库在做什么" --workspace "{here}"'
+    )
+
+
+def first_run_hint(cwd: Path) -> str | None:
+    """init 之后最该做的两步，把占位符填成真名。
+
+    空库对人是没法用的：`check` 会停在"没登记项目"那一行，而项目要人点头才写得进去
+    （写入授权是产品红线，不能替人开）。所以这里只把命令备好，名字用目录名，
+    不让他去猜 PROJECT 该填什么。
+    """
+    name = cwd.resolve().name or "this-repo"
+    lines = [
+        "下一步（都在这个目录里跑）：",
+        "  # 1) 先按上面那条打开写入授权",
+        "  # 2) 登记这个仓库，--intent 换成你自己的一句话",
+        f"  {project_command(name, cwd)}",
+    ]
+    found = [name for name in RULE_FILES if (cwd / name).is_file()]
+    if (cwd / ".cursor" / "rules").is_dir():
+        found.append(".cursor/rules")
+    if found:
+        lines.append(
+            f"  intent import scan --from {found[0]} --project {slugify(name)}"
+            " --out import-candidates.json"
+            "   # 扫已有规矩（只读，改完候选再 apply 才入库）"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def record(root: Path, event: dict) -> dict:
     validate_event(event)
     saved = {
@@ -958,10 +1013,16 @@ def importer_tools():
     return module
 
 
-def import_scan(root: Path, sources: list[Path], project: str | None) -> dict:
-    """只读扫描旧规则文件：给候选判断和库内查重线索，不写任何文件。
+def import_scan(
+    root: Path,
+    sources: list[Path],
+    project: str | None,
+    out: Path | None = None,
+) -> dict:
+    """只读扫描旧规则文件：给候选判断和库内查重线索，不写库。
 
     先读库再扫描，是为了不把“库里没有”说成“没有重复”；库没建好就直接报错。
+    给了 --out 才落一个候选文件——人在上面改 accept/reason，再 apply 进库。
     """
     tools = importer_tools()
     state = load_state(root)
@@ -995,13 +1056,26 @@ def import_scan(root: Path, sources: list[Path], project: str | None) -> dict:
             "project_id": project_id,
             "revision": state["revision"],
             "candidates_count": len(result["candidates"]),
-            "next": (
-                "逐条决定 accept，并补 reason / conditions / exclusions；"
-                "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
-                "改完跑：intent import apply --input <本文件> --expected-revision <上面的 revision>"
-            ),
         }
     )
+    advice = (
+        "逐条决定 accept，并补 reason / conditions / exclusions；"
+        "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
+    )
+    if out is None:
+        result["next"] = (
+            f"{advice}要一份能直接改的文件就加 --out 候选.json 重跑（扫描本身不写库），"
+            "然后 intent import apply --input 候选.json --expected-revision "
+            f"{state['revision']}"
+        )
+    else:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(json_bytes(result | {"next": ""}))
+        result["written_to"] = str(out)
+        result["next"] = (
+            f"{advice}改 {out} 里的 accept / reason，然后跑："
+            f'intent import apply --input "{out}" --expected-revision {state["revision"]}'
+        )
     return result
 
 
@@ -1063,15 +1137,19 @@ def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
 
 
 def register_project(root: Path, args: argparse.Namespace) -> dict:
-    require_id(args.id, "project ID")
+    project_id = args.id or slugify(args.name)
+    require_id(project_id, "project ID")
     require_text(args.name, "project name")
     require_text(args.intent, "project intent")
     with write_lock(root):
         authorize(root)
         state = load_state(root)
-        if state["revision"] != args.expected_revision:
+        expected = args.expected_revision
+        if expected is None:
+            expected = state["revision"]
+        if state["revision"] != expected:
             raise ValueError("Revision conflict; reload before updating project")
-        state["projects"][args.id] = {
+        state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
             "workspaces": args.workspace,
@@ -1079,7 +1157,7 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         }
         state["revision"] += 1
         commit_state(root, state)
-        return {"revision": state["revision"], "project_id": args.id}
+        return {"revision": state["revision"], "project_id": project_id}
 
 
 def event_content(event: dict) -> dict:
@@ -1324,7 +1402,8 @@ def integration_report(
                 "step": "项目",
                 "ok": False,
                 "detail": project_error or f"{here} 没登记到任何项目",
-                "next": f'intent project --name PROJECT --workspace "{here}"',
+                # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
+                "next": project_command(Path(here).name or "this-repo", here),
             }
         )
 
@@ -1455,7 +1534,10 @@ def hook_text(root: Path, cwd: Path) -> str:
 
 def format_integration(report: dict) -> str:
     marks = {True: "通过", False: "失败", None: "不适用"}
+    usable = report["verdict"].startswith("可用")
     width = max([len(row["step"]) for row in report["rows"]] + [2])
+    if usable:
+        width = max(width, len("下一步"))  # 最后一行的标签比"库/项目"长，别让它顶坏对齐
     lines = []
     for row in report["rows"]:
         detail = row["detail"]
@@ -1463,6 +1545,11 @@ def format_integration(report: dict) -> str:
             detail = f"{detail}；下一步：{row['next']}"
         lines.append(f"{row['step'].ljust(width)}  {marks[row['ok']]}    {detail}")
     lines.append(f"{'结论'.ljust(width)}  {report['verdict']}")
+    if usable:
+        # 通了之后最有价值的下一件事：让同一个库去拦一次 PR。一行，不用再读文档。
+        lines.append(
+            f"{'下一步'.ljust(width)}  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0"
+        )
     return "\n".join(lines)
 
 
@@ -1656,17 +1743,24 @@ def main() -> int:
         "--from", dest="sources", action="append", type=Path, default=[]
     )
     import_scan_parser.add_argument("--project")
+    import_scan_parser.add_argument(
+        "--out",
+        type=Path,
+        help="把候选写到这个文件，改完直接 apply；不给就只打印",
+    )
     import_apply_parser = import_commands.add_parser(
         "apply", help="把填好理由和例外的候选逐条写入判断库"
     )
     import_apply_parser.add_argument("--input", type=Path, required=True)
     import_apply_parser.add_argument("--expected-revision", type=int, required=True)
     project = commands.add_parser("project")
-    project.add_argument("--id", required=True)
+    project.add_argument("--id", help="默认按 --name 折成小写连字符")
     project.add_argument("--name", required=True)
     project.add_argument("--intent", required=True)
     project.add_argument("--workspace", action="append", default=[])
-    project.add_argument("--expected-revision", required=True, type=int)
+    project.add_argument(
+        "--expected-revision", type=int, help="默认读当前版本号，并发写才需要显式传"
+    )
     exporter = commands.add_parser("export")
     exporter.add_argument("--mode", choices=("public", "private"), default="public")
     exporter.add_argument("--output", type=Path, required=True)
@@ -1695,7 +1789,10 @@ def main() -> int:
             except (OSError, ValueError):
                 authorization = {}
             if authorization.get("enabled") is not True:
-                print(f"Writes are still off. {WRITE_HINT}", file=sys.stderr)
+                print(INIT_WRITE_HINT, file=sys.stderr)
+            hint = first_run_hint(Path.cwd())
+            if hint and sys.stderr.isatty() and not os.environ.get("INTENT_NO_TIPS"):
+                print(hint, file=sys.stderr)
             result = {"revision": revision}
         elif args.command in {"asset-save", "asset-use"}:
             result = save_capability_input(
@@ -1736,7 +1833,7 @@ def main() -> int:
             result = record(root, read_json(args.input))
         elif args.command == "import":
             if args.import_command == "scan":
-                result = import_scan(root, args.sources, args.project)
+                result = import_scan(root, args.sources, args.project, args.out)
             else:
                 result = import_apply(
                     root, read_json(args.input), args.expected_revision

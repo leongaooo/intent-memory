@@ -4,13 +4,17 @@
 
 已上架 Marketplace：[intent-memory judgment gate](https://github.com/marketplace/actions/intent-memory-judgment-gate)（Code quality / AI Assisted）。
 
+**不想碰任何文件**：点 [intent-memory-gate-demo](https://github.com/leongaooo/intent-memory-gate-demo) 的 **Use this template**，副本第一次提交就会跑——一个 job 红在一个真实冲突上，一个绿在没冲突的句子上。看完不合用就删，成本比你读完这份文档低。
+
 ```yaml
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: .intent
     text: 订单列表每页 20 条
     project: demo-orders
 ```
+
+`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.9` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
 
 ## 六十秒先试一次
 
@@ -18,7 +22,7 @@
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: demo
     text: 订单列表每页 20 条，和系统默认保持一致
@@ -42,18 +46,20 @@
 | `input` | 空 | 提案 JSON 路径，格式同 `intent assess --input`；优先级高于 `text` |
 | `text` | 空 | 一句话提案，action 现场拼成 proposal JSON |
 | `project` | `default` | `text` 模式下提案归属的项目 id |
-| `fail-on` | `review_existing` | `never` = 只报告不红 |
-| `version` | 空 | 固定 PyPI 版本（如 `0.7.4`）；空 = 最新 |
+| `fail-on` | `review_existing` | `never` = 只报告不红；`strict` = 库缺失也红 |
+| `version` | 空 | 固定 PyPI 版本（如 `0.7.9`）；空 = 最新 |
 | `python` | 空 | 指定解释器；空 = 自动找 `python3` / `python` |
 
 ## 输出
 
 | output | 含义 |
 |---|---|
-| `next-action` | `review_existing` 表示撞库；`record_new_evidence` / `record_proposal` 表示没撞 |
+| `next-action` | `review_existing` 表示撞库；`record_new_evidence` / `record_proposal` 表示没撞；`no_store` 表示仓库里还没有库，这次没得比 |
 | `candidates` | 撞上几条 |
 
 Step summary 里永远有一张表：相似度、scope、命中的判断原文。
+
+**库还不存在时不红。** 新仓库第一次接进来，`root: .intent` 往往还是个空目录——这时候 step 写一条 `no_store` 的说明并成功退出，因为“还没建库”是设置状态，不是发现。想让缺库也红，写 `fail-on: strict`。
 
 ## 它不做什么
 
@@ -64,9 +70,11 @@ Step summary 里永远有一张表：相似度、scope、命中的判断原文�
 ## CI 里踩过的坑
 
 - `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check | jq '.ok, .usable'`——管道里没有终端，默认就输出 JSON（没有 `--json` 这个参数）。
-- 库没提交时错误是 `No store at '...'`，别去猜 install 失败。
+- 0.7.5 起库没提交不再是失败：summary 写 `no_store` 并通过；要它红就 `fail-on: strict`。（0.7.4 及更早会直接 `::error::` 退出 1。）
 - Windows runner 上一律用 action 内部的 venv，别依赖全局 `python`。
 
 ## 用它换一条真实证据
 
 在你自己的仓库里跑出一次红，把 Actions run 的链接贴到 [gate report 表单](https://github.com/leongaooo/intent-memory/issues/new?template=gate-report.yml) 就行——**该红没红比红更有价值**，那是 bug，当天修。这个表单是给外部的人用的最短路径，比写一整份内测报告省事。
+
+想把报告合进仓库、署自己的名，走 [`testing/gate-reports/`](../testing/gate-reports/README.md)：一个模板文件、一个 run 链接、一段 summary 原文，CI 检查格式。

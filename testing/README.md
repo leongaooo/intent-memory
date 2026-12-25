@@ -5,6 +5,10 @@
 
 一次大约 5 分钟：装、跑一条命令、把输出抄进模板、开 PR。
 
+> 有两条报告线，按你手上有什么选：
+> - **装完通没通**（这一页，`testing/reports/`）：跑 `intent check`，四行输出。
+> - **门禁在我仓库里跑成什么样**（[`gate-reports/`](gate-reports/README.md)）：把 action 接进 CI，交一次 run 链接。
+
 ## 三步
 
 1. 装（挑一个，`pipx` 更干净）：
