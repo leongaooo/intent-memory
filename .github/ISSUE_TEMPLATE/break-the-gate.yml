@@ -1,0 +1,71 @@
+name: Break the gate (it should have gone red and didn't)
+description: One line that contradicts a recorded judgment, but the gate stayed green — the most valuable report this project takes
+title: "[break] "
+labels: ["break-the-gate"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The gate matches on word overlap plus coverage. **Rephrase a proposal and it can go quiet.**
+        That is the failure mode I care about most, because a green run makes people believe they are safe.
+
+        Two minutes is enough: one line, which judgment it should hit, and what the gate actually said.
+        I turn every accepted report into a benchmark case, so a miss reported once gets caught forever.
+        Prefer a PR with your name on it? Same content into [`testing/break-cases/`](https://github.com/leongaooo/intent-memory/blob/main/testing/break-cases/README.md).
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The line that should have gone red
+      description: The `text:` value you actually fed in. Keep the original wording — a cleaned-up version hides the miss.
+      placeholder: text: 移除固定分页，改成无限滚动加载
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Which recorded judgment should it hit
+      description: Quote it as stored, or say which store and roughly where it lives if you can't quote it.
+      placeholder: 订单列表默认每页 50 条（demo store）
+    validations:
+      required: true
+  - type: dropdown
+    id: actual
+    attributes:
+      label: What did the gate say instead
+      options:
+        - record_new_evidence / no collision (green)
+        - review_existing, but it named the wrong judgment
+        - failed for another reason (install, path, permissions)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version
+      description: "`@v0`, `@v0.7.12`, a SHA, or `pip show intent-memory` output."
+      placeholder: v0.7.12
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Summary, verbatim
+      description: Paste the step summary (or `intent check` output) as-is. Numbers and wording matter here.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: run
+    attributes:
+      label: Run link (or the local command you used)
+      description: A public Actions run, or the exact command if you reproduced it locally.
+      placeholder: https://github.com/<you>/<repo>/actions/runs/123456
+    validations:
+      required: true
+  - type: checkboxes
+    id: publish
+    attributes:
+      label: Publishing
+      options:
+        - label: You may quote this line and output as a benchmark case under my GitHub handle
+          required: true

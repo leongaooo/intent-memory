@@ -17,6 +17,8 @@ Last updated: 2026-12-25
 
 台阶 1 和 2 不需要写代码，也不要求你先喜欢这个项目。**失败比成功有用**：装不上、判断没命中、文案看不懂，都是我想要的东西。
 
+另有一条只花两分钟的路，不在表里：**报一个漏判**——一句话本该被拦住，门禁却放它过去了。见下面第三节。
+
 我会在 48 小时内回每一条；合不进去的会说清为什么不，不晾着。
 
 ---
@@ -117,7 +119,23 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py"
 
 ---
 
-## 三、不收什么
+## 三、门禁漏判：两分钟，一句话
+
+判定靠词面重叠加 coverage，**换个说法就可能漏**。漏判比错红严重：错红让你多看一眼，漏判让你直接合并。
+所以这一栏收的是最值钱的一类报告——**本该红，却绿了。**
+
+一句话就够：你喂进去的原话、你预期撞上的判断、实际的 `next-action` 与 summary。
+
+- 贴进 [break the gate 表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml)；
+- 或者按 [`testing/break-cases/TEMPLATE.md`](testing/break-cases/TEMPLATE.md) 写一份开 PR，H1 署你的名。
+
+被接受的每条都会变成 `evals/bench/` 的用例，跑在每次 CI 上——**你报的那句话以后不会再漏。**
+第一个例子是我自己抓的：[`2026-12-25-demo-store-paraphrase-leongaooo.md`](testing/break-cases/2026-12-25-demo-store-paraphrase-leongaooo.md)，
+「移除固定分页，改成无限滚动加载」在 demo 库上 `candidates=0`，绿。
+
+---
+
+## 四、不收什么
 
 - **编的场景**。编的一眼能看出来，还会拉低整页的可信度。没有真实经历就先别写。
 - **没有例外的判断**。每条判断都必须能写出「什么情况下不适用」。写不出来，说明这条还没想清楚。
@@ -126,7 +144,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py"
 
 ---
 
-## 四、合并之后
+## 五、合并之后
 
 被合并进来的职业场景会在 README 里点名，提交里带 `Co-authored-by`，发版说明里也写是谁提的。已经进来的两套：法务（#5）、测试（#8）。
 
