@@ -30,7 +30,7 @@ The demo above is that exception arriving: the store refuses to write, the perso
 
 A 21-second video of the same four commands, with captions: [intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4).
 
-![The intent-memory site: a dark landscape, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
+![The intent-memory site: a deep-space star-map, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
 
 **[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Nine roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
 
@@ -46,7 +46,7 @@ The first time you run a command in a terminal, it prints one line pointing at t
 
 The package defaults to `~/.intent-memory` and source to the repository root. Use the same absolute `INTENT_HOME` for CLI and MCP. An explicit `--root` takes priority. Cloning only downloads files. Run `init` to create the store and check the client connection separately. A fresh store blocks learning until you consent with `authorize --source … --quote …`. This enables writes across the store. Use `authorize --off` to stop writes and keep the history.
 
-The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
+The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
 
 [Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
 

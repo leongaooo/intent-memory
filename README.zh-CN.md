@@ -28,7 +28,7 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 
 同样四条命令的 21 秒视频，带字幕：[intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4)，B站也有（[BV1eASAzrEX5](https://www.bilibili.com/video/BV1eASAzrEX5/)）。
 
-![官网首屏：暗色山水背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
+![官网首屏：深空星图背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
 
 **[运行只读示例](https://leongaooo.github.io/intent-memory/)** · **[接入我的项目](https://leongaooo.github.io/intent-memory/#install)** · [中文体验 · 选个岗位](https://leongaooo.github.io/intent-memory/playground.html) · [English · 六道测试题](https://leongaooo.github.io/intent-memory/en/playground.html)
 
