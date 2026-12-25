@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>intent-memory · 让 AI 记得当初为什么这么定</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
 <meta name="description" content="跨过几次会话，AI 还能查到项目里定下的规则、理由和例外。拿订单服务的 8 秒超时为例，看看这条约定到了夜间对账时该怎么用。">
-<meta name="theme-color" content="#0a1715">
+<meta name="theme-color" content="#070a12">
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/">
 <link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/en.html">
 <script type="application/ld+json">
@@ -26,7 +27,7 @@
   ],
   "license": "https://opensource.org/licenses/MIT",
   "programmingLanguage": "Python",
-  "softwareVersion": "0.7.2",
+  "softwareVersion": "0.7.3",
   "inLanguage": [
     "zh-CN",
     "en"
@@ -49,12 +50,12 @@
 </script>
 <meta property="og:title" content="intent-memory · 让 AI 记得当初为什么这么定">
 <meta property="og:description" content="开发者把项目决定、理由和例外存在本地，AI 换个会话也能查回来。">
-<link rel="stylesheet" href="./home.css">
-<link rel="stylesheet" href="./setup.css">
+<link rel="stylesheet" href="./theme.css?v=4">
+<link rel="stylesheet" href="./home.css?v=4">
+<link rel="stylesheet" href="./setup.css?v=5">
 </head>
 <body>
 <header class="hero">
-  <img class="landscape" src="./landscape.webp" alt="" fetchpriority="high">
   <svg class="contours" viewBox="0 0 1440 850" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <path id="ridge" d="M-90 12 C-20 186 240 100 196 265 S380 326 374 514 S516 634 568 950"/>
@@ -66,15 +67,12 @@
         <use href="#ridge" transform="translate(-52 34)"/>
       </g>
       <g id="terrain">
-        <use href="#slope" opacity=".16"/>
-        <use href="#slope" transform="translate(-65 45)" opacity=".24"/>
-        <use href="#slope" transform="translate(-130 90)" opacity=".32"/>
-        <use href="#slope" transform="translate(-195 135)" opacity=".42"/>
-        <use href="#slope" transform="translate(-260 180)" opacity=".58"/>
-        <use href="#ridge" stroke-dasharray="3 6" transform="translate(22 -18)" opacity=".52"/>
-        <circle cx="196" cy="265" r="4" fill="#64f5dd"/>
-        <circle cx="196" cy="265" r="12" opacity=".6"/>
-        <path d="M164 265h20m24 0h20m-32-32v20m0 24v20" opacity=".55"/>
+        <use href="#slope" opacity=".08"/>
+        <use href="#slope" transform="translate(-65 45)" opacity=".12"/>
+        <use href="#slope" transform="translate(-130 90)" opacity=".16"/>
+        <use href="#slope" transform="translate(-195 135)" opacity=".22"/>
+        <use href="#slope" transform="translate(-260 180)" opacity=".30"/>
+        <use href="#ridge" stroke-dasharray="3 6" transform="translate(22 -18)" opacity=".28"/>
       </g>
     </defs>
     <use href="#terrain" transform="translate(-20 8)"/>
@@ -83,8 +81,8 @@
   <nav aria-label="站点导航">
     <span class="brand">
       <svg viewBox="0 0 30 26" fill="none" stroke-width="3" aria-hidden="true">
-        <path d="M1 18 8 5l7 13 7-13" stroke="#dcf986"/>
-        <path d="M8 22 15 9l7 13 7-13" stroke="#64f5dd"/>
+        <path d="M1 18 8 5l7 13 7-13" stroke="#c9ff3d"/>
+        <path d="M8 22 15 9l7 13 7-13" stroke="#5eead4"/>
       </svg>
       intent-memory
     </span>
@@ -93,14 +91,14 @@
     <a href="https://github.com/leongaooo/intent-memory">GitHub ↗</a>
   </nav>
   <div class="opening">
-    <h1>让 AI 记得<br><span>当初为什么这么定</span></h1>
-    <p class="lede">开发者把项目决定、理由和例外存在本地，AI 换个会话也能查回来。</p>
+    <h1 class="rise" style="--d:0s">让 AI 记得<br><span>当初为什么这么定</span></h1>
+    <p class="lede rise" style="--d:.08s">开发者把项目决定、理由和例外存在本地，AI 换个会话也能查回来。</p>
     <div id="decision-demo">
-      <p class="task" id="task">
+      <p class="task rise" id="task" style="--d:.16s">
         在线下单，最多等 <strong>8 秒</strong>。<br>
         夜间对账要跑两分钟，也得停吗？
       </p>
-      <div class="modes" role="radiogroup" aria-label="切换 AI 可用的记忆" aria-describedby="task">
+      <div class="modes rise" role="radiogroup" aria-label="切换 AI 可用的记忆" aria-describedby="task" style="--d:.24s">
         <label>
           <input type="radio" name="memory" value="none">
           <span>无记忆</span>
@@ -114,7 +112,7 @@
           <span>完整判断</span>
         </label>
       </div>
-      <div class="decision" aria-live="polite" aria-atomic="true">
+      <div class="decision rise" aria-live="polite" aria-atomic="true" style="--d:.32s">
         <div data-mode="none" hidden>
           <p>AI 找不到当初的约定，又来问你。</p>
           <p><strong>“对账也要限 8 秒吗？”</strong></p>
@@ -134,7 +132,7 @@
         </div>
       </div>
     </div>
-    <div class="cta">
+    <div class="cta rise" style="--d:.42s">
       <a class="primary" href="./playground.html">运行只读示例 →</a>
       <a href="#install">接入我的项目</a>
     </div>
@@ -175,15 +173,14 @@
   </section>
   <section id="install" class="content">
     <div class="connect reveal">
-      <img class="mesh" src="./memory-loop.webp" alt="" loading="lazy">
       <p class="eyebrow">接入我的项目 / MCP</p>
       <h2>让下一次对话，<span>接得上这一次。</span></h2>
       <div class="trial">
-        <p>先运行只读示例。需要 Python 3.10+ 和 pipx，只读内置数据，不写入你的判断库。</p>
+        <p>先跑只读示例：Python 3.10+、pipx，只读内置数据，不写你的判断库。</p>
         <code id="demo-command">pipx run --spec intent-memory intent demo</code>
         <button type="button" data-copy-id="demo-command" aria-live="polite">复制示例命令</button>
       </div>
-      <p class="setup-note">接入项目时，<code>intent init</code> 默认在本机 <code>~/.intent-memory</code> 建库。若设置 <code>INTENT_HOME</code>，请让 CLI 和 MCP 使用同一绝对路径。新库默认禁止学习。经你同意后，<code>intent authorize --source … --quote …</code> 对整个库开启写入，<code>intent authorize --off</code> 关闭写入并保留历史。</p>
+      <p class="setup-note">默认在本机 <code>~/.intent-memory</code> 建库；设了 <code>INTENT_HOME</code>，CLI 和 MCP 要指向同一绝对路径。新库默认禁止学习。<code>intent authorize --source … --quote …</code> 经你同意后开写入；<code>intent authorize --off</code> 关写入、保留历史。</p>
       <div class="clients" role="radiogroup" aria-label="选择开发工具">
         <label><input type="radio" name="client" value="codex" checked><span>Codex</span></label>
         <label><input type="radio" name="client" value="claude-code"><span>Claude Code</span></label>
@@ -198,13 +195,13 @@
           <pre tabindex="0">pipx install intent-memory
 intent init
 <b>codex mcp add intent-memory --env PYTHONUTF8=1 -- intent-mcp</b></pre>
-          <p>用 <code>codex mcp list</code> 核对注册。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/codex">Codex 指南（英文）↗</a></p>
+          <p><code>codex mcp list</code> 核对注册。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/codex">Codex 指南（英文）↗</a></p>
         </div>
         <div data-client="claude-code" hidden>
           <pre tabindex="0">pipx install intent-memory
 intent init
 <b>claude mcp add intent-memory --env PYTHONUTF8=1 -- intent-mcp</b></pre>
-          <p>用 <code>/mcp</code> 核对连接。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/claude-code">Claude Code 指南（英文）↗</a></p>
+          <p><code>/mcp</code> 核对连接。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/claude-code">Claude Code 指南（英文）↗</a></p>
         </div>
         <div data-client="cursor" hidden>
           <pre tabindex="0">{
@@ -216,7 +213,7 @@ intent init
     }
   }
 }</pre>
-          <p>先运行 <code>pipx install intent-memory</code> 和 <code>intent init</code>。将 JSON 合并到 <code>.cursor/mcp.json</code>，保留其他服务。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/cursor">Cursor 指南（英文）↗</a></p>
+          <p>先跑 <code>pipx install intent-memory</code>、<code>intent init</code>；JSON 并入 <code>.cursor/mcp.json</code>，保留其他服务。 <a href="https://github.com/leongaooo/intent-memory/tree/main/examples/cursor">Cursor 指南（英文）↗</a></p>
         </div>
       </div>
       <div class="verify">
@@ -229,36 +226,36 @@ intent init
           <div><span>库</span><b>通过</b><i>214 条，revision 281</i></div>
           <div><span>项目</span><b>通过</b><i>checkout → ~/code/shop</i></div>
           <div><span>钩子</span><b>通过</b><i>能输出 10 行判断</i></div>
-          <div><span>技能</span><b>通过</b><i>~/.agents/skills/intent-memory，0.7.2（本机 0.7.2）</i></div>
+          <div><span>技能</span><b>通过</b><i>~/.agents/skills/intent-memory，0.7.3（本机 0.7.3）</i></div>
           <div><span>结论</span><b>可用</b><i>库、项目、钩子都通了</i></div>
         </div>
-        <p>四行分别回答库、项目、钩子、技能。前三行任何一行失败就是不可用，那一行里直接给出下一步命令。输出被管道接走时仍然只给 JSON。目前只在我这一台机器上验过——<a href="https://github.com/leongaooo/intent-memory/issues/40">把你的四行贴过来</a>，或者开 PR 往 <code>testing/reports/</code> 加一份，合并后署你的名。</p>
+        <p>四行对应库、项目、钩子、技能；任一失败即不可用，该行直接给下一步命令。管道输出仍只给 JSON。目前仅本机验证过——<a href="https://github.com/leongaooo/intent-memory/issues/40">贴回四行</a>，或 PR 到 <code>testing/reports/</code>，合并后署名。</p>
       </div>
-      <p class="setup-note">已接入请按指南核对当前库，在新会话查回判断编号，无需重复注册。Claude Code 和 Codex CLI 在新会话中主动查回了合成判断。Cursor CLI 已连接并列出五个工具，尚未验证桌面端或模型查询。 <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">客户端实测</a> · <a href="./evidence.html">合成评测</a></p>
+      <p class="setup-note">已接入的，新会话用判断编号查回即可，无需重复注册。Claude Code、Codex CLI 新会话可主动查回合成判断；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。 <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">客户端实测</a> · <a href="./evidence.html">合成评测</a></p>
     </div>
     <details class="guide" id="diff">
       <summary>怎样在新会话里验证？</summary>
-      <p><strong>已有项目。</strong>保留当前配置。比较 <code>intent check</code> 和客户端 <code>memory_check</code> 返回的目录指纹。旧版没有指纹时，核对两端配置的绝对路径。若不一致，先检查 <code>--root</code> 和 <code>INTENT_HOME</code>，暂停写入。</p>
-      <p>选一条已保存的判断，用 <code>intent brief --project YOUR_ID --query "TOPIC"</code> 查到编号。新开会话，给出同一项目 ID 和关键词，请 AI 调用 <code>memory_brief</code>。核对编号和例外，再用 <code>memory_show</code> 核对原话与理由。无需重新授权。还没有判断时，按客户端指南保存第一条。</p>
-      <p><strong>只想试用。</strong>按客户端指南在独立临时库准备合成样例。分别开三个新会话，明确给出项目 ID。问 checkout 下单能否等 30 秒、checkout 夜间对账跑了两分钟是否应停、unrelated 下单有何限制。</p>
-      <p>前两次应返回同一判断编号。下单上限是 8 秒，夜间对账另算，没有给定上限。unrelated 不应沿用 checkout 的约定。</p>
+      <p><strong>已有项目。</strong>保留当前配置。对比 <code>intent check</code> 与客户端 <code>memory_check</code> 的目录指纹；旧版无指纹时核对两端绝对路径。不一致先查 <code>--root</code>、<code>INTENT_HOME</code>，暂停写入。</p>
+      <p>用 <code>intent brief --project YOUR_ID --query "TOPIC"</code> 找编号。新开会话给同一项目 ID 和关键词，调 <code>memory_brief</code>；核对编号与例外，再用 <code>memory_show</code> 看原话和理由。无需重新授权。还没有判断时，先按客户端指南存第一条。</p>
+      <p><strong>只想试用。</strong>独立临时库备合成样例。开三个新会话，都给项目 ID，分别问：checkout 下单能否等 30 秒、夜间对账跑两分钟要不要停、unrelated 下单有何限制。</p>
+      <p>前两次应返回同一编号。下单限 8 秒；夜间对账另算，无上限；unrelated 不沿用 checkout 约定。</p>
     </details>
     <details class="guide" id="limits">
       <summary>AI 没查到这条约定？</summary>
-      <p>若工具未连接，请确认客户端能在 PATH 中找到 <code>intent-mcp</code>，或改用可执行文件的绝对路径。</p>
-      <p>确认已授权写入并拿到判断编号。再看 AI 有没有调用 <code>memory_brief</code>，项目 ID 和数据目录是否与保存时一致。</p>
-      <p>当前按词语匹配。换种说法可能漏查，试试原文里的“在线下单”或“夜间对账”。</p>
-      <p>只记得旧理由时，可保留项目 ID，去掉关键词重查。摘要只列有效判断。用 <code>memory_show</code> 展开相关条目，沿 <code>supersedes</code> 查看上一版。查不到不能说明从未有过记录。</p>
+      <p>工具未连接：确认 PATH 能找到 <code>intent-mcp</code>，或改用可执行文件绝对路径。</p>
+      <p>确认已授权写入并拿到编号。再看 AI 是否调用 <code>memory_brief</code>，项目 ID、数据目录是否一致。</p>
+      <p>当前按词语匹配，换种说法可能漏查；试原文“在线下单”“夜间对账”。</p>
+      <p>只记得旧理由时，保留项目 ID、去掉关键词重查。摘要只列有效判断；<code>memory_show</code> 展开条目，沿 <code>supersedes</code> 看前一版。查不到不等于没记录。</p>
     </details>
     <details class="guide" id="run">
       <summary>在本地复跑演示和实验</summary>
-      <p>看 <code>dev</code> 行的 <code>sixth=ok</code>，再到<a href="./playground.data.json">场景数据</a>里查“夜间对账批处理”的 <code>exclusions</code>。</p>
+      <p>看 <code>dev</code> 行 <code>sixth=ok</code>，再到<a href="./playground.data.json">场景数据</a>查“夜间对账批处理”的 <code>exclusions</code>。</p>
       <pre tabindex="0">git clone https://github.com/leongaooo/intent-memory
 cd intent-memory
 python -X utf8 evals/verify_scenarios.py docs/playground.data.json
 python -X utf8 -m unittest discover -s evals -p "test_*.py"
 python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.json</pre>
-      <p>最后一条命令运行合成实验，不调用模型。复跑请换用新的报告文件名。<a href="./evidence.html">查看评测记录 →</a></p>
+      <p>末条跑合成实验，不调模型；复跑换新报告文件名。<a href="./evidence.html">查看评测记录 →</a></p>
     </details>
   </section>
 </main>
@@ -272,9 +269,10 @@ python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.jso
     <a href="./note-memory-of-judgement.html">它不缺聪明，缺的是记性</a>
     <a href="./evidence.html">评测记录</a>
   </div>
-  <p>intent-memory · MIT · v0.7.2　下单与对账均为演示场景。</p>
+  <p>intent-memory · MIT · v0.7.3　下单与对账均为演示场景。</p>
 </footer>
 <script src="./setup.js"></script>
-<script src="./home.js"></script>
+<script src="./home.js?v=3"></script>
+<script src="./stars.js?v=13"></script>
 </body>
 </html>

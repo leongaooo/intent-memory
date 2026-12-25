@@ -1290,7 +1290,9 @@ class MissingStoreTests(unittest.TestCase):
         )
 
     def test_reading_commands_point_at_init(self) -> None:
-        for command in ("brief", "search", "assets", "check"):
+        # check 不再列在这里：它现在给四行验收（未建库也算「不可用：库」），
+        # 退出码与 JSON 由 evals/test_check_exit_codes.py 管。
+        for command in ("brief", "search", "assets"):
             with self.subTest(command=command):
                 result = self.run_cli(command)
                 self.assertEqual(result.returncode, 1, result.stdout)

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>它不缺聪明，缺的是记性 — intent-memory 长文</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
 <meta name="description" content="agent 把分页从 50 改回 20 的那天，我才明白缺的不是聪明。判断记忆要存的是理由、范围和例外，以及条件被忘记的那一次。">
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html">
 <link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html">
@@ -21,10 +22,11 @@
 "about":{"@type":"SoftwareApplication","name":"intent-memory","url":"https://leongaooo.github.io/intent-memory/"}}
 </script>
 
-<meta name="theme-color" content="#0a1715">
-<link rel="stylesheet" href="./reading.css">
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=4">
+<link rel="stylesheet" href="./reading.css?v=3">
 </head>
-<body>
+<body data-stars="quiet">
 <main class="wrap">
   <div class="top"><a href="./">intent-memory</a><span>2026-12-20 · 长文 · <a href="note-memory-of-judgement.en.html" hreflang="en">English</a></span></div>
 
@@ -35,7 +37,7 @@
 
   <p>上周我让 agent 把订单列表分页从 20 调到 50。它改得没问题。</p>
   <p>三周后开新会话，让它看同一个接口。它把 50 改回了 20，理由写得挺像回事：默认值应该保守，避免一次性拉太多数据。</p>
-  <p>调 50 是我定的，因为运营那边一次导出三千单，20 一页要翻 150 次。这个理由它不知道，也没地方查。项目里没有一条记录写着「分页 50，起因是导出场景，20 会让运营翻 150 页」。</p>
+  <p>调 50 是我定的：运营一次导出三千单，20 一页要翻 150 次。这理由它不知道，也没处查；库里没有一条记录写着「分页 50，起因是导出场景」。</p>
   <p>它不缺聪明。缺的是能查到「上次是谁、为什么、在什么条件下这么定的」，以及更关键的一层：什么情况下这个决定不成立。</p>
   <p>这两层东西，我把它叫判断记忆，做成了一个开源项目，叫 intent-memory。当前版本 v0.6.9，MIT。</p>
 
@@ -46,8 +48,8 @@
     <li>为什么：网关线程池只有 200，一个慢请求挂 30 秒会把后面二十个请求一起拖住，上个月发生过一次，整条下单链路卡了 11 分钟。</li>
     <li>例外：离线批处理任务不受这条限制，那类请求要跑几分钟。</li>
   </ul>
-  <p>存「8 秒」是事实记忆，任何记忆层都做得到。存下「因为线程池」和「离线批处理例外」，才是下次能用的东西。第三层是要命的地方：如果只存前两段，下次有人要跑一个月度对账脚本，agent 会照着 8 秒去卡它，然后这个脚本永远跑不完。</p>
-  <p>现在判断库里 9 条，全是我自己项目里真发生过的；<code>intent.py run</code> 跑一遍 20 项检查，测试 75 条。这些都不是亮点，是底线。</p>
+  <p>存「8 秒」是事实记忆，任何记忆层都做得到。存下「因为线程池」和「离线批处理例外」，才是下次能用的东西。第三层要命：只存前两段，下次跑月度对账脚本，agent 会照着 8 秒卡它，脚本永远跑不完。</p>
+  <p>库里现在 9 条，全是我项目里真发生过的；<code>intent.py run</code> 跑 20 项检查，测试 75 条。这不是亮点，是底线。</p>
 
   <h2>我做错的三件事</h2>
   <p>第一件：一开始体验页只做了程序员、设计师、产品经理三套岗位。运营、内容、增长这些词被产品经理的关键词表接走了，运营点进去看到的是「砍注册步骤、开放导出、降价冲量」——这是产品经理的活，不是运营的。运营真正的坑长这样：标题里写「增长 300%」，不标出处，稿子发出去两小时，评论区有人贴出三个月前的小样本原始报表，撤稿重发，渠道排期跟着挪一天。</p>
@@ -61,13 +63,13 @@
 
   <h2>想自己试</h2>
   <p>体验页在这里，不用装：<a href="./playground.html">playground.html</a>。想直接落到某一套，可以带岗位进去，<a href="./playground.html?job=finance">财务</a>、<a href="./playground.html?job=ops">运营</a>、<a href="./playground.html?job=sales">销售</a>都行。</p>
-  <p>选岗位，或者直接输入你的职业。六件事，左边它自己拍板，右边装上后动手前先查一句，开关一拨，差别当场出来。拨到第三个开关「只写规则」，前五件照样改对，第六件照规则执行、赔一周——规则和例外，少记哪半句都会出这种事。命中与否是真的调 <code>assess</code>，省下的分钟数按任务规模估的，页面写明了。</p>
+  <p>选岗位，或直接输入职业。六件事：左边它自己拍板，右边装上后动手前先查一句，开关一拨，差别当场出来。拨到第三态「只写规则」，前五件照样改对，第六件照规则执行、赔一周——规则和例外，少记半句都会出事。命中与否真调 <code>assess</code>，省下的分钟数按任务规模估，页面已写明。</p>
   <p>不想装也能验。仓库里带了一个只读的演示库，两条命令就能看见一次真命中。</p>
   <pre><code>git clone https://github.com/leongaooo/intent-memory
 cd intent-memory
 python3 -X utf8 scripts/intent.py --root examples/demo-store assess \
   --input examples/demo-store/proposal.json</code></pre>
-  <p>返回里那一条是「接口超时不能超过 8 秒」，<code>similarity</code> 0.267，还带一条例外「离线批处理不受此限制」。三条判断全是我项目里真发生过的，库里写入是关的，跑完不会改任何东西。</p>
+  <p>返回里那条是「接口超时不能超过 8 秒」，<code>similarity</code> 0.267，还带例外「离线批处理不受此限」。三条判断都是我项目里真发生过的，库写入是关的，跑完不改任何东西。</p>
   <p>装上之后：<code>git clone</code>，跑一行 <code>init</code>，重启编辑器。要让 agent 自己查，加一个 MCP 配置，<code>examples/claude-code</code> 里有现成的。</p>
   <p>要是你手上有一条「当初为什么这么定」说不清的事，欢迎提 issue 描述它。我最缺的是别人真实场景里的判断，不是 star。</p>
 
@@ -78,5 +80,6 @@ python3 -X utf8 scripts/intent.py --root examples/demo-store assess \
     <a href="./evidence.html">评测证据</a>
   </div>
 </main>
+<script src="./stars.js?v=13"></script>
 </body>
 </html>

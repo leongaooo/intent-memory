@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>intent-memory — 评测证据</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
 <meta name="description" content="Agent memory that remembers why. Reproducible evaluation results, no vendor numbers.">
 
 <meta property="og:type" content="website">
@@ -14,10 +15,11 @@
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/evidence.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://leongaooo.github.io/intent-memory/og.png">
-<meta name="theme-color" content="#0a1715">
-<link rel="stylesheet" href="./reading.css">
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=4">
+<link rel="stylesheet" href="./reading.css?v=3">
 </head>
-<body class="evidence">
+<body class="evidence" data-stars="quiet">
 <main class="wrap">
 <nav class="top">
   <a href="./">intent-memory</a>
@@ -45,11 +47,11 @@
   <div class="take-in">
     <div class="kicker">五单演示 · 第 1 单 · 23:41</div>
     <p class="promo">
-      它准备把这句话发上线：<span class="bad">把接口超时从 5 秒调到 30 秒，最近老是超时</span>。<br>
-      落笔之前它查了一次，捞回来三月那次雪崩的复盘
-      <mark>“超时别往大调，上次调到 30 秒直接把网关拖死了，就 8 秒”</mark>，
-      以及当时顺手写下的一条边界：<em>在线下单最多等 8 秒，内部离线任务除外</em>。<br>
-      于是它把动作改成了：<span class="good">超时不动，补一次带退避的重试</span>。
+      它正要上线：<span class="bad">超时从 5 秒调到 30 秒，最近老超时</span>。<br>
+      落笔前查了一次，捞回三月雪崩复盘
+      <mark>“别往大调，30 秒拖死过网关，就 8 秒”</mark>，
+      还有那条边界：<em>在线下单最多 8 秒，离线任务除外</em>。<br>
+      于是改成：<span class="good">超时不动，补一次退避重试</span>。
     </p>
     <p class="promo-en">
       In English: it was about to raise a timeout to 30s; one query surfaced the post-mortem of a March outage — plus the boundary that came with it
@@ -65,9 +67,8 @@
 <section>
   <h2 lang="zh">这一晚它替你争回来的</h2>
   <p class="sub">
-    这里的「它」始终是一个没有记忆的模型；替它把旧话递过去的那一下，才是 intent-memory。
-    同一批 5 单、同一条流水线。命中判定来自真实的 <code>assess</code>（可复跑）；返工分钟是演示设定，
-    页面上每一处都标了，不当成测量值。
+    「它」始终是没有记忆的模型；把旧话递过去的那一下，才是 intent-memory。
+    同一批 5 单、同一条流水线。命中判定来自真实 <code>assess</code>（可复跑）；返工分钟是演示设定，页面已标注，不当测量值。
   </p>
   <div class="grid g4">
     <div class="card fade">
@@ -92,8 +93,8 @@
 <section>
   <h2 lang="zh">改主意之后，那条判断去哪了</h2>
   <p class="sub">
-    撤回不是删除。它离开检索，留下痕迹：谁在什么时候记下、为什么记下、谁把它关掉、用户当时的原话。
-    下面三段是一次真跑，仓库里的存储、同一条写入路径，输出只删了没变的字段。
+    撤回不是删除：离开检索，但留下痕迹——谁记下、何时、为何、谁关掉、原话。
+    下面三段是一次真跑：同一存储、同一写入路径，输出只去掉没变的字段。
   </p>
 <pre><span class="c"># 记下的时候（memory_learn）</span>
 intent brief --query "接口 超时"
@@ -114,8 +115,7 @@ intent show --id e-c6ac1b1e-...
  "closed_by_event":"e-ab41f7b0-...",
  "source":{"quote":"这个接口不许超过八秒。"}}</pre>
   <p class="note">
-    没有删除命令，是故意的：删掉的判断没法解释自己为什么消失，模型下次只会看到空白。
-    撤回留下的是「用户改主意了，原话是这句」，下一次任务读到的东西比空白有用。
+    不设删除命令是有意的：删掉的判断没法解释自己为何消失，模型只会看到空白。撤回留下「用户改主意了，原话是这句」，比空白有用。
   </p>
 </section>
 
@@ -263,5 +263,6 @@ claude mcp add intent-memory -- python -X utf8 "$PWD/scripts/mcp_server.py"</pre
 </footer>
 
 </main>
+<script src="./stars.js?v=13"></script>
 </body>
 </html>

@@ -2466,12 +2466,21 @@ def main() -> int:
             if getattr(args, "repair", False):
                 # 修的时候先别跑四行验收：那一行本身就会因为同一条不一致而失败。
                 result = check(root, repair=True)
+                # ok 说的是库自身读得通；usable 才是"这套装通没通"，两者别混着看。
+                result["usable"] = bool(result.get("ok"))
             else:
                 report = integration_report(root, args.cwd)
+                usable = report["verdict"].startswith("可用")
                 if args.text:
                     print(format_integration(report))
-                    return 0 if report["verdict"].startswith("可用") else 1
-                result = check(root)
+                    return 0 if usable else 1
+                try:
+                    result = check(root)
+                except (ValueError, OSError) as error:
+                    # 库本身没初始化也要给四行，别把机器调用挡在一句 error 上。
+                    result = {"ok": False, "error": str(error)}
+                # ok 说的是库自身读得通；usable 才是"这套装通没通"，两者别混着看。
+                result["usable"] = usable
                 result["integration"] = report
         else:
             result = check(root, repair=getattr(args, "repair", False))
@@ -2489,6 +2498,9 @@ def main() -> int:
             interactive=sys.stderr.isatty() and sys.stdout.isatty(),
         )
         if args.command == "review" and not result["ok"]:
+            return 1
+        if args.command == "check" and not result["usable"]:
+            # 管道里的 JSON 也要跟人看到的结论同进退，否则脚本只看退出码会判反。
             return 1
         return 0
     except (OSError, ValueError, KeyError, TypeError) as error:

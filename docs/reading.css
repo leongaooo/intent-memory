@@ -1,19 +1,24 @@
 /* Shared reading surface for the essays, evidence and video. */
 :root {
   color-scheme: dark;
-  --pine: #0a1715;
-  --ink: #f5f3e7;
-  --mist: #bdd0c6;
-  --line: #354743;
-  --lime: #dcf986;
-  --cyan: #62f5e3;
+  --bg: #070a12;
+  --panel: #121a2c;
+  --ink: #eceff7;
+  --dim: #9aa3b8;
+  --line: #232d47;
+  --line-hi: #354263;
+  --lime: #c9ff3d;
+  --cyan: #5eead4;
+  --warn: #ffb69a;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  background: var(--pine);
+  background:
+    radial-gradient(ellipse 50% 36% at 70% 0%, rgba(139, 123, 255, .08), transparent 60%),
+    var(--bg);
   color: var(--ink);
-  font: 17px/1.85 system-ui, "Microsoft YaHei", sans-serif;
+  font: 17px/1.85 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   overflow-wrap: anywhere;
 }
 .wrap {
@@ -31,9 +36,9 @@ body {
 }
 .top {
   justify-content: space-between;
-  padding: 24px 0;
+  padding: 26px 0;
   font-size: 14px;
-  color: var(--mist);
+  color: var(--dim);
   border-bottom: 1px solid var(--line);
 }
 .top > a:first-child {
@@ -51,14 +56,14 @@ body {
   margin-right: 10px;
   background: url("./mark.svg") center / contain no-repeat;
 }
-a { color: var(--lime); text-underline-offset: 5px; }
+a { color: var(--cyan); text-underline-offset: 5px; }
 .top a, .next a { text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
 header {
   position: relative;
   isolation: isolate;
-  padding: clamp(44px, 6vw, 76px) 0 clamp(80px, 12vw, 160px);
+  padding: clamp(48px, 6vw, 80px) 0 clamp(72px, 10vw, 130px);
   margin-bottom: 34px;
 }
 header::before {
@@ -66,12 +71,11 @@ header::before {
   position: absolute;
   z-index: -1;
   inset: 0 calc(50% - 50vw);
-  background: linear-gradient(to bottom, var(--pine), #0a1715ab 45%, transparent 80%, var(--pine)),
-    url("./landscape.webp") center 68% / cover;
+  background: radial-gradient(ellipse 60% 60% at 68% 28%, rgba(94, 234, 212, .08), transparent 62%);
 }
 html { overflow-x: clip; }
-h1, h2 { text-wrap: balance; line-height: 1.2; margin: 0; }
-h1 { font-size: clamp(32px, 5vw, 56px); letter-spacing: -.035em; }
+h1, h2 { text-wrap: balance; line-height: 1.18; margin: 0; }
+h1 { font-size: clamp(32px, 5vw, 54px); letter-spacing: -.035em; }
 h1 em, .num {
   font-style: normal;
   color: var(--lime);
@@ -79,23 +83,24 @@ h1 em, .num {
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-.lede { max-width: 62ch; margin: 20px 0 0; color: #e0ece5; text-wrap: pretty; }
+.lede { max-width: 62ch; margin: 22px 0 0; color: var(--dim); text-wrap: pretty; }
 h2 { font-size: clamp(23px, 3vw, 30px); margin: 52px 0 18px; }
 p, ul, blockquote { margin: 0 0 20px; }
-p, li { color: #d4e2db; }
+p, li { color: var(--dim); }
 blockquote, .take {
   border-left: 3px solid var(--cyan);
   margin-inline: 0;
   padding: 18px clamp(16px, 3vw, 32px);
-  background: #102723;
+  background: var(--panel);
+  border-radius: 0 14px 14px 0;
 }
-blockquote span { display: block; color: var(--mist); font-size: 14px; }
+blockquote span { display: block; color: var(--dim); font-size: 14px; }
 code, pre { font: 14px/1.7 ui-monospace, Consolas, monospace; }
-code { color: #a2f1de; }
+code { color: var(--cyan); }
 pre {
   overflow: auto;
   padding: 18px;
-  background: #071210;
+  background: rgba(7, 10, 18, .6);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -103,34 +108,71 @@ pre code { color: inherit; }
 .hr, footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 24px; }
 .next a, .pill {
   padding: 6px 14px;
-  border: 1px solid #517067;
+  border: 1px solid var(--line-hi);
   border-radius: 24px;
-  background: #0a1715ed;
+  background: var(--panel);
   font-size: 14px;
+  color: var(--dim);
 }
 .watch header { margin-bottom: 0; padding-block: 44px; }
 .watch video {
   width: 100%;
   display: block;
-  border-radius: 14px;
-  border: 1px solid var(--line);
+  border-radius: 16px;
+  border: 1px solid var(--line-hi);
   margin-bottom: 24px;
 }
-.kicker { color: var(--cyan); font-size: 14px; letter-spacing: .09em; margin-bottom: 16px; }
+.kicker { color: var(--cyan); font: 600 13px/1.5 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 16px; }
 .pills { margin-top: 24px; gap: 8px; }
-.bad { color: #ff9987; }
+/* 标签内的可点入口：边框提亮、hover 描边 + 微填充，与静态标签区分 */
+.pill:has(a) {
+  color: var(--ink);
+  border-color: var(--line-hi);
+  text-decoration: none;
+  transition: border-color .18s, background .18s, color .18s;
+}
+.pill:has(a):hover {
+  border-color: var(--cyan);
+  background: rgba(94, 234, 212, .08);
+  color: var(--cyan);
+}
+.pill:has(a) a { color: inherit; text-decoration: none; }
+.bad { color: var(--warn); }
 mark, .good, .punch { color: var(--lime); background: none; }
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 26px;
 }
-.card { border-top: 1px solid var(--line); padding-top: 12px; }
+.card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px;
+  background: rgba(18, 26, 44, .6);
+  transition: transform .18s ease-out, border-color .2s, box-shadow .22s;
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-hi);
+  box-shadow: 0 18px 44px -28px rgba(0, 0, 0, .8);
+}
 .num { font-weight: 700; font-size: 36px; }
 .num small { font-size: 18px; margin-left: 6px; }
-.cap, .note, .promo-en, .c, footer { color: var(--mist); font-size: 15px; }
+.cap, .note, .c, footer { color: var(--dim); font-size: 15px; }
+/* 评测结论卡：英文译注作为附注退后，说明文字降一档 */
+.take .promo { color: var(--dim); line-height: 1.85; }
+.take .promo-en {
+  color: var(--faint);
+  font-size: 13.5px;
+  line-height: 1.7;
+  margin-top: 14px;
+}
+.sub { color: var(--faint); font-size: 14px; max-width: 64ch; line-height: 1.8; }
+.applied { margin-top: 16px; color: var(--faint); }
+.applied span { color: var(--faint); }
+.applied code { color: var(--dim); }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
-td, th { text-align: left; vertical-align: top; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+td, th { text-align: left; vertical-align: top; padding: 13px 10px; border-bottom: 1px solid var(--line); }
 th { color: var(--cyan); }
 td:first-child { font-weight: 600; }
 @media (max-width: 640px) {

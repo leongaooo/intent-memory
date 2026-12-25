@@ -8,7 +8,7 @@
    "operatingSystem":"macOS, Linux, Windows",
    "programmingLanguage":"Python",
    "license":"https://opensource.org/licenses/MIT",
-   "softwareVersion":"0.7.2",
+   "softwareVersion":"0.7.3",
    "url":"https://leongaooo.github.io/intent-memory/",
    "installUrl":"https://pypi.org/project/intent-memory/",
    "downloadUrl":"https://pypi.org/project/intent-memory/",
@@ -23,6 +23,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>intent-memory · a judgment memory for coding agents</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
 <meta name="description" content="Six coding tasks, three states: without memory, with memory, and with the rule but not the exception. Toggle and watch the same tasks change verdicts.">
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/">
@@ -50,13 +51,13 @@
  {"@type":"Question","name":"Is it a replacement for Mem0, Zep or Cognee?","acceptedAnswer":{"@type":"Answer","text":"No. Those answer which memory is relevant over large corpora of facts and preferences. This answers a narrower question: does the thing we decided still apply here, and what did we replace it with. It does not compete on recall."}}
 ]}
 </script>
-<meta name="theme-color" content="#0a1715">
-<link rel="stylesheet" href="./home.css">
-<link rel="stylesheet" href="./setup.css">
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=4">
+<link rel="stylesheet" href="./home.css?v=4">
+<link rel="stylesheet" href="./setup.css?v=5">
 </head>
 <body>
 <header class="hero">
-  <img class="landscape" src="./landscape.webp" alt="" fetchpriority="high">
   <svg class="contours" viewBox="0 0 1440 850" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <path id="ridge" d="M-90 12 C-20 186 240 100 196 265 S380 326 374 514 S516 634 568 950"/>
@@ -68,15 +69,12 @@
         <use href="#ridge" transform="translate(-52 34)"/>
       </g>
       <g id="terrain">
-        <use href="#slope" opacity=".16"/>
-        <use href="#slope" transform="translate(-65 45)" opacity=".24"/>
-        <use href="#slope" transform="translate(-130 90)" opacity=".32"/>
-        <use href="#slope" transform="translate(-195 135)" opacity=".42"/>
-        <use href="#slope" transform="translate(-260 180)" opacity=".58"/>
-        <use href="#ridge" stroke-dasharray="3 6" transform="translate(22 -18)" opacity=".52"/>
-        <circle cx="196" cy="265" r="4" fill="#64f5dd"/>
-        <circle cx="196" cy="265" r="12" opacity=".6"/>
-        <path d="M164 265h20m24 0h20m-32-32v20m0 24v20" opacity=".55"/>
+        <use href="#slope" opacity=".08"/>
+        <use href="#slope" transform="translate(-65 45)" opacity=".12"/>
+        <use href="#slope" transform="translate(-130 90)" opacity=".16"/>
+        <use href="#slope" transform="translate(-195 135)" opacity=".22"/>
+        <use href="#slope" transform="translate(-260 180)" opacity=".30"/>
+        <use href="#ridge" stroke-dasharray="3 6" transform="translate(22 -18)" opacity=".28"/>
       </g>
     </defs>
     <use href="#terrain" transform="translate(-20 8)"/>
@@ -85,8 +83,8 @@
   <nav aria-label="Main navigation">
     <span class="brand">
       <svg viewBox="0 0 30 26" fill="none" stroke-width="3" aria-hidden="true">
-        <path d="M1 18 8 5l7 13 7-13" stroke="#dcf986"/>
-        <path d="M8 22 15 9l7 13 7-13" stroke="#64f5dd"/>
+        <path d="M1 18 8 5l7 13 7-13" stroke="#c9ff3d"/>
+        <path d="M8 22 15 9l7 13 7-13" stroke="#5eead4"/>
       </svg>
       intent-memory
     </span>
@@ -95,14 +93,14 @@
     <a href="https://github.com/leongaooo/intent-memory">GitHub ↗</a>
   </nav>
   <div class="opening">
-    <h1>Help AI remember<br><span>why you decided.</span></h1>
-    <p class="lede">Keep project decisions, reasons and exceptions locally for your coding agent to find in a new chat.</p>
+    <h1 class="rise" style="--d:0s">Help AI remember<br><span>why you decided.</span></h1>
+    <p class="lede rise" style="--d:.08s">Keep project decisions, reasons and exceptions locally for your coding agent to find in a new chat.</p>
     <div id="decision-demo">
-      <p class="task" id="task">
+      <p class="task rise" id="task" style="--d:.16s">
         Checkout has an <strong>8-second</strong> limit.<br>
         Should it also stop a two-minute reconciliation job?
       </p>
-      <div class="modes" role="radiogroup" aria-label="What the agent remembers" aria-describedby="task">
+      <div class="modes rise" role="radiogroup" aria-label="What the agent remembers" aria-describedby="task" style="--d:.24s">
         <label>
           <input type="radio" name="memory" value="none">
           <span>No memory</span>
@@ -116,7 +114,7 @@
           <span>Full context</span>
         </label>
       </div>
-      <div class="decision" aria-live="polite" aria-atomic="true">
+      <div class="decision rise" aria-live="polite" aria-atomic="true" style="--d:.32s">
         <div data-mode="none" hidden>
           <p>The agent can’t find the decision. It asks you again.</p>
           <p><strong>“Does the eight-second limit apply to reconciliation?”</strong></p>
@@ -136,7 +134,7 @@
         </div>
       </div>
     </div>
-    <div class="cta">
+    <div class="cta rise" style="--d:.42s">
       <a class="primary" href="./en/playground.html">Try read-only QA →</a>
       <a href="#install">Set up my project</a>
     </div>
@@ -226,7 +224,6 @@
   </section>
   <section id="install" class="content">
     <div class="connect reveal">
-      <img class="mesh" src="./memory-loop.webp" alt="" loading="lazy">
       <p class="eyebrow">Set up my project / MCP</p>
       <h2>A new chat.<span>The same decisions.</span></h2>
       <div class="trial">
@@ -280,7 +277,7 @@ intent init
           <div><span>store</span><b>ok</b><i>214 entries, revision 281</i></div>
           <div><span>project</span><b>ok</b><i>checkout → ~/code/shop</i></div>
           <div><span>hook</span><b>ok</b><i>returned 10 judgments</i></div>
-          <div><span>skill</span><b>ok</b><i>~/.agents/skills/intent-memory, 0.7.2 (local 0.7.2)</i></div>
+          <div><span>skill</span><b>ok</b><i>~/.agents/skills/intent-memory, 0.7.3 (local 0.7.3)</i></div>
           <div><span>verdict</span><b>usable</b><i>store, project and hook all pass</i></div>
         </div>
         <p>Four rows: store, project, hook, skill. A failure in any of the first three means the install is not usable, and that row carries the next command. Piped output stays JSON. The CLI prints these rows in Chinese; the wording above is translated. This has only been verified on one machine so far — <a href="https://github.com/leongaooo/intent-memory/issues/40">paste your four lines</a>, or open a PR adding a file under <code>testing/reports/</code> and it merges with your name on it.</p>
@@ -321,9 +318,10 @@ python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.jso
     <a href="./note-memory-of-judgement.en.html">Why I built it</a>
     <a href="./evidence.html">Evidence</a>
   </div>
-  <p>intent-memory · MIT · v0.7.2 · Checkout and reconciliation are demo scenarios.</p>
+  <p>intent-memory · MIT · v0.7.3 · Checkout and reconciliation are demo scenarios.</p>
 </footer>
 <script src="./setup.js"></script>
-<script src="./home.js"></script>
+<script src="./home.js?v=3"></script>
+<script src="./stars.js?v=13"></script>
 </body>
 </html>

@@ -1,3 +1,13 @@
+// raf 不触发的内嵌预览环境：跳过入场动画与过渡，避免卡在初始帧。
+(function () {
+  let alive = false;
+  requestAnimationFrame(function () { alive = true; });
+  setTimeout(function () { if (!alive) document.documentElement.classList.add('no-motion'); }, 300);
+})();
+
+// 标记 JS 可用，theme.css 仅在该标志下启用滚动显现的初始隐藏。
+document.documentElement.classList.add('has-js');
+
 // English links in the README use the original off/rule/on values.
 // The two radio groups show the same choice at different points in the story.
 const comparison = document.getElementById('comparison');
@@ -34,6 +44,7 @@ window.addEventListener('pageshow', () => {
 // 每段只在首次进入视口时播放一次，快速滚动和锚点跳转都不等待动画。
 if (/[?&]calm=1(?:&|$)/.test(location.search)) {
   document.documentElement.classList.add('calm');
+  document.querySelectorAll('.reveal').forEach(el => { el.classList.add('arrived'); el.style.transition = 'none'; });
 } else if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -46,4 +57,12 @@ if (/[?&]calm=1(?:&|$)/.test(location.search)) {
   for (const section of document.querySelectorAll('.reveal')) {
     observer.observe(section);
   }
+  // 安全网：观察者极端情况下未触发，确保内容不被隐藏。
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.reveal:not(.arrived)').forEach(el => { el.classList.add('arrived'); el.style.transition = 'none'; });
+    }, 1200);
+  });
+} else {
+  document.querySelectorAll('.reveal').forEach(el => { el.classList.add('arrived'); el.style.transition = 'none'; });
 }
