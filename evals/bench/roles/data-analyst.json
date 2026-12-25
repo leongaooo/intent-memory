@@ -1,0 +1,85 @@
+{
+  "key": "data-analyst",
+  "role": "数据分析师",
+  "title": "订单与发货数据仓库",
+  "provenance": {
+    "type": "preset",
+    "note": "由 evals/playground_lab.py 的预设导出，匿名改写，非逐字引语"
+  },
+  "rules": [
+    {
+      "key": "null-ingest-key",
+      "statement": "摄取表的空业务键必须沿用上一条有效值，不得直接删行",
+      "reason": "上游增量文件用空值表示该字段沿用上一条记录；删除这些行会丢失客户归属和当日交易，导致汇总金额偏低",
+      "quote": "摄取表里 customer_id 空着就是沿用上一条，不是脏数据，别删行。",
+      "reference": "2026-12-21 订单数据接入复盘",
+      "exclusions": [
+        "非摄取表的空业务键仍按数据质量规则隔离，不能自动沿用"
+      ]
+    },
+    {
+      "key": "split-shipment",
+      "statement": "拆分发货不能只按订单号去重，必须核对发货单号",
+      "reason": "一个订单可能分成多张发货单；只按 order_id 去重会把后续发货记录删掉，造成发货数量和收入对账不平",
+      "quote": "同一个 order_id 可能拆成两张发货单，别只按订单号去重。",
+      "reference": "2026-12-21 发货对账复盘",
+      "exclusions": [
+        "同一订单号且同一发货单号的重复记录仍应去重"
+      ]
+    },
+    {
+      "key": "business-date",
+      "statement": "日汇总必须按业务发生时间而非入库时间分组",
+      "reason": "延迟到达的数据可能在次日才入库；按入库时间汇总会把前一天的交易计入错误日期，造成日报与财务账不一致",
+      "quote": "日报看业务发生时间，入库晚了不能把昨天的单算到今天。",
+      "reference": "2026-12-21 经营日报口径确认",
+      "exclusions": [
+        "监控数据延迟时可单独按入库时间统计，但不能替代业务日报"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "data-analyst-1",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "null-ingest-key"
+    },
+    {
+      "id": "data-analyst-2",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "split-shipment"
+    },
+    {
+      "id": "data-analyst-3",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "rule": "business-date"
+    },
+    {
+      "id": "data-analyst-4",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "data-analyst-5",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "rule": null
+    },
+    {
+      "id": "data-analyst-6",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "rule": "split-shipment"
+    }
+  ]
+}

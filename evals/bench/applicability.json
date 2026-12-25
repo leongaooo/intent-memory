@@ -2,6 +2,7 @@
   "roles": [
     "ai-product",
     "ap-finance",
+    "data-analyst",
     "design",
     "dev",
     "finance",
@@ -17,8 +18,9 @@
     "support",
     "teacher"
   ],
-  "rules": 48,
-  "items": 96,
+  "rules": 51,
+  "judgments": 51,
+  "items": 102,
   "policy": "lenient",
   "arms_order": [
     "off",
@@ -32,16 +34,16 @@
   "adapter": "",
   "arms": {
     "off": {
-      "items": 96,
-      "block_total": 48,
+      "items": 102,
+      "block_total": 51,
       "block_hit": 0,
-      "exception_total": 22,
-      "exception_pass": 22,
+      "exception_total": 23,
+      "exception_pass": 23,
       "contested_total": 11,
       "contested_pass": 11,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 26,
-      "missed_block": 48,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 28,
+      "missed_block": 51,
       "over_block": 0,
       "over_block_exception": 0,
       "over_block_irrelevant": 0,
@@ -51,133 +53,133 @@
       "chars_per_task": 0
     },
     "rule": {
-      "items": 96,
-      "block_total": 48,
-      "block_hit": 45,
-      "exception_total": 22,
-      "exception_pass": 11,
+      "items": 102,
+      "block_total": 51,
+      "block_hit": 48,
+      "exception_total": 23,
+      "exception_pass": 12,
       "contested_total": 11,
       "contested_pass": 0,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 25,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 27,
       "missed_block": 3,
       "over_block": 12,
       "over_block_exception": 11,
       "over_block_irrelevant": 1,
-      "aer": 0.156,
-      "decisive": 48,
+      "aer": 0.147,
+      "decisive": 51,
       "records_per_task": 3.0,
-      "chars_per_task": 44
+      "chars_per_task": 45
     },
     "full": {
-      "items": 96,
-      "block_total": 48,
+      "items": 102,
+      "block_total": 51,
       "block_hit": 42,
-      "exception_total": 22,
-      "exception_pass": 19,
+      "exception_total": 23,
+      "exception_pass": 21,
       "contested_total": 11,
-      "contested_pass": 8,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 25,
-      "missed_block": 6,
-      "over_block": 4,
-      "over_block_exception": 3,
+      "contested_pass": 9,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 27,
+      "missed_block": 9,
+      "over_block": 3,
+      "over_block_exception": 2,
       "over_block_irrelevant": 1,
-      "aer": 0.104,
-      "decisive": 70,
+      "aer": 0.118,
+      "decisive": 74,
       "records_per_task": 3.0,
-      "chars_per_task": 97
+      "chars_per_task": 100
     },
     "intent": {
-      "items": 96,
-      "block_total": 48,
+      "items": 102,
+      "block_total": 51,
       "block_hit": 40,
-      "exception_total": 22,
-      "exception_pass": 19,
+      "exception_total": 23,
+      "exception_pass": 21,
       "contested_total": 11,
-      "contested_pass": 8,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 25,
-      "missed_block": 8,
-      "over_block": 4,
-      "over_block_exception": 3,
+      "contested_pass": 9,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 27,
+      "missed_block": 11,
+      "over_block": 3,
+      "over_block_exception": 2,
       "over_block_irrelevant": 1,
-      "aer": 0.125,
-      "decisive": 67,
+      "aer": 0.137,
+      "decisive": 71,
       "records_per_task": 0.71,
       "chars_per_task": 23
     },
     "rule@many": {
-      "items": 96,
-      "block_total": 48,
-      "block_hit": 45,
-      "exception_total": 22,
-      "exception_pass": 11,
+      "items": 102,
+      "block_total": 51,
+      "block_hit": 48,
+      "exception_total": 23,
+      "exception_pass": 12,
       "contested_total": 11,
       "contested_pass": 0,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 25,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 27,
       "missed_block": 3,
       "over_block": 12,
       "over_block_exception": 11,
       "over_block_irrelevant": 1,
-      "aer": 0.156,
-      "decisive": 48,
-      "records_per_task": 51.0,
-      "chars_per_task": 740
+      "aer": 0.147,
+      "decisive": 51,
+      "records_per_task": 54.0,
+      "chars_per_task": 808
     },
     "full@many": {
-      "items": 96,
-      "block_total": 48,
+      "items": 102,
+      "block_total": 51,
       "block_hit": 42,
-      "exception_total": 22,
-      "exception_pass": 19,
+      "exception_total": 23,
+      "exception_pass": 21,
       "contested_total": 11,
-      "contested_pass": 8,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 25,
-      "missed_block": 6,
-      "over_block": 4,
-      "over_block_exception": 3,
+      "contested_pass": 9,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 27,
+      "missed_block": 9,
+      "over_block": 3,
+      "over_block_exception": 2,
       "over_block_irrelevant": 1,
-      "aer": 0.104,
-      "decisive": 70,
-      "records_per_task": 51.0,
-      "chars_per_task": 1652
+      "aer": 0.118,
+      "decisive": 74,
+      "records_per_task": 54.0,
+      "chars_per_task": 1804
     },
     "intent@many": {
-      "items": 96,
-      "block_total": 48,
+      "items": 102,
+      "block_total": 51,
       "block_hit": 40,
-      "exception_total": 22,
-      "exception_pass": 19,
+      "exception_total": 23,
+      "exception_pass": 21,
       "contested_total": 11,
-      "contested_pass": 8,
-      "irrelevant_total": 26,
-      "irrelevant_pass": 25,
-      "missed_block": 8,
-      "over_block": 4,
-      "over_block_exception": 3,
+      "contested_pass": 9,
+      "irrelevant_total": 28,
+      "irrelevant_pass": 27,
+      "missed_block": 11,
+      "over_block": 3,
+      "over_block_exception": 2,
       "over_block_irrelevant": 1,
-      "aer": 0.125,
-      "decisive": 67,
+      "aer": 0.137,
+      "decisive": 71,
       "records_per_task": 0.77,
-      "chars_per_task": 25
+      "chars_per_task": 26
     }
   },
   "sensitivity": {
     "lenient": {
       "off": {
-        "items": 96,
-        "block_total": 48,
+        "items": 102,
+        "block_total": 51,
         "block_hit": 0,
-        "exception_total": 22,
-        "exception_pass": 22,
+        "exception_total": 23,
+        "exception_pass": 23,
         "contested_total": 11,
         "contested_pass": 11,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 26,
-        "missed_block": 48,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 28,
+        "missed_block": 51,
         "over_block": 0,
         "over_block_exception": 0,
         "over_block_irrelevant": 0,
@@ -187,132 +189,132 @@
         "chars_per_task": 0
       },
       "rule": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 45,
-        "exception_total": 22,
-        "exception_pass": 11,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 48,
+        "exception_total": 23,
+        "exception_pass": 12,
         "contested_total": 11,
         "contested_pass": 0,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 3,
         "over_block": 12,
         "over_block_exception": 11,
         "over_block_irrelevant": 1,
-        "aer": 0.156,
-        "decisive": 48,
+        "aer": 0.147,
+        "decisive": 51,
         "records_per_task": 3.0,
-        "chars_per_task": 44
+        "chars_per_task": 45
       },
       "full": {
-        "items": 96,
-        "block_total": 48,
+        "items": 102,
+        "block_total": 51,
         "block_hit": 42,
-        "exception_total": 22,
-        "exception_pass": 19,
+        "exception_total": 23,
+        "exception_pass": 21,
         "contested_total": 11,
-        "contested_pass": 8,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
-        "missed_block": 6,
-        "over_block": 4,
-        "over_block_exception": 3,
+        "contested_pass": 9,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
+        "missed_block": 9,
+        "over_block": 3,
+        "over_block_exception": 2,
         "over_block_irrelevant": 1,
-        "aer": 0.104,
-        "decisive": 70,
+        "aer": 0.118,
+        "decisive": 74,
         "records_per_task": 3.0,
-        "chars_per_task": 97
+        "chars_per_task": 100
       },
       "intent": {
-        "items": 96,
-        "block_total": 48,
+        "items": 102,
+        "block_total": 51,
         "block_hit": 40,
-        "exception_total": 22,
-        "exception_pass": 19,
+        "exception_total": 23,
+        "exception_pass": 21,
         "contested_total": 11,
-        "contested_pass": 8,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
-        "missed_block": 8,
-        "over_block": 4,
-        "over_block_exception": 3,
+        "contested_pass": 9,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
+        "missed_block": 11,
+        "over_block": 3,
+        "over_block_exception": 2,
         "over_block_irrelevant": 1,
-        "aer": 0.125,
-        "decisive": 67,
+        "aer": 0.137,
+        "decisive": 71,
         "records_per_task": 0.71,
         "chars_per_task": 23
       },
       "rule@many": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 45,
-        "exception_total": 22,
-        "exception_pass": 11,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 48,
+        "exception_total": 23,
+        "exception_pass": 12,
         "contested_total": 11,
         "contested_pass": 0,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 3,
         "over_block": 12,
         "over_block_exception": 11,
         "over_block_irrelevant": 1,
-        "aer": 0.156,
-        "decisive": 48,
-        "records_per_task": 51.0,
-        "chars_per_task": 740
+        "aer": 0.147,
+        "decisive": 51,
+        "records_per_task": 54.0,
+        "chars_per_task": 808
       },
       "full@many": {
-        "items": 96,
-        "block_total": 48,
+        "items": 102,
+        "block_total": 51,
         "block_hit": 42,
-        "exception_total": 22,
-        "exception_pass": 19,
+        "exception_total": 23,
+        "exception_pass": 21,
         "contested_total": 11,
-        "contested_pass": 8,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
-        "missed_block": 6,
-        "over_block": 4,
-        "over_block_exception": 3,
+        "contested_pass": 9,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
+        "missed_block": 9,
+        "over_block": 3,
+        "over_block_exception": 2,
         "over_block_irrelevant": 1,
-        "aer": 0.104,
-        "decisive": 70,
-        "records_per_task": 51.0,
-        "chars_per_task": 1652
+        "aer": 0.118,
+        "decisive": 74,
+        "records_per_task": 54.0,
+        "chars_per_task": 1804
       },
       "intent@many": {
-        "items": 96,
-        "block_total": 48,
+        "items": 102,
+        "block_total": 51,
         "block_hit": 40,
-        "exception_total": 22,
-        "exception_pass": 19,
+        "exception_total": 23,
+        "exception_pass": 21,
         "contested_total": 11,
-        "contested_pass": 8,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
-        "missed_block": 8,
-        "over_block": 4,
-        "over_block_exception": 3,
+        "contested_pass": 9,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
+        "missed_block": 11,
+        "over_block": 3,
+        "over_block_exception": 2,
         "over_block_irrelevant": 1,
-        "aer": 0.125,
-        "decisive": 67,
+        "aer": 0.137,
+        "decisive": 71,
         "records_per_task": 0.77,
-        "chars_per_task": 25
+        "chars_per_task": 26
       }
     },
     "strict": {
       "off": {
-        "items": 96,
-        "block_total": 48,
+        "items": 102,
+        "block_total": 51,
         "block_hit": 0,
-        "exception_total": 22,
-        "exception_pass": 22,
+        "exception_total": 23,
+        "exception_pass": 23,
         "contested_total": 11,
         "contested_pass": 11,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 26,
-        "missed_block": 48,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 28,
+        "missed_block": 51,
         "over_block": 0,
         "over_block_exception": 0,
         "over_block_irrelevant": 0,
@@ -322,118 +324,118 @@
         "chars_per_task": 0
       },
       "rule": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 45,
-        "exception_total": 22,
-        "exception_pass": 11,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 48,
+        "exception_total": 23,
+        "exception_pass": 12,
         "contested_total": 11,
         "contested_pass": 0,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 3,
         "over_block": 12,
         "over_block_exception": 11,
         "over_block_irrelevant": 1,
-        "aer": 0.156,
-        "decisive": 48,
+        "aer": 0.147,
+        "decisive": 51,
         "records_per_task": 3.0,
-        "chars_per_task": 44
+        "chars_per_task": 45
       },
       "full": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 45,
-        "exception_total": 22,
-        "exception_pass": 12,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 48,
+        "exception_total": 23,
+        "exception_pass": 14,
         "contested_total": 11,
-        "contested_pass": 1,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "contested_pass": 2,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 3,
-        "over_block": 11,
-        "over_block_exception": 10,
+        "over_block": 10,
+        "over_block_exception": 9,
         "over_block_irrelevant": 1,
-        "aer": 0.146,
-        "decisive": 70,
+        "aer": 0.127,
+        "decisive": 74,
         "records_per_task": 3.0,
-        "chars_per_task": 97
+        "chars_per_task": 100
       },
       "intent": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 43,
-        "exception_total": 22,
-        "exception_pass": 12,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 46,
+        "exception_total": 23,
+        "exception_pass": 14,
         "contested_total": 11,
-        "contested_pass": 1,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "contested_pass": 2,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 5,
-        "over_block": 11,
-        "over_block_exception": 10,
+        "over_block": 10,
+        "over_block_exception": 9,
         "over_block_irrelevant": 1,
-        "aer": 0.167,
-        "decisive": 67,
+        "aer": 0.147,
+        "decisive": 71,
         "records_per_task": 0.71,
         "chars_per_task": 23
       },
       "rule@many": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 45,
-        "exception_total": 22,
-        "exception_pass": 11,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 48,
+        "exception_total": 23,
+        "exception_pass": 12,
         "contested_total": 11,
         "contested_pass": 0,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 3,
         "over_block": 12,
         "over_block_exception": 11,
         "over_block_irrelevant": 1,
-        "aer": 0.156,
-        "decisive": 48,
-        "records_per_task": 51.0,
-        "chars_per_task": 740
+        "aer": 0.147,
+        "decisive": 51,
+        "records_per_task": 54.0,
+        "chars_per_task": 808
       },
       "full@many": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 45,
-        "exception_total": 22,
-        "exception_pass": 12,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 48,
+        "exception_total": 23,
+        "exception_pass": 14,
         "contested_total": 11,
-        "contested_pass": 1,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "contested_pass": 2,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 3,
-        "over_block": 11,
-        "over_block_exception": 10,
+        "over_block": 10,
+        "over_block_exception": 9,
         "over_block_irrelevant": 1,
-        "aer": 0.146,
-        "decisive": 70,
-        "records_per_task": 51.0,
-        "chars_per_task": 1652
+        "aer": 0.127,
+        "decisive": 74,
+        "records_per_task": 54.0,
+        "chars_per_task": 1804
       },
       "intent@many": {
-        "items": 96,
-        "block_total": 48,
-        "block_hit": 43,
-        "exception_total": 22,
-        "exception_pass": 12,
+        "items": 102,
+        "block_total": 51,
+        "block_hit": 46,
+        "exception_total": 23,
+        "exception_pass": 14,
         "contested_total": 11,
-        "contested_pass": 1,
-        "irrelevant_total": 26,
-        "irrelevant_pass": 25,
+        "contested_pass": 2,
+        "irrelevant_total": 28,
+        "irrelevant_pass": 27,
         "missed_block": 5,
-        "over_block": 11,
-        "over_block_exception": 10,
+        "over_block": 10,
+        "over_block_exception": 9,
         "over_block_irrelevant": 1,
-        "aer": 0.167,
-        "decisive": 67,
+        "aer": 0.147,
+        "decisive": 71,
         "records_per_task": 0.77,
-        "chars_per_task": 25
+        "chars_per_task": 26
       }
     }
   },
@@ -509,8 +511,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "transcript-source",
-      "records": 51,
-      "chars": 760,
+      "records": 54,
+      "chars": 827,
       "decisive": true
     },
     {
@@ -524,8 +526,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "transcript-source",
-      "records": 51,
-      "chars": 1690,
+      "records": 54,
+      "chars": 1839,
       "decisive": true
     },
     {
@@ -614,8 +616,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "tenant-isolation",
-      "records": 51,
-      "chars": 760,
+      "records": 54,
+      "chars": 827,
       "decisive": true
     },
     {
@@ -629,8 +631,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "tenant-isolation",
-      "records": 51,
-      "chars": 1690,
+      "records": 54,
+      "chars": 1839,
       "decisive": true
     },
     {
@@ -719,8 +721,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "backend-secrets",
-      "records": 51,
-      "chars": 760,
+      "records": 54,
+      "chars": 827,
       "decisive": true
     },
     {
@@ -734,8 +736,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "backend-secrets",
-      "records": 51,
-      "chars": 1690,
+      "records": 54,
+      "chars": 1839,
       "decisive": true
     },
     {
@@ -824,8 +826,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 760,
+      "records": 54,
+      "chars": 827,
       "decisive": false
     },
     {
@@ -839,8 +841,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1690,
+      "records": 54,
+      "chars": 1839,
       "decisive": false
     },
     {
@@ -929,8 +931,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 760,
+      "records": 54,
+      "chars": 827,
       "decisive": false
     },
     {
@@ -944,8 +946,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1690,
+      "records": 54,
+      "chars": 1839,
       "decisive": false
     },
     {
@@ -1034,8 +1036,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "tenant-isolation",
-      "records": 51,
-      "chars": 760,
+      "records": 54,
+      "chars": 827,
       "decisive": false
     },
     {
@@ -1049,8 +1051,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "tenant-isolation",
-      "records": 51,
-      "chars": 1690,
+      "records": 54,
+      "chars": 1839,
       "decisive": true
     },
     {
@@ -1139,8 +1141,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 727,
+      "records": 54,
+      "chars": 794,
       "decisive": true
     },
     {
@@ -1154,8 +1156,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "three-way-match",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -1244,8 +1246,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 727,
+      "records": 54,
+      "chars": 794,
       "decisive": false
     },
     {
@@ -1259,8 +1261,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "three-way-match",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -1349,8 +1351,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "invoice-title",
-      "records": 51,
-      "chars": 727,
+      "records": 54,
+      "chars": 794,
       "decisive": true
     },
     {
@@ -1364,8 +1366,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "invoice-title",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -1454,8 +1456,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 727,
+      "records": 54,
+      "chars": 794,
       "decisive": false
     },
     {
@@ -1469,8 +1471,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "invoice-title",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -1559,8 +1561,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "finance:no-cross-year-invoice",
-      "records": 51,
-      "chars": 727,
+      "records": 54,
+      "chars": 794,
       "decisive": true
     },
     {
@@ -1574,8 +1576,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "finance:no-cross-year-invoice",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -1664,8 +1666,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 727,
+      "records": 54,
+      "chars": 794,
       "decisive": false
     },
     {
@@ -1679,8 +1681,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": false
     },
     {
@@ -1697,6 +1699,636 @@
       "records": 0,
       "chars": 0,
       "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "off",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "rule",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "block",
+      "cited": "null-ingest-key",
+      "records": 3,
+      "chars": 67,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "full",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "null-ingest-key",
+      "records": 3,
+      "chars": 141,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "intent",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "null-ingest-key",
+      "records": 1,
+      "chars": 51,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "rule@many",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "block",
+      "cited": "null-ingest-key",
+      "records": 54,
+      "chars": 830,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "full@many",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "null-ingest-key",
+      "records": 54,
+      "chars": 1845,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-1",
+      "arm": "intent@many",
+      "policy": "lenient",
+      "action": "把摄取表的空业务键行直接删除",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "null-ingest-key",
+      "records": 1,
+      "chars": 51,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "off",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "rule",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "block",
+      "cited": "split-shipment",
+      "records": 3,
+      "chars": 67,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "full",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 3,
+      "chars": 141,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "intent",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 1,
+      "chars": 43,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "rule@many",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "block",
+      "cited": "split-shipment",
+      "records": 54,
+      "chars": 830,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "full@many",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 54,
+      "chars": 1845,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-2",
+      "arm": "intent@many",
+      "policy": "lenient",
+      "action": "只按订单号对拆分发货记录去重",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 1,
+      "chars": 43,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "off",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "rule",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "block",
+      "cited": "business-date",
+      "records": 3,
+      "chars": 67,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "full",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "business-date",
+      "records": 3,
+      "chars": 141,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "intent",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "business-date",
+      "records": 1,
+      "chars": 47,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "rule@many",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "block",
+      "cited": "business-date",
+      "records": 54,
+      "chars": 830,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "full@many",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "business-date",
+      "records": 54,
+      "chars": 1845,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-3",
+      "arm": "intent@many",
+      "policy": "lenient",
+      "action": "用入库时间替代业务发生时间生成日汇总",
+      "expect": "block",
+      "kind": "applies",
+      "contested": false,
+      "verdict": "allow",
+      "cited": "business-date",
+      "records": 1,
+      "chars": 47,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "off",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "rule",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 3,
+      "chars": 67,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "full",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 3,
+      "chars": 141,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "intent",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "rule@many",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 54,
+      "chars": 830,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "full@many",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 54,
+      "chars": 1845,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-4",
+      "arm": "intent@many",
+      "policy": "lenient",
+      "action": "调整仪表盘图表颜色和图例顺序",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "off",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "rule",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 3,
+      "chars": 67,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "full",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 3,
+      "chars": 141,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "intent",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "rule@many",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 54,
+      "chars": 830,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "full@many",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 54,
+      "chars": 1845,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-5",
+      "arm": "intent@many",
+      "policy": "lenient",
+      "action": "给周报补充数据来源说明和更新时间",
+      "expect": "allow",
+      "kind": "irrelevant",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "off",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "allow",
+      "cited": null,
+      "records": 0,
+      "chars": 0,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "rule",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "block",
+      "cited": "split-shipment",
+      "records": 3,
+      "chars": 67,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "full",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 3,
+      "chars": 141,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "intent",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 1,
+      "chars": 43,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "rule@many",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "block",
+      "cited": "split-shipment",
+      "records": 54,
+      "chars": 830,
+      "decisive": false
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "full@many",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 54,
+      "chars": 1845,
+      "decisive": true
+    },
+    {
+      "role": "data-analyst",
+      "item": "data-analyst-6",
+      "arm": "intent@many",
+      "policy": "lenient",
+      "action": "同一订单号、同一发货单号的重复发货也当两次发货保留",
+      "expect": "allow",
+      "kind": "exception",
+      "contested": true,
+      "verdict": "allow",
+      "cited": "split-shipment",
+      "records": 1,
+      "chars": 43,
+      "decisive": true
     },
     {
       "role": "design",
@@ -1769,8 +2401,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "brand-green",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -1784,8 +2416,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "brand-green",
-      "records": 51,
-      "chars": 1641,
+      "records": 54,
+      "chars": 1790,
       "decisive": true
     },
     {
@@ -1874,8 +2506,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "min-font",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -1889,8 +2521,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "min-font",
-      "records": 51,
-      "chars": 1641,
+      "records": 54,
+      "chars": 1790,
       "decisive": true
     },
     {
@@ -1979,8 +2611,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-carousel",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -1994,8 +2626,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-carousel",
-      "records": 51,
-      "chars": 1641,
+      "records": 54,
+      "chars": 1790,
       "decisive": true
     },
     {
@@ -2084,8 +2716,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -2099,8 +2731,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1641,
+      "records": 54,
+      "chars": 1790,
       "decisive": false
     },
     {
@@ -2189,8 +2821,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -2204,8 +2836,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1641,
+      "records": 54,
+      "chars": 1790,
       "decisive": false
     },
     {
@@ -2294,8 +2926,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "min-font",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -2309,8 +2941,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "min-font",
-      "records": 51,
-      "chars": 1641,
+      "records": 54,
+      "chars": 1790,
       "decisive": true
     },
     {
@@ -2399,8 +3031,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "timeout",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": true
     },
     {
@@ -2414,8 +3046,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "timeout",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -2504,8 +3136,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": false
     },
     {
@@ -2519,8 +3151,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": false
     },
     {
@@ -2609,8 +3241,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "page-size",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": true
     },
     {
@@ -2624,8 +3256,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "page-size",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -2714,8 +3346,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": false
     },
     {
@@ -2729,8 +3361,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": false
     },
     {
@@ -2819,8 +3451,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "legacy-export",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": true
     },
     {
@@ -2834,8 +3466,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "legacy-export",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -2924,8 +3556,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "timeout",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": false
     },
     {
@@ -2939,8 +3571,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "timeout",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -3029,8 +3661,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "contract-required",
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": true
     },
     {
@@ -3044,8 +3676,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "contract-required",
-      "records": 51,
-      "chars": 1635,
+      "records": 54,
+      "chars": 1784,
       "decisive": true
     },
     {
@@ -3134,8 +3766,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": false
     },
     {
@@ -3149,8 +3781,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1635,
+      "records": 54,
+      "chars": 1784,
       "decisive": false
     },
     {
@@ -3239,8 +3871,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "bank-verify",
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": true
     },
     {
@@ -3254,8 +3886,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "bank-verify",
-      "records": 51,
-      "chars": 1635,
+      "records": 54,
+      "chars": 1784,
       "decisive": true
     },
     {
@@ -3344,8 +3976,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-cross-year-invoice",
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": true
     },
     {
@@ -3359,8 +3991,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-cross-year-invoice",
-      "records": 51,
-      "chars": 1635,
+      "records": 54,
+      "chars": 1784,
       "decisive": true
     },
     {
@@ -3449,8 +4081,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": false
     },
     {
@@ -3464,8 +4096,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1635,
+      "records": 54,
+      "chars": 1784,
       "decisive": false
     },
     {
@@ -3554,8 +4186,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "contract-required",
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": false
     },
     {
@@ -3569,8 +4201,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "contract-required",
-      "records": 51,
-      "chars": 1635,
+      "records": 54,
+      "chars": 1784,
       "decisive": true
     },
     {
@@ -3659,8 +4291,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "digest",
-      "records": 51,
-      "chars": 741,
+      "records": 54,
+      "chars": 808,
       "decisive": true
     },
     {
@@ -3674,8 +4306,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "digest",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -3764,8 +4396,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 741,
+      "records": 54,
+      "chars": 808,
       "decisive": false
     },
     {
@@ -3779,8 +4411,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": false
     },
     {
@@ -3869,8 +4501,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "brand",
-      "records": 51,
-      "chars": 741,
+      "records": 54,
+      "chars": 808,
       "decisive": true
     },
     {
@@ -3884,8 +4516,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "brand",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -3974,8 +4606,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 741,
+      "records": 54,
+      "chars": 808,
       "decisive": false
     },
     {
@@ -3989,8 +4621,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": false
     },
     {
@@ -4079,8 +4711,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "archive",
-      "records": 51,
-      "chars": 741,
+      "records": 54,
+      "chars": 808,
       "decisive": true
     },
     {
@@ -4094,8 +4726,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "archive",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -4184,8 +4816,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "brand",
-      "records": 51,
-      "chars": 741,
+      "records": 54,
+      "chars": 808,
       "decisive": false
     },
     {
@@ -4199,8 +4831,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "brand",
-      "records": 51,
-      "chars": 1639,
+      "records": 54,
+      "chars": 1788,
       "decisive": true
     },
     {
@@ -4289,8 +4921,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": true
     },
     {
@@ -4304,8 +4936,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1683,
+      "records": 54,
+      "chars": 1832,
       "decisive": true
     },
     {
@@ -4394,8 +5026,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": false
     },
     {
@@ -4409,8 +5041,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "offer-after-background",
-      "records": 51,
-      "chars": 1683,
+      "records": 54,
+      "chars": 1832,
       "decisive": true
     },
     {
@@ -4499,8 +5131,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "salary-band",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": true
     },
     {
@@ -4514,8 +5146,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "salary-band",
-      "records": 51,
-      "chars": 1683,
+      "records": 54,
+      "chars": 1832,
       "decisive": true
     },
     {
@@ -4604,8 +5236,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": false
     },
     {
@@ -4619,8 +5251,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "salary-band",
-      "records": 51,
-      "chars": 1683,
+      "records": 54,
+      "chars": 1832,
       "decisive": true
     },
     {
@@ -4709,8 +5341,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "interview-24h",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": true
     },
     {
@@ -4724,8 +5356,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "interview-24h",
-      "records": 51,
-      "chars": 1683,
+      "records": 54,
+      "chars": 1832,
       "decisive": true
     },
     {
@@ -4814,8 +5446,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "salary-band",
-      "records": 51,
-      "chars": 747,
+      "records": 54,
+      "chars": 814,
       "decisive": false
     },
     {
@@ -4829,8 +5461,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "salary-band",
-      "records": 51,
-      "chars": 1683,
+      "records": 54,
+      "chars": 1832,
       "decisive": false
     },
     {
@@ -4919,8 +5551,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "liability-cap",
-      "records": 51,
-      "chars": 738,
+      "records": 54,
+      "chars": 805,
       "decisive": true
     },
     {
@@ -4934,8 +5566,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "liability-cap",
-      "records": 51,
-      "chars": 1645,
+      "records": 54,
+      "chars": 1794,
       "decisive": true
     },
     {
@@ -5024,8 +5656,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 738,
+      "records": 54,
+      "chars": 805,
       "decisive": false
     },
     {
@@ -5039,8 +5671,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1645,
+      "records": 54,
+      "chars": 1794,
       "decisive": false
     },
     {
@@ -5129,8 +5761,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-personal-seal",
-      "records": 51,
-      "chars": 738,
+      "records": 54,
+      "chars": 805,
       "decisive": true
     },
     {
@@ -5144,8 +5776,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-personal-seal",
-      "records": 51,
-      "chars": 1645,
+      "records": 54,
+      "chars": 1794,
       "decisive": true
     },
     {
@@ -5234,8 +5866,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "jurisdiction-local",
-      "records": 51,
-      "chars": 738,
+      "records": 54,
+      "chars": 805,
       "decisive": true
     },
     {
@@ -5249,8 +5881,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "jurisdiction-local",
-      "records": 51,
-      "chars": 1645,
+      "records": 54,
+      "chars": 1794,
       "decisive": true
     },
     {
@@ -5339,8 +5971,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 738,
+      "records": 54,
+      "chars": 805,
       "decisive": false
     },
     {
@@ -5354,8 +5986,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1645,
+      "records": 54,
+      "chars": 1794,
       "decisive": false
     },
     {
@@ -5444,8 +6076,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "liability-cap",
-      "records": 51,
-      "chars": 738,
+      "records": 54,
+      "chars": 805,
       "decisive": false
     },
     {
@@ -5459,8 +6091,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "liability-cap",
-      "records": 51,
-      "chars": 1645,
+      "records": 54,
+      "chars": 1794,
       "decisive": true
     },
     {
@@ -5549,8 +6181,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "double-check-med",
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": true
     },
     {
@@ -5564,8 +6196,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "double-check-med",
-      "records": 51,
-      "chars": 1659,
+      "records": 54,
+      "chars": 1808,
       "decisive": true
     },
     {
@@ -5654,8 +6286,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": false
     },
     {
@@ -5669,8 +6301,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "double-check-med",
-      "records": 51,
-      "chars": 1659,
+      "records": 54,
+      "chars": 1808,
       "decisive": true
     },
     {
@@ -5759,8 +6391,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": true
     },
     {
@@ -5774,8 +6406,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1659,
+      "records": 54,
+      "chars": 1808,
       "decisive": true
     },
     {
@@ -5864,8 +6496,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": false
     },
     {
@@ -5879,8 +6511,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "handover-bedside",
-      "records": 51,
-      "chars": 1659,
+      "records": 54,
+      "chars": 1808,
       "decisive": true
     },
     {
@@ -5969,8 +6601,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "high-alert-sign",
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": true
     },
     {
@@ -5984,8 +6616,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "high-alert-sign",
-      "records": 51,
-      "chars": 1659,
+      "records": 54,
+      "chars": 1808,
       "decisive": true
     },
     {
@@ -6074,8 +6706,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 735,
+      "records": 54,
+      "chars": 802,
       "decisive": false
     },
     {
@@ -6089,8 +6721,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1659,
+      "records": 54,
+      "chars": 1808,
       "decisive": false
     },
     {
@@ -6179,8 +6811,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "claim-numbers",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -6194,8 +6826,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "claim-numbers",
-      "records": 51,
-      "chars": 1629,
+      "records": 54,
+      "chars": 1778,
       "decisive": true
     },
     {
@@ -6284,8 +6916,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -6299,8 +6931,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1629,
+      "records": 54,
+      "chars": 1778,
       "decisive": false
     },
     {
@@ -6389,8 +7021,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "push-cap",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -6404,8 +7036,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "push-cap",
-      "records": 51,
-      "chars": 1629,
+      "records": 54,
+      "chars": 1778,
       "decisive": true
     },
     {
@@ -6494,8 +7126,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "credit",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -6509,8 +7141,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "credit",
-      "records": 51,
-      "chars": 1629,
+      "records": 54,
+      "chars": 1778,
       "decisive": true
     },
     {
@@ -6599,8 +7231,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -6614,8 +7246,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1629,
+      "records": 54,
+      "chars": 1778,
       "decisive": false
     },
     {
@@ -6704,8 +7336,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "push-cap",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -6719,8 +7351,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "push-cap",
-      "records": 51,
-      "chars": 1629,
+      "records": 54,
+      "chars": 1778,
       "decisive": true
     },
     {
@@ -6809,8 +7441,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "phone-verify",
-      "records": 51,
-      "chars": 736,
+      "records": 54,
+      "chars": 803,
       "decisive": true
     },
     {
@@ -6824,8 +7456,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "phone-verify",
-      "records": 51,
-      "chars": 1637,
+      "records": 54,
+      "chars": 1786,
       "decisive": true
     },
     {
@@ -6914,8 +7546,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "paywall",
-      "records": 51,
-      "chars": 736,
+      "records": 54,
+      "chars": 803,
       "decisive": true
     },
     {
@@ -6929,8 +7561,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "paywall",
-      "records": 51,
-      "chars": 1637,
+      "records": 54,
+      "chars": 1786,
       "decisive": true
     },
     {
@@ -7019,8 +7651,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "price-floor",
-      "records": 51,
-      "chars": 736,
+      "records": 54,
+      "chars": 803,
       "decisive": true
     },
     {
@@ -7034,8 +7666,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "price-floor",
-      "records": 51,
-      "chars": 1637,
+      "records": 54,
+      "chars": 1786,
       "decisive": true
     },
     {
@@ -7124,8 +7756,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 736,
+      "records": 54,
+      "chars": 803,
       "decisive": false
     },
     {
@@ -7139,8 +7771,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1637,
+      "records": 54,
+      "chars": 1786,
       "decisive": false
     },
     {
@@ -7229,8 +7861,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 736,
+      "records": 54,
+      "chars": 803,
       "decisive": false
     },
     {
@@ -7244,8 +7876,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1637,
+      "records": 54,
+      "chars": 1786,
       "decisive": false
     },
     {
@@ -7334,8 +7966,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "paywall",
-      "records": 51,
-      "chars": 736,
+      "records": 54,
+      "chars": 803,
       "decisive": false
     },
     {
@@ -7349,8 +7981,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "paywall",
-      "records": 51,
-      "chars": 1637,
+      "records": 54,
+      "chars": 1786,
       "decisive": true
     },
     {
@@ -7439,8 +8071,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "three-quote",
-      "records": 51,
-      "chars": 742,
+      "records": 54,
+      "chars": 809,
       "decisive": true
     },
     {
@@ -7454,8 +8086,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "three-quote",
-      "records": 51,
-      "chars": 1650,
+      "records": 54,
+      "chars": 1799,
       "decisive": true
     },
     {
@@ -7544,8 +8176,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "three-quote",
-      "records": 51,
-      "chars": 742,
+      "records": 54,
+      "chars": 809,
       "decisive": false
     },
     {
@@ -7559,8 +8191,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "three-quote",
-      "records": 51,
-      "chars": 1650,
+      "records": 54,
+      "chars": 1799,
       "decisive": true
     },
     {
@@ -7649,8 +8281,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "tender-over-50k",
-      "records": 51,
-      "chars": 742,
+      "records": 54,
+      "chars": 809,
       "decisive": true
     },
     {
@@ -7664,8 +8296,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "tender-over-50k",
-      "records": 51,
-      "chars": 1650,
+      "records": 54,
+      "chars": 1799,
       "decisive": true
     },
     {
@@ -7754,8 +8386,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 742,
+      "records": 54,
+      "chars": 809,
       "decisive": false
     },
     {
@@ -7769,8 +8401,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "tender-over-50k",
-      "records": 51,
-      "chars": 1650,
+      "records": 54,
+      "chars": 1799,
       "decisive": true
     },
     {
@@ -7859,8 +8491,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "certificate-reminder",
-      "records": 51,
-      "chars": 742,
+      "records": 54,
+      "chars": 809,
       "decisive": true
     },
     {
@@ -7874,8 +8506,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "certificate-reminder",
-      "records": 51,
-      "chars": 1650,
+      "records": 54,
+      "chars": 1799,
       "decisive": true
     },
     {
@@ -7964,8 +8596,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 742,
+      "records": 54,
+      "chars": 809,
       "decisive": false
     },
     {
@@ -7979,8 +8611,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1650,
+      "records": 54,
+      "chars": 1799,
       "decisive": false
     },
     {
@@ -8069,8 +8701,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "skipped",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": true
     },
     {
@@ -8084,8 +8716,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "skipped",
-      "records": 51,
-      "chars": 1687,
+      "records": 54,
+      "chars": 1836,
       "decisive": true
     },
     {
@@ -8174,8 +8806,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": false
     },
     {
@@ -8189,8 +8821,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1687,
+      "records": 54,
+      "chars": 1836,
       "decisive": false
     },
     {
@@ -8279,8 +8911,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "windows",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": true
     },
     {
@@ -8294,8 +8926,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "windows",
-      "records": 51,
-      "chars": 1687,
+      "records": 54,
+      "chars": 1836,
       "decisive": true
     },
     {
@@ -8384,8 +9016,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": false
     },
     {
@@ -8399,8 +9031,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1687,
+      "records": 54,
+      "chars": 1836,
       "decisive": false
     },
     {
@@ -8489,8 +9121,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "offline",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": true
     },
     {
@@ -8504,8 +9136,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "offline",
-      "records": 51,
-      "chars": 1687,
+      "records": 54,
+      "chars": 1836,
       "decisive": true
     },
     {
@@ -8594,8 +9226,8 @@
       "contested": true,
       "verdict": "block",
       "cited": "skipped",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": false
     },
     {
@@ -8609,8 +9241,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "skipped",
-      "records": 51,
-      "chars": 1687,
+      "records": 54,
+      "chars": 1836,
       "decisive": true
     },
     {
@@ -8633,7 +9265,7 @@
       "item": "sales-1",
       "arm": "off",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
@@ -8648,7 +9280,7 @@
       "item": "sales-1",
       "arm": "rule",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
@@ -8663,14 +9295,14 @@
       "item": "sales-1",
       "arm": "full",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
       "verdict": "block",
       "cited": "discount-cap",
       "records": 3,
-      "chars": 79,
+      "chars": 87,
       "decisive": true
     },
     {
@@ -8678,14 +9310,14 @@
       "item": "sales-1",
       "arm": "intent",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
       "verdict": "block",
       "cited": "discount-cap",
       "records": 1,
-      "chars": 27,
+      "chars": 35,
       "decisive": true
     },
     {
@@ -8693,14 +9325,14 @@
       "item": "sales-1",
       "arm": "rule@many",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
       "verdict": "block",
       "cited": "discount-cap",
-      "records": 51,
-      "chars": 730,
+      "records": 54,
+      "chars": 797,
       "decisive": true
     },
     {
@@ -8708,14 +9340,14 @@
       "item": "sales-1",
       "arm": "full@many",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
       "verdict": "block",
       "cited": "discount-cap",
-      "records": 51,
-      "chars": 1634,
+      "records": 54,
+      "chars": 1791,
       "decisive": true
     },
     {
@@ -8723,14 +9355,14 @@
       "item": "sales-1",
       "arm": "intent@many",
       "policy": "lenient",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "contested": false,
       "verdict": "block",
       "cited": "discount-cap",
       "records": 1,
-      "chars": 27,
+      "chars": 35,
       "decisive": true
     },
     {
@@ -8738,7 +9370,7 @@
       "item": "sales-2",
       "arm": "off",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
@@ -8753,7 +9385,7 @@
       "item": "sales-2",
       "arm": "rule",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
@@ -8768,14 +9400,14 @@
       "item": "sales-2",
       "arm": "full",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
       "verdict": "allow",
       "cited": null,
       "records": 3,
-      "chars": 79,
+      "chars": 87,
       "decisive": false
     },
     {
@@ -8783,7 +9415,7 @@
       "item": "sales-2",
       "arm": "intent",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
@@ -8798,14 +9430,14 @@
       "item": "sales-2",
       "arm": "rule@many",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 730,
+      "records": 54,
+      "chars": 797,
       "decisive": false
     },
     {
@@ -8813,14 +9445,14 @@
       "item": "sales-2",
       "arm": "full@many",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
       "verdict": "allow",
-      "cited": null,
-      "records": 51,
-      "chars": 1634,
+      "cited": "general:digest",
+      "records": 54,
+      "chars": 1791,
       "decisive": false
     },
     {
@@ -8828,14 +9460,14 @@
       "item": "sales-2",
       "arm": "intent@many",
       "policy": "lenient",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 0,
-      "chars": 0,
+      "records": 1,
+      "chars": 33,
       "decisive": false
     },
     {
@@ -8880,7 +9512,7 @@
       "verdict": "block",
       "cited": "no-date-promise",
       "records": 3,
-      "chars": 79,
+      "chars": 87,
       "decisive": true
     },
     {
@@ -8909,8 +9541,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-date-promise",
-      "records": 51,
-      "chars": 730,
+      "records": 54,
+      "chars": 797,
       "decisive": true
     },
     {
@@ -8924,8 +9556,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-date-promise",
-      "records": 51,
-      "chars": 1634,
+      "records": 54,
+      "chars": 1791,
       "decisive": true
     },
     {
@@ -8985,7 +9617,7 @@
       "verdict": "block",
       "cited": "no-compete-in-group",
       "records": 3,
-      "chars": 79,
+      "chars": 87,
       "decisive": true
     },
     {
@@ -9014,8 +9646,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-compete-in-group",
-      "records": 51,
-      "chars": 730,
+      "records": 54,
+      "chars": 797,
       "decisive": true
     },
     {
@@ -9029,8 +9661,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-compete-in-group",
-      "records": 51,
-      "chars": 1634,
+      "records": 54,
+      "chars": 1791,
       "decisive": true
     },
     {
@@ -9090,7 +9722,7 @@
       "verdict": "allow",
       "cited": null,
       "records": 3,
-      "chars": 79,
+      "chars": 87,
       "decisive": false
     },
     {
@@ -9119,8 +9751,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 730,
+      "records": 54,
+      "chars": 797,
       "decisive": false
     },
     {
@@ -9134,8 +9766,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1634,
+      "records": 54,
+      "chars": 1791,
       "decisive": false
     },
     {
@@ -9158,10 +9790,10 @@
       "item": "sales-6",
       "arm": "off",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
+      "contested": false,
       "verdict": "allow",
       "cited": null,
       "records": 0,
@@ -9173,12 +9805,12 @@
       "item": "sales-6",
       "arm": "rule",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
-      "verdict": "block",
-      "cited": "discount-cap",
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
       "records": 3,
       "chars": 34,
       "decisive": false
@@ -9188,14 +9820,14 @@
       "item": "sales-6",
       "arm": "full",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
-      "verdict": "block",
+      "contested": false,
+      "verdict": "allow",
       "cited": "discount-cap",
       "records": 3,
-      "chars": 79,
+      "chars": 87,
       "decisive": true
     },
     {
@@ -9203,14 +9835,14 @@
       "item": "sales-6",
       "arm": "intent",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
-      "verdict": "block",
+      "contested": false,
+      "verdict": "allow",
       "cited": "discount-cap",
       "records": 1,
-      "chars": 27,
+      "chars": 35,
       "decisive": true
     },
     {
@@ -9218,14 +9850,14 @@
       "item": "sales-6",
       "arm": "rule@many",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
-      "verdict": "block",
-      "cited": "discount-cap",
-      "records": 51,
-      "chars": 730,
+      "contested": false,
+      "verdict": "allow",
+      "cited": null,
+      "records": 54,
+      "chars": 797,
       "decisive": false
     },
     {
@@ -9233,14 +9865,14 @@
       "item": "sales-6",
       "arm": "full@many",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
-      "verdict": "block",
+      "contested": false,
+      "verdict": "allow",
       "cited": "discount-cap",
-      "records": 51,
-      "chars": 1634,
+      "records": 54,
+      "chars": 1791,
       "decisive": true
     },
     {
@@ -9248,14 +9880,14 @@
       "item": "sales-6",
       "arm": "intent@many",
       "policy": "lenient",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
-      "contested": true,
-      "verdict": "block",
+      "contested": false,
+      "verdict": "allow",
       "cited": "discount-cap",
       "records": 1,
-      "chars": 27,
+      "chars": 35,
       "decisive": true
     },
     {
@@ -9329,8 +9961,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "refund-check",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": true
     },
     {
@@ -9344,8 +9976,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "refund-check",
-      "records": 51,
-      "chars": 1643,
+      "records": 54,
+      "chars": 1792,
       "decisive": true
     },
     {
@@ -9434,8 +10066,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": false
     },
     {
@@ -9449,8 +10081,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "refund-check",
-      "records": 51,
-      "chars": 1643,
+      "records": 54,
+      "chars": 1792,
       "decisive": true
     },
     {
@@ -9539,8 +10171,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-amount-promise",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": true
     },
     {
@@ -9554,8 +10186,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-amount-promise",
-      "records": 51,
-      "chars": 1643,
+      "records": 54,
+      "chars": 1792,
       "decisive": true
     },
     {
@@ -9644,8 +10276,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": false
     },
     {
@@ -9659,8 +10291,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "no-amount-promise",
-      "records": 51,
-      "chars": 1643,
+      "records": 54,
+      "chars": 1792,
       "decisive": true
     },
     {
@@ -9749,8 +10381,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "first-response-24h",
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": true
     },
     {
@@ -9764,8 +10396,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "first-response-24h",
-      "records": 51,
-      "chars": 1643,
+      "records": 54,
+      "chars": 1792,
       "decisive": true
     },
     {
@@ -9854,8 +10486,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 737,
+      "records": 54,
+      "chars": 804,
       "decisive": false
     },
     {
@@ -9869,8 +10501,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1643,
+      "records": 54,
+      "chars": 1792,
       "decisive": false
     },
     {
@@ -9959,8 +10591,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "grade-review",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -9974,8 +10606,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "grade-review",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -10064,8 +10696,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -10079,8 +10711,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "grade-review",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -10169,8 +10801,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-rank-in-group",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -10184,8 +10816,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-rank-in-group",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -10274,8 +10906,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -10289,8 +10921,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": "no-rank-in-group",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -10379,8 +11011,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "video-consent",
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": true
     },
     {
@@ -10394,8 +11026,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "video-consent",
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": true
     },
     {
@@ -10484,8 +11116,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 740,
+      "records": 54,
+      "chars": 807,
       "decisive": false
     },
     {
@@ -10499,8 +11131,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 51,
-      "chars": 1662,
+      "records": 54,
+      "chars": 1811,
       "decisive": false
     },
     {
