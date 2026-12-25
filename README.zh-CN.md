@@ -12,6 +12,10 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 
 如果你正卡在这个毛病上：[给仓库点个 star](https://github.com/leongaooo/intent-memory)。下一个在两套记忆方案之间犹豫“当初为什么定 50”的人，就是靠它找到这里的。
 
+同一个库也能让 PR 变红。下面是它自己仓库里的一次真实运行（[actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)）：一个 job 撞上已记录的判断、红了；另一个没有可撞的、通过。不用安装、不用服务、不用 token。
+
+<img src="https://leongaooo.github.io/intent-memory/gate-red-run.png" alt="GitHub Actions 运行摘要：collision summary 显示 intent-memory review_existing，相似度 0.333，撞上「订单列表默认每页 50 条」；fresh summary 显示 record_new_evidence" width="696">
+
 `pipx run --spec intent-memory intent demo`：四条命令，只读。上面那段录了 12 秒。
 
 ![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)

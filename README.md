@@ -14,6 +14,10 @@ intent-memory keeps the reason, the exception and the words the person used, in 
 
 If that is the failure you keep hitting: [star the repo](https://github.com/leongaooo/intent-memory). A star is how the next person choosing between another retrieval layer and "why did we set it to 50" finds this page.
 
+The same store can fail a pull request. Below is a real run in a repo of its own ([actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)): one job hits a recorded judgment and goes red, the other has nothing to collide with and passes. No install, no service, no token.
+
+<img src="https://leongaooo.github.io/intent-memory/gate-red-run.png" alt="GitHub Actions run summary: collision summary shows intent-memory review_existing with similarity 0.333 against the recorded judgment 订单列表默认每页 50 条; fresh summary shows record_new_evidence" width="696">
+
 `pipx run --spec intent-memory intent demo` runs four commands, read-only. The recording above is 12 seconds.
 
 ![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
