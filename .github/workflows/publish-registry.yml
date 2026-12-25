@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   release:
     types: [published]
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -11,6 +13,11 @@ permissions:
 
 jobs:
   publish:
+    # 大版本指针（v0）随发版强制前移，也匹配 v*；只让语义化版本 tag 真正发布。
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || github.event_name == 'release'
+      || (github.event_name == 'push' && github.ref_name matches '^v[0-9]+\.[0-9]+\.[0-9]+$')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
