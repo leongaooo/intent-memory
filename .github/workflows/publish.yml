@@ -8,7 +8,11 @@ name: publish
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      pointer_tag:
+        description: "只动指针：把这个 tag 指到的提交设为 @v<major>（留空则什么都不做）"
+        required: false
 
 permissions:
   contents: read
@@ -76,7 +80,7 @@ jobs:
   # 用 always()：PyPI 那边失败（比如版本已存在）不该连带吞掉 Release 和大版本指针。
   release:
     needs: [build, publish]
-    if: always() && startsWith(github.ref, 'refs/tags/v')
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || inputs.pointer_tag != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -85,6 +89,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Create the GitHub release for this tag
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -101,13 +106,14 @@ jobs:
 
       - name: Move the major version pointer
         # Actions users write `@v<major>`; that tag has to follow every release or the
-        # snippet in the README silently installs an old action.
-        if: startsWith(github.ref, 'refs/tags/v')
+        # snippet in the README silently installs an old action. A manual run can pass
+        # pointer_tag to exercise this path without cutting a release.
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.pointer_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ inputs.pointer_tag || github.ref_name }}"
           case "$TAG" in
             v[0-9]*.[0-9]*.[0-9]*) ;;
             *) echo "not a version tag, leaving the pointer alone"; exit 0 ;;

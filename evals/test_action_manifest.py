@@ -82,7 +82,12 @@ class ActionManifestTest(unittest.TestCase):
         self.assertIn("pypi.org/pypi/intent-memory/$VER/json", workflow)
         self.assertIn("if: steps.onpypi.outputs.exists == 'false'", workflow)
         self.assertIn("needs: [build, publish]", workflow)
-        self.assertIn("if: always() && startsWith(github.ref, 'refs/tags/v')", workflow)
+        self.assertIn("inputs.pointer_tag != ''", workflow)
+
+    def test_the_pointer_can_be_exercised_without_cutting_a_release(self):
+        workflow = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("pointer_tag", workflow.split("jobs:")[0])
+        self.assertIn('TAG="${{ inputs.pointer_tag || github.ref_name }}"', workflow)
 
     def test_version_files_agree(self):
         version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
