@@ -1,0 +1,48 @@
+name: 贴一条判断（不用装、不用写代码）
+description: 你的 agent 把你定过的哪件事改回去了？一句话 + 为什么 + 什么情况下不适用。三条填完就算贡献。
+title: "[judgment] <一句话：你定过什么>"
+labels: ["judgment"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这个项目存的不是「事实」，是**判断**：你定过什么、为什么、在哪不适用。
+        你不需要安装任何东西，也不需要会写代码——三条填完就够，我可以把它整理成场景或示例，署名给你。
+
+        不确定算不算？只要这句话曾经拦住过你（或者本该拦住你而没拦住），就算。
+  - type: input
+    id: rule
+    attributes:
+      label: 那句话
+      description: 一句话，能当规矩用的那种，别写成愿望。
+      placeholder: "报价折扣不得低于 9 折，除非客户签年度框架"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么（当时的原话或代价）
+      description: 你当时怎么说的，或者不这么做出过什么事。写过程，别只写结果。
+      placeholder: "上次 85 折签了一个，财务对不上毛利，返工重签花了三天；我当时的原话是「这单不赚也不能破价」。"
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: 什么时候不适用
+      description: 必须写一条。写不出来说明这条还没想清楚——那也照实说。
+      placeholder: "客户签年度框架、量在 50 万以上时，折扣由商务总监定，不按这条。"
+    validations:
+      required: true
+  - type: input
+    id: role
+    attributes:
+      label: 你的职业 / 场景（选填，但写了更容易被用上）
+      placeholder: "SaaS 销售 / 制造业采购 / 三甲医院排班"
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 授权
+      options:
+        - label: 同意脱敏后收进仓库（README 或场景里署我的 GitHub 名）
+          required: true

@@ -260,6 +260,18 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 
 单元测试不联网，不调模型。
 
+## 怎么参与：五级台阶
+
+从三分钟到改代码，每级都有入口，不用写代码也能留下东西——台阶表在 [CONTRIBUTING.md](CONTRIBUTING.md#五级台阶从零门槛到改代码)。
+
+1. **贴一条判断**：一句话结论 + 为什么 + 哪不适用，不用装、不用代码：[表单](https://github.com/leongaooo/intent-memory/issues/new?template=judgment.yml)。
+2. **在你机器上跑 `intent check`**，把四行贴回来：[#40](https://github.com/leongaooo/intent-memory/issues/40)，报告合并进 [`testing/reports/`](testing/README.md)。
+3. **写你职业的场景**：3 条判断 + 5 件事。
+4. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
+5. **改代码 / 接新宿主**。
+
+每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。
+
 ## 想加一套你职业的六件事
 
 体验页九套预设大部分是我一个人写的，覆盖不了多少行业。给你的职业加一套，改一个文件、跑两条命令，不用碰前端——格式和踩坑说明在 [CONTRIBUTING.md](CONTRIBUTING.md)。不想从零想：[#2](https://github.com/leongaooo/intent-memory/issues/2) 里有一个能直接抄的骨架；目前有三套是外面的人提的：法务套（PR #5）、测试套（PR #8）、AI 产品实习生套（PR #10），都成了岗位卡。

@@ -293,6 +293,18 @@ Arguments about the shape belong in [Discussions](https://github.com/leongaooo/i
 
 **If this saves you one repeated explanation**, a star is how the next person searching for agent memory finds it.
 
+## Ways in
+
+Five steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIBUTING.md#五级台阶从零门槛到改代码):
+
+1. **Paste one judgment** — the rule, why, and when it does not apply. No install, no code: [form](https://github.com/leongaooo/intent-memory/issues/new?template=judgment.yml).
+2. **Run `intent check` on your machine** and paste the four lines: [#40](https://github.com/leongaooo/intent-memory/issues/40), reports merge into [`testing/reports/`](testing/README.md).
+3. **Write your trade's scenario** — 3 judgments, 5 tasks.
+4. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
+5. **Patch the code or add a host.**
+
+What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md).
+
 ## People who sent patches
 
 - **wilsonccccc** — the TensorBlock index badge (#9).
