@@ -219,6 +219,8 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
+**三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑一遍——一个 job 真撞红、一个 job 通过，看完再决定要不要接。
+
 ## 命令
 
 | 命令 | 回答什么 |

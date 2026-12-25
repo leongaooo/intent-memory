@@ -4,6 +4,8 @@
 
 已上架 Marketplace：[intent-memory judgment gate](https://github.com/marketplace/actions/intent-memory-judgment-gate)（Code quality / AI Assisted）。
 
+**不想碰任何文件**：点 [intent-memory-gate-demo](https://github.com/leongaooo/intent-memory-gate-demo) 的 **Use this template**，副本第一次提交就会跑——一个 job 红在一个真实冲突上，一个绿在没冲突的句子上。看完不合用就删，成本比你读完这份文档低。
+
 ```yaml
 - uses: leongaooo/intent-memory@v0.7.4
   with:
