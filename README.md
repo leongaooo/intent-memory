@@ -8,11 +8,7 @@
 
 **Your agent remembers your code. It forgets why you decided it.**
 
-intent-memory keeps the reason, the exception and the words the person used, in a local store the agent queries before it acts. The store and CLI are 2,100 lines of Python, standard library only, no network. [简体中文](README.zh-CN.md)
-
-**In one line:** any memory layer can hand the agent a rule. This one hands it the rule, the reason, and the case where the rule must not apply — or nothing at all, instead of a confident wrong answer.
-
-If that is the failure you keep hitting: [star the repo](https://github.com/leongaooo/intent-memory). A star is how the next person choosing between another retrieval layer and "why did we set it to 50" finds this page.
+intent-memory keeps the rule, its reason, the exception, and the person's own words in a local store the agent queries before it acts — or returns nothing, instead of a confident wrong answer. Standard library only, no network, ~2,100 lines of Python. [简体中文](README.zh-CN.md)
 
 The same store can fail a pull request. Below is a real run in a repo of its own ([actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)): one job hits a recorded judgment and goes red, the other has nothing to collide with and passes. No install, no service, no token.
 
@@ -30,8 +26,6 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 | Rule only | It stops reconciliation at eight seconds, leaving payments unchecked. |
 | Full context | It finds the offline exception. This run finishes in two minutes. |
 
-The demo above is that exception arriving: the store refuses to write, the person consents in their own words, one judgment goes in, and the next question comes back with it attached.
-
 ![The intent-memory site: a deep-space star-map, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
 
 **[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Nine roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
@@ -44,9 +38,9 @@ pipx run --spec intent-memory intent demo
 
 Choose a guide for a disposable test or your own project. [Codex](examples/codex/) · [Claude Code](examples/claude-code/) · [Cursor](examples/cursor/)
 
-The first time you run a command in a terminal, it prints one line pointing at this repository; `INTENT_NO_TIPS=1` turns that off permanently. Piped, scripted, CI and MCP runs never print it.
+The first terminal run prints one line pointing at this repo; `INTENT_NO_TIPS=1` turns it off.
 
-The package defaults to `~/.intent-memory` and source to the repository root. Use the same absolute `INTENT_HOME` for CLI and MCP. An explicit `--root` takes priority. Cloning only downloads files. Run `init` to create the store and check the client connection separately. A fresh store blocks learning until you consent with `authorize --source … --quote …`. This enables writes across the store. Use `authorize --off` to stop writes and keep the history.
+CLI and MCP share one `INTENT_HOME` (default `~/.intent-memory`). A fresh store blocks learning until you consent with `authorize --source … --quote …`; `authorize --off` stops writes and keeps history.
 
 The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
 
@@ -152,7 +146,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.7（本机 0.7.7）
+技能  通过    ~/.agents/skills/intent-memory，0.7.8（本机 0.7.8）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0
 ```
@@ -234,7 +228,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.7` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.8` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule. Details and the honest limits: [docs/action.md](docs/action.md).
 
