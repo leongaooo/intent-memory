@@ -60,3 +60,8 @@
 - 做法：`publish.yml` 加 `indexnow` job，发版后从 `docs/sitemap.xml` 读 URL 提交给 IndexNow；凭证就是站点上公开的 `1323324…txt`，没有后台账号、没有 token。
 - 验证：run 51751399168 四个 job 全绿，日志 `IndexNow 200: 9 urls from sitemap`；手写一次提交也是 200。
 - 否决：GSC / Bing 后台手动提交（要本人登录），付费目录站（判死），视频（永久废弃）。
+## 2026-12-25 · 0.7.6
+
+- 四行全通之后多一行"下一步"：`让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0`。刚拿到四个"通过"的人，正是最该把同一个库接到 PR 上的人，之前输出里一个字都没提。前三行没通时不显示——那时候该修那一行。
+- 这是第一次全程无手的发布：tag → build/publish/release → `v0` 自动挪到 6106b57 → IndexNow 自动提交 9 个 URL（run 51754621932 四个 job 全绿，日志 `moved v0 -> v0.7.6`、`IndexNow 200: 9 urls`）。
+- 演示仓库钉到 0.7.6。
