@@ -10,7 +10,7 @@ Last updated: 2026-12-25
 |---|---|---|---|
 | 1 | 贴一条判断：你定过什么、为什么、哪不适用 | 3 分钟，不用装 | [开一条 judgment](https://github.com/leongaooo/intent-memory/issues/new?template=judgment.yml) |
 | 2 | 在你的机器上跑 `intent check`，把四行贴回来 | 5 分钟 | [内测位置 #40](https://github.com/leongaooo/intent-memory/issues/40)，报告进 `testing/reports/` |
-| 3 | 给自己的仓库装上 [judgment gate action](docs/action.md)，贴一次红/绿链接 | 15 分钟 | `root: demo` 就能跑，不用先整理库 |
+| 3 | 给自己的仓库装上 [judgment gate action](docs/action.md)，贴一次红/绿链接 | 15 分钟 | `root: demo` 就能跑，不用先整理库；报告进 [`testing/gate-reports/`](testing/gate-reports/README.md) |
 | 4 | 给你的职业写一套场景（3 条判断 + 5 件事） | 1–2 小时 | 见下面第一节 |
 | 5 | 接一条 `good first issue`（文档、benchmark、用例） | 半天 | [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue) |
 | 6 | 改代码 / 接新宿主 | 按事 | 先开 issue 说清楚，再提 PR |
