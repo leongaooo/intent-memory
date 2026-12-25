@@ -30,7 +30,7 @@
     var pref = forced || saved;
     var nav = (navigator.language || 'zh').toLowerCase();
     var wantZh = pref ? pref === 'zh' : nav.indexOf('zh') === 0;
-    if (wantZh) location.replace('./index.html' + (forced ? '?lang=zh' : ''));
+    if (wantZh) location.replace('./index.html' + (forced ? '?lang=zh' : '') + location.hash);
   } catch (e) {}
 })();
 </script>
