@@ -1169,6 +1169,35 @@ def event_content(event: dict) -> dict:
     }
 
 
+def learn_example(root: Path) -> dict:
+    """第一份判断的模板：字段全填好，只把原话和项目名留给人改。
+
+    只打印，不写库；`intent learn --example > first-rule.json` 就能拿到
+    一份能过校验的输入，省得第一次用的人对着 help 猜 conditions / exclusions。
+    """
+    try:
+        state = load_state(root)
+        projects = state.get("projects") or {}
+    except (OSError, ValueError):
+        projects = {}
+    project_id = sorted(projects)[0] if projects else "your-project-id"
+    return {
+        "kind": "project-decision",
+        "scope": "project",
+        "project_id": project_id,
+        "statement": "订单列表默认每页 50 条",
+        "reason": "运营按 50 条核对过导出模板",
+        "conditions": ["列表页与导出一次性全量共用同一分页"],
+        "exclusions": ["导出一次性全量"],
+        "source": {
+            "type": "explicit_user",
+            "reference": "2026-12-25 的对话",
+            "quote": "以后订单列表就按 50 条",
+        },
+        "status": "active",
+    }
+
+
 def learn(root: Path, event: dict, expected_revision: int) -> dict:
     """持锁保存并应用反馈；状态提交失败时保留事件供同内容重试恢复。
 
@@ -1418,7 +1447,13 @@ def integration_report(
                 "detail": "该目录下 intent hook 没有输出"
                 if project_id
                 else "项目没登记，钩子不会输出",
-                "next": "先登记项目并写入第一条判断，再跑 intent check --text",
+                # 给一条能直接粘的命令：模板由 --example 打出来，不让用户自己造字段。
+                "next": (
+                    "intent learn --example > first-rule.json（把原话换成你的那句）"
+                    f"，再 intent learn --input first-rule.json --expected-revision {state['revision']}"
+                    if project_id
+                    else "先登记项目，再写第一条判断"
+                ),
             }
         )
 
@@ -1795,8 +1830,13 @@ def main() -> int:
     applier.add_argument("--event", required=True)
     applier.add_argument("--expected-revision", required=True, type=int)
     learner = commands.add_parser("learn")
-    learner.add_argument("--input", type=Path, required=True)
-    learner.add_argument("--expected-revision", required=True, type=int)
+    learner.add_argument("--input", type=Path)
+    learner.add_argument("--expected-revision", type=int)
+    learner.add_argument(
+        "--example",
+        action="store_true",
+        help="打印第一份判断的模板（只输出 JSON，不写库）",
+    )
     reviewer = commands.add_parser("review")
     reviewer.add_argument("--reference", required=True)
     reviewer.add_argument("--event", action="append", default=[])
@@ -1909,7 +1949,14 @@ def main() -> int:
         elif args.command == "apply":
             result = apply(root, args.event, args.expected_revision)
         elif args.command == "learn":
-            result = learn(root, read_json(args.input), args.expected_revision)
+            if args.example:
+                result = learn_example(root)
+            elif args.input is None or args.expected_revision is None:
+                raise ValueError(
+                    "learn needs --input and --expected-revision (or --example)"
+                )
+            else:
+                result = learn(root, read_json(args.input), args.expected_revision)
         elif args.command == "outcome":
             event = read_json(args.input)
             if event.get("kind") != "application" or "assessment" not in event:
