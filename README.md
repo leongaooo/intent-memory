@@ -156,7 +156,7 @@ intent check
 
 (The row labels print in Chinese; each line reads: store / project / hook / skill / verdict. On a terminal this is what you get; `--text` forces the same table when the output is piped.)
 
-Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
+Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. Piped output keeps the same judgment in JSON: `usable` is the boolean and the exit code is still 1, while `ok` only says the store file itself reads cleanly — a store can be fine and the wiring still broken. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
 
 So far this is verified on my machine only. If you run it on yours, paste the four lines in [#40](https://github.com/leongaooo/intent-memory/issues/40) (Windows / macOS / Linux / host hook / MCP client / docs slots), or open a PR adding a file under [`testing/reports/`](testing/README.md) — merged with your name on it. Failures are the useful ones.
 

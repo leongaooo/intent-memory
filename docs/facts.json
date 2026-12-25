@@ -9,7 +9,7 @@
     "url": "https://pypi.org/project/intent-memory/"
   },
   "mcp_name": "io.github.leongaooo/intent-memory",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "license": "MIT",
   "language": "Python 3.10+",
   "runtime": {
