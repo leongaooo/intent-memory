@@ -1,6 +1,6 @@
-# 5 分钟：从空库到「结论 可用」（0.7.3 实测，照抄就能通）
+# 5 分钟：从空库到「结论 可用」（0.7.4 实测，照抄就能通）
 
-适配 `pipx install intent-memory==0.7.3`（0.7.2 的步骤与 revision 号完全相同，只差下面「版本号怎么看」一条）。全程只写你自己的目录，不动仓库。
+适配 `pipx install intent-memory==0.7.4`（最新版）。0.7.3 与 0.7.2 的步骤、revision 号、四行表都与此完全相同，三版逐条跑过。全程只写你自己的目录，不动仓库。
 
 ```bash
 # 1. 建库
@@ -39,9 +39,9 @@ intent check --text
 3. **钩子只贴 `status=active` 且 `source.type=explicit_user` 的判断**。模板默认 `candidate`，不改这两处，`check` 说钩子没输出。
 4. **`record --example` 与 `learn --example` 这一版都还没有**（报错要 `--input`）。要模板就照本页下面那份存成 `学习模板.json`。
 
-## 版本与退出码（0.7.3）
+## 版本与退出码（0.7.4）
 
-- 看版本：`intent --version`（0.7.3 起有；0.7.2 及以前只能 `pip show intent-memory`）。
+- 看版本：`intent --version` → `intent-memory 0.7.4`（0.7.3 起有；0.7.2 及以前只能 `pip show intent-memory`）。
 - 第一次 `check` 必然 `结论 不可用：项目` 且退出码 1，属正常，照第 3 步登记即可。
 - 非终端（管道、脚本）只输出 JSON，里面有 `ok`、`usable` 和 `integration.rows`：`ok` 说的是库自身读得通，`usable` 才是「这套装通没通」，看后者决定脚本要不要继续。
 - 要把四行表存成文件：`intent check --text > 报告.txt`。
