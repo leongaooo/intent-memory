@@ -97,6 +97,45 @@ class ActionManifestTest(unittest.TestCase):
         self.assertIn("pointer_tag", workflow.split("jobs:")[0])
         self.assertIn('TAG="${{ inputs.pointer_tag || github.ref_name }}"', workflow)
 
+    def test_the_demo_root_takes_the_stores_project_id(self):
+        """`root: demo` + `text:` must work without the caller naming a project.
+
+        The demo store's only project is `demo-orders`; if the action kept the
+        `default` project id, that two-input demo died with `Unknown project`
+        instead of colliding with the “50 per page” rule.
+        """
+        store = json.loads((ROOT / "examples" / "demo-store" / "data" / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(store.get("projects") or {}), ["demo-orders"])
+        self.assertIn('get("projects")', ACTION, "`root: demo` must read the store's project id")
+        self.assertIn('INPUT_PROJECT="', ACTION)
+        # teaching `project:` inside the sixty-second demo makes it look required
+        demo = (ROOT / "docs" / "action.md").read_text(encoding="utf-8").split("## 六十秒先试一次", 1)[1]
+        self.assertNotIn("project:", demo.split("```", 2)[1])
+
+    def test_run_blocks_keep_their_indentation(self):
+        """A multi-line `python -c` inside `run: |` must not fall back to column 0.
+
+        The runner validates action.yml as YAML before it runs anything; a
+        continuation line at the block scalar's own indentation (or less)
+        makes the whole action unloadable, with no hint about which line was
+        meant. Catching it here costs nothing.
+        """
+        lines = ACTION.splitlines()
+        for index, line in enumerate(lines):
+            if line.strip() not in ("run: |", "run: |-"):
+                continue
+            indent = len(line) - len(line.lstrip())
+            for sub in lines[index + 1 :]:
+                if not sub.strip():
+                    continue
+                if len(sub) - len(sub.lstrip()) <= indent:
+                    break
+                self.assertGreater(
+                    len(sub) - len(sub.lstrip()),
+                    indent,
+                    f"line after `{line.strip()}` dedents out of the block scalar: {sub!r}",
+                )
+
     def test_a_release_tells_answer_engines_the_site_changed(self):
         workflow = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         self.assertIn("api.indexnow.org/indexnow", workflow)

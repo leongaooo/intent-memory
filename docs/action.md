@@ -11,14 +11,14 @@
   with:
     root: .intent
     text: 订单列表每页 20 条
-    project: demo-orders
+    project: demo-orders   # 库里那条判断所属的项目 id
 ```
 
 `v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.12` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
 
 ## 六十秒先试一次
 
-`root: demo` 会用包自带的小库（三条 demo 判断），不用先整理自己的库：
+`root: demo` 会用包自带的小库（三条 demo 判断），不用先整理自己的库。项目 id 自动取 demo 库里的 `demo-orders`，不用写：
 
 ```yaml
 - uses: actions/checkout@v4
@@ -26,7 +26,6 @@
   with:
     root: demo
     text: 订单列表每页 20 条，和系统默认保持一致
-    project: demo-orders
 ```
 
 这句和 demo 里的「订单列表默认每页 50 条」冲突，所以这一步会失败，summary 里会给出相似度、命中的判断原文和一句“要么改代码，要么找 owner 复盘”。
@@ -45,7 +44,7 @@
 | `root` | `.intent` | 库目录；`demo` 用内置小库 |
 | `input` | 空 | 提案 JSON 路径，格式同 `intent assess --input`；优先级高于 `text` |
 | `text` | 空 | 一句话提案，action 现场拼成 proposal JSON |
-| `project` | `default` | `text` 模式下提案归属的项目 id |
+| `project` | `default` | `text` 模式下提案归属的项目 id；`root: demo` 时自动取 demo 库的 `demo-orders` |
 | `fail-on` | `review_existing` | `never` = 只报告不红；`strict` = 库缺失也红 |
 | `version` | 空 | 固定 PyPI 版本（如 `0.7.12`）；空 = 最新 |
 | `python` | 空 | 指定解释器；空 = 自动找 `python3` / `python` |
@@ -71,6 +70,7 @@ Step summary 里永远有一张表：相似度、scope、命中的判断原文�
 
 - `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check --json | jq '.ok, .usable'`。
 - 0.7.5 起库没提交不再是失败：summary 写 `no_store` 并通过；要它红就 `fail-on: strict`。（0.7.4 及更早会直接 `::error::` 退出 1。）
+- `root: demo` 只给 `text:` 就够了：项目 id 自动取 demo 库里的 `demo-orders`，写了别的 id 才会 `Unknown project`。
 - Windows runner 上一律用 action 内部的 venv，别依赖全局 `python`。
 
 ## 用它换一条真实证据

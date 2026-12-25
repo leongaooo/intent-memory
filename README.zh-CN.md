@@ -217,7 +217,7 @@ intent import apply --input import.json --expected-revision 12
   with:
     root: .intent            # 提交进仓库的库；填 demo 就先用包自带的小库试
     text: 订单列表每页 20 条  # 也可以用 input: 指向提案 JSON
-    project: demo-orders
+    project: demo-orders     # 库里那条判断所属的项目 id；填 demo 时自动取
 ```
 
 Step summary 永远有一张表：相似度、scope、命中的判断原文。`fail-on: never` 只报告不红；`next-action`、`candidates` 是输出，后面的 step 可以拿来用。它只读库，不写库。
@@ -226,7 +226,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 `v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.12` 或 commit SHA。
 
-最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败。细节和它的真实边界：[docs/action.md](docs/action.md)。
+最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
 **三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑四个 job：一个真撞红、一个通过、一个走 `@v0` 指针、还有一个是“仓库里还没有库”的第一次运行——它通过，并说清缺什么。[现成一份 run 可以直接读](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51747225627)。
 

@@ -101,6 +101,13 @@ runs:
           rm -rf "$root"
           cp -R "$DEMOSTORE" "$root"
           echo "Using the bundled demo store (read-only copy)."
+          # The demo store's project is not called "default", so `root: demo` + `text:`
+          # would die with "Unknown project" unless the caller names it. Take the store's
+          # own project id instead, so the two-input demo actually works.
+          if [ -z "${INPUT_PROJECT:-}" ] || [ "$INPUT_PROJECT" = "default" ]; then
+            INPUT_PROJECT="$("$PYBIN" -c 'import json,sys,pathlib;print(sorted(json.loads(pathlib.Path(sys.argv[1],"data","state.json").read_text(encoding="utf-8")).get("projects") or {})[0])' "$root")"
+            echo "Demo project: $INPUT_PROJECT"
+          fi
         fi
         if [ ! -f "$root/data/state.json" ]; then
           # A repo that has not committed a store yet is a setup state, not a

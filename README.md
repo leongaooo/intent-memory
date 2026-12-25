@@ -221,7 +221,7 @@ The same store can gate a pull request. One step, no service, and it fails the j
   with:
     root: .intent            # the store, committed; or "demo" to try it against the bundled one
     text: 订单列表每页 20 条  # or input: .github/proposal.json
-    project: demo-orders
+    project: demo-orders     # the project id inside the store; "demo" fills it in for you
 ```
 
 The step summary always shows a table — similarity, scope, the recorded judgment it hit. `fail-on: never` reports without failing; `next-action` and `candidates` are exposed as outputs so later steps can act. It reads the store and never writes it.
@@ -230,7 +230,7 @@ A repo that has not committed a store yet is not a failure: the step reports `no
 
 `v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.12` or a commit SHA where the check guards something you cannot re-review.
 
-A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule. Details and the honest limits: [docs/action.md](docs/action.md).
+A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
 **Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs four jobs on its first commit: one red on a real collision, one green on a fresh line, one on the `@v0` pointer, and one on a repo with no store yet, which passes and says what is missing. [A run you can read](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51747225627).
 
