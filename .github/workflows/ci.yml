@@ -22,7 +22,8 @@ jobs:
       - name: Smoke test the CLI
         run: |
           python -X utf8 scripts/intent.py init
-          python -X utf8 scripts/intent.py check
+          # 全新库、仓库目录未登记：库读得通（ok），但没接通（usable 假、退出码 1）。
+          python -X utf8 -c "import json,subprocess,sys; p=subprocess.run([sys.executable,'-X','utf8','scripts/intent.py','check'],capture_output=True,text=True); d=json.loads(p.stdout); assert d['ok'] is True, d; assert d['usable'] is False, d; assert p.returncode == 1, p.returncode; assert d['integration']['rows'][0]['step'] == '库', d"
       - name: The demo command works from a clean install layout
         run: |
           python -X utf8 scripts/intent.py demo
