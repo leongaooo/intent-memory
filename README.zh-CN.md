@@ -298,6 +298,8 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 5. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
 6. **改代码 / 接新宿主**。
 
+另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。交原话、预期判断、实际 `next-action` 就够，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
+
 每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。目前合进来的外部报告 2 份（Ubuntu 24.04、Windows 11），其中 Ubuntu 那份抓到退出码的 bug，0.7.3 修掉了。
 
 ## 想加一套你职业的六件事

@@ -325,6 +325,8 @@ Six steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIBU
 5. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
 6. **Patch the code or add a host.**
 
+One more that isn't in the table, two minutes: **report a miss** — a line that should have tripped a recorded judgment and the gate stayed green. Original wording, the judgment you expected, the actual `next-action`; every accepted report becomes a benchmark case. [Form](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) or [`testing/break-cases/`](testing/break-cases/README.md). The first one is mine: `移除固定分页，改成无限滚动加载` came back `candidates=0` — green.
+
 What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md). Outside reports merged so far: 2 (Ubuntu 24.04, Windows 11) — the Ubuntu one found a real exit-code bug, fixed in 0.7.3.
 
 ## People who sent patches
