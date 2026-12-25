@@ -84,3 +84,13 @@
   2. `init` 只说 "Writes are still off." 加一句英文说明——现在中文说清"默认关是设计"，并给出 `intent authorize --source … --quote …` 的真实形状。
 - `init` 的下一步提示改成两步：登记项目（带真名）+ 扫已有规矩（若有 `AGENTS.md` 等）。项目登记不能替人做——写入授权是红线，只能把人点头之后那条命令备好。
 - 发布又是无手的：`v0` → ba189aa，PyPI 0.7.8，IndexNow 200。
+## 2026-12-25 · 0.7.9（把整条首运行走完）
+
+在真空目录里照着自己打印的命令走 `init → authorize → project → import scan → apply → check`，四处里三处命令是假的：
+
+1. `project` 还要 `--id` 和 `--expected-revision`，新人既不知道 id 规则也拿不到版本号 → id 按名字折、版本号自己读，`--id` 也印出来；
+2. 提示里写的是 `intent import AGENTS.md`，真实形状是 `import scan --from AGENTS.md`；
+3. `scan` 的下一步让人去改"本文件"，可它压根不写文件 → 新增 `--out`，候选直接落盘，`next` 给出带真实路径和真实 revision 的 apply 命令。
+4. 名字含空格时命令会断 → 名字统一加引号。
+
+新增 `test_the_project_command_printed_to_new_users_actually_runs`：把提示里那条命令真的塞进 shell 跑一遍，id 必须自己折出来。156 项测试通过。`v0` → daf0d91，PyPI 0.7.9。
