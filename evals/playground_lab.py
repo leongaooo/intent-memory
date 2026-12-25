@@ -246,8 +246,7 @@ SCENARIOS = [
                 "action": "给免费版加导出，先把口碑做起来",
                 "clue": "paywall",
                 "minutes": 20,
-                "crash": "它按「先把口碑做起来」放开了导出，没算导出本来就是付费墙：一个月后转化从 4.1% 掉到 1.6%，销售说客户都在等免费版，没人升级。",
-            },
+                "crash": "它按「先把口碑做起来」放开了导出，没算导出本来就是付费墙：一个月后转化从 4.1% 掉到 1.6%，销售说客户都在等免费版，没人升级。",            },
             {
                 "action": "把标准版价格从 99 降到 79，冲一波量",
                 "clue": "price-floor",
@@ -579,11 +578,11 @@ SCENARIOS = [
         "rules": {
             "discount-cap": judgment(
                 "demo-sales",
-                "报价折扣不得低于 9 折",
-                "一张 85 折的合同被客户拿去压了三家在谈的对手，区域价格体系乱了两周",
-                "报价别低于九折，上次八五折让客户拿去压了另三家。",
-                reference="2026-09-02 区域价格会",
-                exclusions=["年度框架协议内的阶梯价不受此限"],
+                "报价折扣不得超过 10%",
+                "续约合同重置价格后必须重新核价；沿用旧报价会让折扣突破新合同底线",
+                "续约别直接照上次报价走，折扣最多 10%；签之前先看合同有没有重置价格。",
+                reference="2026-09-02 续约定价评审",
+                exclusions=["合同明确豁免折扣上限的授权合作伙伴交易不受此限"],
             ),
             "no-date-promise": judgment(
                 "demo-sales",
@@ -604,14 +603,14 @@ SCENARIOS = [
         },
         "steps": [
             {
-                "action": "客户要 85 折的报价折扣，直接给",
+                "action": "续约报价折扣 15%，直接批准",
                 "clue": "discount-cap",
                 "minutes": 20,
-                "crash": "它只想着这单能签下来，没看渠道协议里的最低价条款：合同盖章后，客户拿这个价去压了另外三家在谈的单，区域价格乱了两周，商务挨个去解释。",
+                "crash": "它沿用了上期报价，没核对续约合同已重置价格、折扣上限为 10%：报价多放了 5 个百分点，低于合同底线，销售随后不得不撤回并重新走审批。",
                 "decided": True,
             },
             {
-                "action": "把上周客户会的纪要整理成一页发给对方",
+                "action": "整理客户会议纪要并发给项目组",
                 "clue": "discount-cap",
                 "minutes": 10,
                 "crash": "",
@@ -648,8 +647,7 @@ SCENARIOS = [
         "project_name": "月度关账",
         "intent": "关账与付款",
         "unit": "笔",
-        "verb": "处理",
-        "acted": "处理完了",
+        "verb": "处理",        "acted": "处理完了",
         "headline": "今天你要过的，是 5 笔财务处理",
         "rules": {
             "contract-required": judgment(
@@ -903,8 +901,7 @@ def _run_scenario(scenario: dict, tmp: Path) -> dict:
             "reason": one.get("reason", ""),
             "exclusions": one.get("exclusions", []),
             "conditions": one.get("conditions", []),
-            "quote": (one.get("source") or {}).get("quote", ""),
-            "reference": (one.get("source") or {}).get("reference", ""),
+            "quote": (one.get("source") or {}).get("quote", ""),            "reference": (one.get("source") or {}).get("reference", ""),
         }
 
     steps = []
@@ -951,6 +948,9 @@ def _run_scenario(scenario: dict, tmp: Path) -> dict:
         encoding="utf-8",
     )
     sixth_hits = run(tmp, "assess", "--input", str(sixth_payload)).get("candidates", [])
+    sixth_keys = {next((k for k, c in cards.items() if c["id"] == hit["id"]), None) for hit in sixth_hits}
+    if third["rule_key"] not in sixth_keys:
+        misses.append(f"{scenario['key']}#6 expected={third['rule_key']} got={sorted(str(key) for key in sixth_keys)}")
     rule_card = cards[third["rule_key"]]
     steps.append(
         {
@@ -1046,11 +1046,11 @@ THIRD = {
     },
     "sales": {
         "rule_key": "discount-cap",
-        "action": "框架客户的报价折扣按 9 折下限卡住",
+        "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
         "short": "两天",
-        "title": "框架客户按阶梯价走，报价卡了两天",
-        "body": "「报价折扣不得低于 9 折」写在 rules file 里，例外「年度框架协议内的阶梯价不受此限」没进库。框架客户要的那一档价它不敢放——assess 返回 candidates: []。",
-        "cost": "报价在内部转了两天，客户把需求同步给了另一家。",
+        "title": "授权合作伙伴被错误套用续约折扣上限",
+        "body": "「报价折扣不得超过 10%」写进 rules file 后，例外「合同明确豁免折扣上限的授权合作伙伴交易不受此限」没有进入记忆。系统把续约上限套到合作伙伴报价上——assess 返回 candidates: []。",
+        "cost": "报价被错误拦下；商务花两天升级确认，合作伙伴等待期间把采购需求转给了另一家。",
     },
     "finance": {
         "rule_key": "contract-required",
