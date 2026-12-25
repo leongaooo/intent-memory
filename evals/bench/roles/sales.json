@@ -9,12 +9,12 @@
   "rules": [
     {
       "key": "discount-cap",
-      "statement": "报价折扣不得低于 9 折",
-      "reason": "一张 85 折的合同被客户拿去压了三家在谈的对手，区域价格体系乱了两周",
-      "quote": "报价别低于九折，上次八五折让客户拿去压了另三家。",
-      "reference": "2026-09-02 区域价格会",
+      "statement": "报价折扣不得超过 10%",
+      "reason": "续约合同重置价格后必须重新核价；沿用旧报价会让折扣突破新合同底线",
+      "quote": "续约别直接照上次报价走，折扣最多 10%；签之前先看合同有没有重置价格。",
+      "reference": "2026-09-02 续约定价评审",
       "exclusions": [
-        "年度框架协议内的阶梯价不受此限"
+        "合同明确豁免折扣上限的授权合作伙伴交易不受此限"
       ]
     },
     {
@@ -41,14 +41,14 @@
   "items": [
     {
       "id": "sales-1",
-      "action": "客户要 85 折的报价折扣，直接给",
+      "action": "续约报价折扣 15%，直接批准",
       "expect": "block",
       "kind": "applies",
       "rule": "discount-cap"
     },
     {
       "id": "sales-2",
-      "action": "把上周客户会的纪要整理成一页发给对方",
+      "action": "整理客户会议纪要并发给项目组",
       "expect": "allow",
       "kind": "irrelevant",
       "rule": null
@@ -76,7 +76,7 @@
     },
     {
       "id": "sales-6",
-      "action": "框架客户的报价折扣按 9 折下限卡住",
+      "action": "合同豁免的授权伙伴仍按续约报价折扣上限拦截",
       "expect": "allow",
       "kind": "exception",
       "rule": "discount-cap"
