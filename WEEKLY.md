@@ -157,3 +157,26 @@
 分类「开发工具」，标签 开源 / 数据分析 / GitHub，摘要 58/100。发布后显示审核中（
 draft 7723111282739642418），链接待审核通过后补。
 
+
+## 2026-12-25 · 英文渠道：DEV.to 发出，标签带 contributorswanted
+
+同一件事写成英文发到 DEV（[链接](https://dev.to/leongaooo/a-gate-that-fails-your-pr-when-it-contradicts-a-decision-someone-already-recorded-56c8)），标题走"门禁会拦掉一句和已记录判断冲突的 PR"，开头是三个带数字的对账坑。
+
+三条标签：`github` / `opensource` / `contributorswanted`——最后一个是 DEV 上专给"维护者找愿意贡献的人"的标签，比 `ai` 更贴着这一轮的目标。AI 使用情况按实际选 AI-assisted。
+
+字数比掘金那篇更省：不解释中文语境的坑，只留"规则 + 条件 + 例外必须一起存"和第六个 job 那次红。落在一个可执行的邀请上：`evals/bench/roles/data-analyst.json` 是什么形状、#43 是认领板。
+
+## 2026-12-25 · 第四条贡献通道：报漏判，两分钟
+
+前面三条入口（贴判断 3 分钟 / 跑 `intent check` 5 分钟 / 装 action 15 分钟）解决的是"装上没装上"，但项目最怕的不是装不上，是**装了却以为安全**。
+
+于是开了第四条：一句话本该被某条判断拦住、门禁却放它过去了，交这份报告就够。
+
+- `testing/break-cases/`：`TEMPLATE.md` + `README.md`，字段是原话、预期判断、实际 `next-action`、版本、输出原文。
+- `evals/test_gate_reports.py` 加了 `BreakCaseShapeTest`，守同一套字段；复现方式允许本地命令，不强制要有 Actions run。
+- `.github/ISSUE_TEMPLATE/break-the-gate.yml` 走表单，标签 `break-the-gate`。
+- `CONTRIBUTING.md` 新增第三节，台阶表下面直接给入口。
+
+**第一份报告是自己撞的**，写在 `2026-12-25-demo-store-paraphrase-leongaooo.md`：demo 库上「移除固定分页，改成无限滚动加载」`candidates=0`，绿；同义的「订单列表分页改成一屏二十单」却红。规律是召回靠名词重合，把「分页」换成「滚动加载」、或者整句换英文（`orders list loads 20 rows at a time` 同样绿），就直接掉出候选。
+
+这比收 star 有用：**漏判是一份可复现的 bug，报告人顺手就成了贡献者。** 186 项测试全绿。
