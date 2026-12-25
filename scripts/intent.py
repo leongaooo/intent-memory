@@ -1455,7 +1455,10 @@ def hook_text(root: Path, cwd: Path) -> str:
 
 def format_integration(report: dict) -> str:
     marks = {True: "通过", False: "失败", None: "不适用"}
+    usable = report["verdict"].startswith("可用")
     width = max([len(row["step"]) for row in report["rows"]] + [2])
+    if usable:
+        width = max(width, len("下一步"))  # 最后一行的标签比"库/项目"长，别让它顶坏对齐
     lines = []
     for row in report["rows"]:
         detail = row["detail"]
@@ -1463,6 +1466,11 @@ def format_integration(report: dict) -> str:
             detail = f"{detail}；下一步：{row['next']}"
         lines.append(f"{row['step'].ljust(width)}  {marks[row['ok']]}    {detail}")
     lines.append(f"{'结论'.ljust(width)}  {report['verdict']}")
+    if usable:
+        # 通了之后最有价值的下一件事：让同一个库去拦一次 PR。一行，不用再读文档。
+        lines.append(
+            f"{'下一步'.ljust(width)}  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0"
+        )
     return "\n".join(lines)
 
 

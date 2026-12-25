@@ -997,6 +997,13 @@ class IntentTests(unittest.TestCase):
         self.assertTrue(report["rows"][1]["ok"], report["rows"][1])
         self.assertTrue(report["rows"][2]["ok"], report["rows"][2])
         self.assertTrue(report["verdict"].startswith("可用"), report["verdict"])
+        text = intent.format_integration(report)
+        self.assertIn("uses: leongaooo/intent-memory@v0", text, "通了之后得给下一步：让库去拦 PR")
+        blocked = intent.format_integration(
+            {"rows": [{"step": "库", "ok": False, "detail": "没初始化", "next": "intent init"}],
+             "verdict": "不可用：库（没初始化）"}
+        )
+        self.assertNotIn("intent-memory@v0", blocked, "没通之前先修这一行，别塞下一步")
 
 
 if __name__ == "__main__":

@@ -152,11 +152,12 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.1（本机 0.7.1）
+技能  通过    ~/.agents/skills/intent-memory，0.7.5（本机 0.7.5）
 结论  可用：库、项目、钩子都通了
+下一步  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0
 ```
 
-(The row labels print in Chinese; each line reads: store / project / hook / skill / verdict. On a terminal this is what you get; `--text` forces the same table when the output is piped.)
+(The row labels print in Chinese; each line reads: store / project / hook / skill / verdict / next step. The last line only appears once the first three pass — while something is broken, that row already carries the command that fixes it.)
 
 Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. Piped output keeps the same judgment in JSON: `usable` is the boolean and the exit code is still 1, while `ok` only says the store file itself reads cleanly — a store can be fine and the wiring still broken. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
 
