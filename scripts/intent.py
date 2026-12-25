@@ -1074,6 +1074,18 @@ def import_scan(
         "逐条决定 accept，并补 reason / conditions / exclusions；"
         "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
     )
+    if not result["candidates"]:
+        # 一条都没认出来时说清是「文件里没有」而不是「工具坏了」：能认的是
+        # 明确的规则表述，散文和清单本来就不算。
+        advice = (
+            "这次没认出可沉淀的句子：扫描只认明确的规则表述"
+            "（如「以后…」「一律…」「不要…」），说明文和清单不算。"
+            "换一份文件用 --from 重扫，或直接 intent record --input 手写一条。"
+        )
+    if not result["candidates"]:
+        # 一条都没认出来就没什么可改的：说清是文件里没有，也不必落一份空候选。
+        result["next"] = advice
+        return result
     if out is None:
         result["next"] = (
             f"{advice}要一份能直接改的文件就加 --out 候选.json 重跑（扫描本身不写库），"

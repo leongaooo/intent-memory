@@ -72,6 +72,26 @@ class ImporterTests(unittest.TestCase):
         self.assertFalse(any("隐藏的注释" in text for text in statements))
         self.assertEqual(result["candidates_count"], 3)
 
+    def test_scan_with_nothing_found_says_why(self) -> None:
+        (self.sources / "AGENTS.md").write_bytes(
+            "# 项目说明\n\n这个仓库用来放订单后台的示例。\n".encode("utf-8")
+        )
+        result = self.scan()
+        self.assertEqual(result["candidates_count"], 0)
+        self.assertIn("没认出可沉淀的句子", result["next"])
+        # 没有候选就不要再教人改一份空文件。
+        self.assertNotIn("import apply", result["next"])
+
+    def test_scan_with_nothing_found_writes_no_empty_file(self) -> None:
+        (self.sources / "AGENTS.md").write_bytes(
+            "# 项目说明\n\n这个仓库用来放订单后台的示例。\n".encode("utf-8")
+        )
+        out = self.root / "candidates.json"
+        result = intent.import_scan(self.root, [self.sources], None, out)
+        self.assertEqual(result["candidates_count"], 0)
+        self.assertFalse(out.exists())
+        self.assertNotIn("written_to", result)
+
     def test_scan_carries_heading_and_line(self) -> None:
         result = self.scan()
         first = result["candidates"][0]
