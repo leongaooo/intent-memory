@@ -6,11 +6,7 @@
 
 **它记得你的代码，却不记得你当初为什么这么定。**
 
-intent-memory 把判断存进本地库：理由、例外，以及本人当时说的那句话，动手之前先查一遍。存储与 CLI 一共 2,100 行 Python，只用标准库，不联网。[English](README.md)
-
-**一句话：** 任何记忆层都能把一条规则交给 agent；这一层交出去的是规则、理由，以及“这条规则在这里不适用”的那个场景——或者什么都没有，而不是一个自信的错误答案。
-
-如果你正卡在这个毛病上：[给仓库点个 star](https://github.com/leongaooo/intent-memory)。下一个在两套记忆方案之间犹豫“当初为什么定 50”的人，就是靠它找到这里的。
+intent-memory 把规则、理由、例外和本人原话存进本地库，动手之前先查一遍——查不到就什么都不返回，而不是给一个自信的错误答案。只用标准库，不联网，约 2,100 行 Python。[English](README.md)
 
 同一个库也能让 PR 变红。下面是它自己仓库里的一次真实运行（[actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)）：一个 job 撞上已记录的判断、红了；另一个没有可撞的、通过。不用安装、不用服务、不用 token。
 
@@ -28,8 +24,6 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 | 只记规则 | 第 8 秒就停了，还有流水没核完。 |
 | 完整判断 | 查到离线任务例外，对账继续。本次用时两分钟。 |
 
-上面那段演示就是这条例外被找回来的过程：库拒写、本人授权、判断入库、下一次提问带回了它。
-
 ![官网首屏：深空星图背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
 
 **[运行只读示例](https://leongaooo.github.io/intent-memory/)** · **[接入我的项目](https://leongaooo.github.io/intent-memory/#install)** · [中文体验 · 选个岗位](https://leongaooo.github.io/intent-memory/playground.html) · [English · 六道测试题](https://leongaooo.github.io/intent-memory/en/playground.html)
@@ -42,11 +36,11 @@ pipx run --spec intent-memory intent demo
 
 按客户端选择接入指南（英文），建议先在临时目录验证。[Codex](examples/codex/) · [Claude Code](examples/claude-code/) · [Cursor](examples/cursor/)
 
-第一次在终端里跑命令会多打一行仓库地址，`INTENT_NO_TIPS=1` 可永久关掉。管道、脚本、CI 与 MCP 调用不会打这一行。
+首次在终端运行会多打一行仓库地址，`INTENT_NO_TIPS=1` 可关掉。
 
-安装包默认使用 `~/.intent-memory`，源码默认使用仓库根目录。CLI 和 MCP 使用同一个绝对路径作为 `INTENT_HOME`，显式 `--root` 优先。克隆只下载文件，还需用 `init` 建库、单独检查客户端连接。新库默认禁止学习，经你同意后用 `authorize --source … --quote …` 对整个库开启写入，`authorize --off` 关闭写入并保留历史。
+CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新库默认禁止学习，经 `authorize --source … --quote …` 同意后开启；`authorize --off` 关闭写入并保留历史。
 
-[20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)使用合成数据，演示分钟数是估算值。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code 和 Codex CLI 在合成项目中的新会话主动查询。Cursor CLI 已连接并列出五个工具，尚未验证 Cursor 桌面端或模型查询。
+[20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
 [三种结局录屏](https://leongaooo.github.io/intent-memory/watch.html) · [Glama 收录页](https://glama.ai/mcp/servers/leongaooo/intent-memory)
 
@@ -59,9 +53,11 @@ git clone --depth 1 https://github.com/leongaooo/intent-memory && cd intent-memo
 python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input examples/demo-store/proposal.json
 ```
 
-返回里会给出「接口超时不能超过 8 秒」这一条，`similarity` 是 0.267，例外也一起带出来：离线批处理不受这条限制。体验页上那个命中就是这条命令跑出来的。`examples/demo-store/` 里是三条合成判断，导出时是只读的。
+返回「接口超时不能超过 8 秒」这一条，`similarity 0.267`，离线批处理例外一并带出。`examples/demo-store/` 三条合成判断，只读。
 
-中文体验页使用合成任务预先运行 `assess`，英文测试体验按脚本展示。结算中的预估返工时间不代表用户实测收益。
+每条候选都带 `matched_in`：`statement`、`reason`、`condition` 或 `exception`。句子能靠记录下来的例外命中规则，即使本身与规则没有共同词；但仍需一个完整共词，无关任务返回 `candidates: []`。
+
+中文体验页用预算好的 `assess` 结果，英文测试体验按脚本展示；预估返工时间不代表实测收益。
 
 **给你的职业加一套，一个文件。** 现在九套里有三套是别人提的（测试、法务、AI 产品实习生），提交里带着名字。起骨架、填、跑自检——自检会一件一件跑真实 `assess`，把没命中的点出来：
 

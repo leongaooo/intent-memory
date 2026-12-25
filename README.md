@@ -42,11 +42,11 @@ The first terminal run prints one line pointing at this repo; `INTENT_NO_TIPS=1`
 
 CLI and MCP share one `INTENT_HOME` (default `~/.intent-memory`). A fresh store blocks learning until you consent with `authorize --source … --quote …`; `authorize --off` stops writes and keeps history.
 
-The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
+The [20 checks × 5 seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data; demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI; Cursor CLI connected and listed five tools, desktop and model retrieval still untested.
 
 [Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
 
-**Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this page made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html). [Also on dev.to](https://dev.to/leongaooo/it-isnt-short-on-brains-its-short-on-memory-4a20) if you'd rather read it there with the canonical back to the page. The third state has its own short piece: [when following the rule is the mistake](https://dev.to/leongaooo/the-third-ending-when-following-the-rule-is-the-mistake-3d26).
+**Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html).
 
 **Verify a hit without writing anything.** Two commands, no store to build:
 
@@ -55,13 +55,11 @@ git clone --depth 1 https://github.com/leongaooo/intent-memory && cd intent-memo
 python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input examples/demo-store/proposal.json
 ```
 
-The reply names one stored line — `接口超时不能超过 8 秒` — at `similarity: 0.267`, with the offline-batch exclusion attached. That is the same `assess` call the playground makes; the store in `examples/demo-store/` is three synthetic judgments and ships read-only.
+It returns one stored line — `接口超时不能超过 8 秒`, `similarity 0.267`, with its offline-batch exclusion attached. `examples/demo-store/` ships read-only with three synthetic judgments.
 
-`assess` takes one sentence and a source; `reason`, `conditions` and `exclusions` are not required on the question side.
+Every candidate carries `matched_in`: `statement`, `reason`, `condition`, or `exception`. A sentence can reach a rule through its recorded exception even when it shares no word with the rule itself; one shared whole word is still required, so unrelated tasks return `candidates: []`.
 
-Every candidate now carries `matched_in`: `statement`, `reason`, `condition` or `exception`. A sentence that shares no word with the rule itself can still reach it through the exception that rule recorded — `run the nightly payment reconciliation now, it takes about two minutes` lands on the 8-second rule at `matched_in: exception`. One shared whole word is still required, so unrelated tasks keep coming back as `candidates: []`.
-
-The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results for synthetic tasks. The [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
+The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results; the [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
 
 **Adding your own job takes one file.** Three of the nine presets came from other people (testing, legal, AI product intern, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
 
