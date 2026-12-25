@@ -7,6 +7,19 @@
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <meta name="description" content="跨过几次会话，AI 还能查到项目里定下的规则、理由和例外。拿订单服务的 8 秒超时为例，看看这条约定到了夜间对账时该怎么用。">
 <meta name="theme-color" content="#070a12">
+<script>
+(function () {
+  try {
+    var forced = new URLSearchParams(location.search).get('lang');
+    var saved = localStorage.getItem('im-lang');
+    var pref = forced || saved;
+    var nav = (navigator.language || 'zh').toLowerCase();
+    var wantZh = pref ? pref === 'zh' : nav.indexOf('zh') === 0;
+    var file = location.pathname.split('/').pop() || 'index.html';
+    if (!wantZh && file !== 'en.html') location.replace('./en.html' + (forced ? '?lang=en' : ''));
+  } catch (e) {}
+})();
+</script>
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/">
 <link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/en.html">
 <script type="application/ld+json">
@@ -27,7 +40,7 @@
   ],
   "license": "https://opensource.org/licenses/MIT",
   "programmingLanguage": "Python",
-  "softwareVersion": "0.7.3",
+  "softwareVersion": "0.7.5",
   "inLanguage": [
     "zh-CN",
     "en"
@@ -51,7 +64,7 @@
 <meta property="og:title" content="intent-memory · 让 AI 记得当初为什么这么定">
 <meta property="og:description" content="开发者把项目决定、理由和例外存在本地，AI 换个会话也能查回来。">
 <link rel="stylesheet" href="./theme.css?v=5">
-<link rel="stylesheet" href="./home.css?v=5">
+<link rel="stylesheet" href="./home.css?v=6">
 <link rel="stylesheet" href="./setup.css?v=6">
 </head>
 <body>
@@ -87,7 +100,7 @@
       intent-memory
     </span>
     <a class="evidence" href="./evidence.html">评测</a>
-    <a href="./en.html" hreflang="en">EN</a>
+    <a href="./en.html" hreflang="en" onclick="localStorage.setItem('im-lang','en')">EN</a>
     <a href="https://github.com/leongaooo/intent-memory">GitHub ↗</a>
   </nav>
   <div class="opening">
@@ -136,6 +149,12 @@
       <a class="primary" href="./playground.html">运行只读示例 →</a>
       <a href="#install">接入我的项目</a>
     </div>
+    <div class="guide-path rise" style="--d:.5s">
+      <span>还没接入也可以先逛：</span>
+      <a href="./playground.html">岗位示例</a>
+      <a href="./evidence.html">评测证据</a>
+      <a href="./note-memory-of-judgement.html">长文背景</a>
+    </div>
   </div>
   <a class="chapter" href="#record">回到三月 ↓</a>
 </header>
@@ -180,7 +199,7 @@
         <code id="demo-command">pipx run --spec intent-memory intent demo</code>
         <button type="button" data-copy-id="demo-command" aria-live="polite">复制示例命令</button>
       </div>
-      <p class="setup-note">默认在本机 <code>~/.intent-memory</code> 建库；设了 <code>INTENT_HOME</code>，CLI 和 MCP 要指向同一绝对路径。新库默认禁止学习。<code>intent authorize --source … --quote …</code> 经你同意后开写入；<code>intent authorize --off</code> 关写入、保留历史。</p>
+      <p class="setup-note">默认库在本机 <code>~/.intent-memory</code>；设了 <code>INTENT_HOME</code>，CLI 与 MCP 指向同一绝对路径。新库默认不学习；<code>intent authorize --source … --quote …</code> 经你同意后开写入，<code>--off</code> 关写入、保留历史。</p>
       <div class="clients" role="radiogroup" aria-label="选择开发工具">
         <label><input type="radio" name="client" value="codex" checked><span>Codex</span></label>
         <label><input type="radio" name="client" value="claude-code"><span>Claude Code</span></label>
@@ -269,7 +288,7 @@ python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.jso
     <a href="./note-memory-of-judgement.html">它不缺聪明，缺的是记性</a>
     <a href="./evidence.html">评测记录</a>
   </div>
-  <p>intent-memory · MIT · v0.7.3　下单与对账均为演示场景。</p>
+  <p>intent-memory · MIT · v0.7.5　下单与对账均为演示场景。</p>
 </footer>
 <script src="./setup.js"></script>
 <script src="./home.js?v=3"></script>

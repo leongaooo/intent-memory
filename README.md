@@ -14,6 +14,10 @@ intent-memory keeps the reason, the exception and the words the person used, in 
 
 If that is the failure you keep hitting: [star the repo](https://github.com/leongaooo/intent-memory). A star is how the next person choosing between another retrieval layer and "why did we set it to 50" finds this page.
 
+The same store can fail a pull request. Below is a real run in a repo of its own ([actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)): one job hits a recorded judgment and goes red, the other has nothing to collide with and passes. No install, no service, no token.
+
+<img src="https://leongaooo.github.io/intent-memory/gate-red-run.png" alt="GitHub Actions run summary: collision summary shows intent-memory review_existing with similarity 0.333 against the recorded judgment 订单列表默认每页 50 条; fresh summary shows record_new_evidence" width="696">
+
 `pipx run --spec intent-memory intent demo` runs four commands, read-only. The recording above is 12 seconds.
 
 ![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
@@ -27,8 +31,6 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 | Full context | It finds the offline exception. This run finishes in two minutes. |
 
 The demo above is that exception arriving: the store refuses to write, the person consents in their own words, one judgment goes in, and the next question comes back with it attached.
-
-A 21-second video of the same four commands, with captions: [intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4).
 
 ![The intent-memory site: a deep-space star-map, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
 
@@ -218,7 +220,7 @@ Do not skip the reason because it is obvious today. In six months it will not be
 The same store can gate a pull request. One step, no service, and it fails the job when the proposed line collides with a judgment you already recorded:
 
 ```yaml
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: .intent            # the store, committed; or "demo" to try it against the bundled one
     text: 订单列表每页 20 条  # or input: .github/proposal.json
@@ -227,7 +229,13 @@ The same store can gate a pull request. One step, no service, and it fails the j
 
 The step summary always shows a table — similarity, scope, the recorded judgment it hit. `fail-on: never` reports without failing; `next-action` and `candidates` are exposed as outputs so later steps can act. It reads the store and never writes it.
 
+A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
+
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.5` or a commit SHA where the check guards something you cannot re-review.
+
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
+
+**Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs the gate on its first commit, one job red on a real collision and one green on a fresh line, before you decide anything.
 
 ## Commands
 

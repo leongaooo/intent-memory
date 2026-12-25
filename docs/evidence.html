@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>intent-memory — 评测证据</title>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<meta name="description" content="Agent memory that remembers why. Reproducible evaluation results, no vendor numbers.">
+<meta name="description" content="记住判断理由的 Agent 记忆。可复跑的评测结果，不掺厂商数字。">
 <link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/evidence.html">
 <link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/evidence.en.html">
 
@@ -31,16 +31,16 @@
 
 <header>
   <div class="kicker">评测证据 / Evidence</div>
-  <h1>What does the <em>evidence</em> show?</h1>
+  <h1>评测<em>证据</em>说明了什么？</h1>
   <p class="lede">
-    Follow a checkout decision back to the March outage, then run the checks yourself.
-    The tests cover retrieval, exceptions and withdrawal. The time savings are illustrative.
+    跟着一笔下单决定回到三月那次故障，再自己跑一遍校验。
+    测试覆盖检索、例外与撤回；省下的时间为演示设定。
   </p>
   <div class="pills">
     <span class="pill"><b>MIT</b></span>
-    <span class="pill"><b>Python stdlib</b> only</span>
-    <span class="pill"><b>no</b> network calls</span>
-    <span class="pill"><b>no</b> embeddings</span>
+    <span class="pill"><b>仅</b> Python 标准库</span>
+    <span class="pill"><b>不</b> 联网调用</span>
+    <span class="pill"><b>不</b> 接嵌入向量</span>
     <span class="pill"><b>81</b> tests at v0.6.23</span>
     <span class="pill"><a href="./playground.html" style="color:inherit;text-decoration:none"><b>playground →</b> 六题体验</a></span>
   </div>
@@ -55,10 +55,7 @@
       还有那条边界：<em>在线下单最多 8 秒，离线任务除外</em>。<br>
       于是改成：<span class="good">超时不动，补一次退避重试</span>。
     </p>
-    <p class="promo-en">
-      In English: it was about to raise a timeout to 30s; one query surfaced the post-mortem of a March outage — plus the boundary that came with it
-      — and the agent rewrote its own action before writing. Nobody was woken up.
-    </p>    <p class="punch">这次不用叫醒值班的人。</p>
+    <p class="punch">这次不用叫醒值班的人。</p>
     <div class="applied">
       <span>它主动应用的那条判断</span>
       <code>在线下单超时 ≤ 8 秒 · 2026-03-11 雪崩复盘</code>
@@ -122,133 +119,127 @@ intent show --id e-c6ac1b1e-...
 </section>
 
 <section>
-  <h2>What was actually run</h2>
+  <h2>实际跑了什么</h2>
   <p class="sub">
-    The simulation lab builds synthetic projects in a temp directory, exercises the real CLI and
-    store, and scores each trial against the scenario author's own contract — not against search
-    relevance, and not against a model's self-report.
+    仿真实验在临时目录构造合成项目，跑真实 CLI 与存储，并按场景作者自己定的契约给每轮打分——
+    不按检索相关度，也不按模型自述。
   </p>
   <div class="grid g3">
     <div class="card fade">
       <div class="num">100<small>/ 100</small></div>
-      <div class="cap">checks passed · 5 seeds × 20 checks · 0 failed, 0 errored</div>
+      <div class="cap">校验通过 · 5 个种子 × 20 项 · 0 失败、0 报错</div>
     </div>
     <div class="card fade">
       <div class="num">4.2<small>s</small></div>
-      <div class="cap">wall clock for all five trials on one laptop core</div>
+      <div class="cap">五个试轮在单核笔记本上的总墙钟时间</div>
     </div>
     <div class="card fade">
       <div class="num">0<small>→ 5</small></div>
-      <div class="cap">cold store recalls 0 target judgments; learned store recalls 5 of 5</div>
+      <div class="cap">空存储召回 0 条目标判断；学习后的存储 5 条全召回</div>
     </div>
   </div>
   <p class="note">
-    <b>What this does not claim.</b> These are synthetic scenarios, not model agents.
-    The lab reports <code>synthetic_only: true</code> and <code>model_agents_evaluated: false</code>
-    in its own output. It proves the store and retrieval behave as specified under correction,
-    budget pressure, crash injection and concurrent writers. It does not prove your agent will
-    make better product decisions. It also does not run an agent-behaviour placebo — the report
-    says so itself: <code>improvement_over_cold: existence_only</code>. The distractor check only
-    shows that length alone cannot manufacture a hit.
+    <b>这里不声称什么。</b>这些是合成场景，不是模型 Agent。
+    实验在自身输出里标注 <code>synthetic_only: true</code>、<code>model_agents_evaluated: false</code>。
+    它只证明存储与检索在纠正、预算压力、故障注入和并发写入下按约定工作；不证明你的 Agent 会
+    做出更好的产品决策。它也没有跑 Agent 行为安慰剂对照——报告自己写明：
+    <code>improvement_over_cold: existence_only</code>。干扰项检查只说明：单凭篇幅造不出一次命中。
   </p>
 </section>
 
 <section>
-  <h2>The 20 checks, by what they break</h2>
-  <p class="sub">Each trial attacks a different failure mode. All five seeds must pass all of them.</p>
+  <h2>20 项校验，按失效模式分组</h2>
+  <p class="sub">每个试轮攻击一种不同的失效模式；五个种子都必须全部通过。</p>
   <table class="t2">
-    <thead><tr><th>Failure mode</th><th>What the trial forces</th></tr></thead>
+    <thead><tr><th>失效模式</th><th>试轮强制触发的情况</th></tr></thead>
     <tbody>
-      <tr><td>Unconsented writes</td><td><code>fresh_install_read_only</code> — a clean clone refuses to learn until authorization exists</td></tr>
-      <tr><td>Duplicate decisions</td><td><code>same_feedback_idempotent</code> — the same input twice produces one judgment</td></tr>
-      <tr><td>Corrections that don't retire</td><td><code>correction_retires_old_rule</code> — a superseding decision removes the old one from retrieval</td></tr>
-      <tr><td>Silent omission</td><td><code>budget_never_hides_omission</code> — hitting the character budget must say so, never drop a rule quietly</td></tr>
-      <tr><td>Lost exceptions</td><td><code>expand_retains_exceptions</code> — expanding a summary keeps scope and exclusions intact</td></tr>
-      <tr><td>Crash mid-commit</td><td><code>injected_commit_failure_observed</code> + <code>failed_commit_preserves_pending</code> + <code>recovery_reuses_event</code></td></tr>
-      <tr><td>Concurrent writers</td><td><code>concurrent_writer_rejected</code> — second writer is refused, not merged</td></tr>
-      <tr><td>A judge that agrees with everything</td><td><code>oracle_negative_controls</code> — 3 wrong answers injected, 3 caught</td></tr>
-      <tr><td>Length mistaken for content</td><td><code>equal_length_distractors_keep_recall</code> — five same-length unrelated rules are added; the target must still be the thing recalled, so the 0 → 5 delta cannot be a prompt-length effect</td></tr>
-      <tr><td>Unproven “verified” claims</td><td><code>unproven_verified_rejected</code> — you cannot mark something verified without evidence</td></tr>
+      <tr><td>未授权写入</td><td><code>fresh_install_read_only</code> — 干净克隆在出现授权前拒绝学习</td></tr>
+      <tr><td>重复判断</td><td><code>same_feedback_idempotent</code> — 同一输入给两次，只产生一条判断</td></tr>
+      <tr><td>未退役的纠正</td><td><code>correction_retires_old_rule</code> — 新判断取代后，旧判断移出检索</td></tr>
+      <tr><td>静默遗漏</td><td><code>budget_never_hides_omission</code> — 触达字数上限必须明示，绝不悄悄丢掉一条规则</td></tr>
+      <tr><td>丢失例外</td><td><code>expand_retains_exceptions</code> — 展开摘要时保留适用范围与例外</td></tr>
+      <tr><td>提交中途崩溃</td><td><code>injected_commit_failure_observed</code> + <code>failed_commit_preserves_pending</code> + <code>recovery_reuses_event</code></td></tr>
+      <tr><td>并发写入</td><td><code>concurrent_writer_rejected</code> — 第二个写入方被拒绝，不合并</td></tr>
+      <tr><td>全盘附和的裁判</td><td><code>oracle_negative_controls</code> — 注入 3 个错误答案，抓到 3 个</td></tr>
+      <tr><td>把篇幅当内容</td><td><code>equal_length_distractors_keep_recall</code> — 加入五条等长无关规则，目标仍须是被召回的那条；因此 0→5 的差值不能归因于提示长度</td></tr>
+      <tr><td>未经验证的「已验证」</td><td><code>unproven_verified_rejected</code> — 没有证据不能把某条标记为已验证</td></tr>
     </tbody>
   </table>
 </section>
 
 <section>
-  <h2>Three arms, 18 cases</h2>
+  <h2>三组对照，18 个用例</h2>
   <p class="sub">
-    The labs above ask whether the store behaves. This one asks something smaller: at the moment the
-    agent acts, is the line that makes the right action possible in front of it? 18 synthetic cases,
-    six of them controls that have no right answer and must return nothing.
+    上面的实验问存储是否守规矩；这一个问得更小：Agent 动手那一刻，
+    让正确动作成为可能的那条判断在不在它面前？18 个合成用例，其中 6 个是没有正确答案的对照，必须返回空。
   </p>
   <div class="grid g4">
     <div class="card fade">
-      <div class="num">0<small>records</small></div>
-      <div class="cap">No memory. 0 of 6 on the rule half, 0 of 6 where the exception is the answer.</div>
+      <div class="num">0<small>条</small></div>
+      <div class="cap">无记忆。规则半组 6 中 0；例外为答案的半组 6 中 0。</div>
     </div>
     <div class="card fade">
-      <div class="num">12<small>records</small></div>
-      <div class="cap">Rules file, statements only. 6 of 6 on the rule half, 0 of 6 on the exception half; every task pays all 12.</div>
+      <div class="num">12<small>条</small></div>
+      <div class="cap">仅规则陈述。规则半组 6 中 6；例外半组 6 中 0；每个任务都付全部 12 条。</div>
     </div>
     <div class="card fade">
-      <div class="num">12<small>records</small></div>
-      <div class="cap">Rules file, statements and exceptions. 6 of 6 both ways; still 12 records per task.</div>
+      <div class="num">12<small>条</small></div>
+      <div class="cap">规则陈述加例外。两组各 6 中 6；每个任务仍是 12 条。</div>
     </div>
     <div class="card fade">
-      <div class="num">1.33<small>records</small></div>
-      <div class="cap"><code>assess</code>. 6 of 6 both ways, and 0 of 6 controls flagged.</div>
+      <div class="num">1.33<small>条</small></div>
+      <div class="cap"><code>assess</code>。两组各 6 中 6；6 个对照无一误标。</div>
     </div>
-  </div>
   </div>
   <p class="note">
-    <b>What this does not claim.</b> It measures whether the right record is surfaced, not whether the
-    agent acts on it. Every positive case shares words with the record it aims at; a paraphrase that
-    swaps the words on both sides still misses, and that is written in the README's Limits rather than
-    papered over. The control half is the interesting part: <code>assess</code> returned a candidate on
-    0 of 6 unrelated tasks, and on 3 of 6 in the first run — the matcher was counting <code>to</code>
-    and <code>the</code> as words. Full method: <a href="https://github.com/leongaooo/intent-memory/blob/main/BENCHMARK.md">BENCHMARK.md</a>.
+    <b>这里不声称什么。</b>它衡量的是正确记录是否被摆出，不衡量 Agent 是否照做。
+    每个正例都与目标记录共享用词；两边都换了说法的改写仍会漏，这一点写在 README 的「限制」里，不粉饰。
+    对照半组才是关键：<code>assess</code> 在 6 个无关任务上召回候选 0 次，首轮曾是 6 中 3——
+    当时匹配器把 <code>to</code>、<code>the</code> 也算作词。完整方法见
+    <a href="https://github.com/leongaooo/intent-memory/blob/main/BENCHMARK.md">BENCHMARK.md</a>。
   </p>
 </section>
 
 <section>
-  <h2>Reproduce it</h2>
-  <p class="sub">No API key, no model, no network. Four commands, and the report refuses to overwrite an existing file so evidence stays intact.</p>
-<pre><span class="c"># 1. the unit and integration suite</span>
+  <h2>复跑方法</h2>
+  <p class="sub">不需要 API key、模型或网络。四条命令；报告拒绝覆盖已有文件，证据得以保留。</p>
+<pre><span class="c"># 1. 单元与集成测试</span>
 git clone https://github.com/leongaooo/intent-memory &amp;&amp; cd intent-memory
 python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 
-<span class="c"># 2. the synthetic lab — this page's numbers</span>
+<span class="c"># 2. 仿真实验——本页数字来源</span>
 python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output /tmp/sim.json
 
-<span class="c"># 3. inspect the machine-readable verdict</span>
+<span class="c"># 3. 查看机器可读结论</span>
 python -c "import json;d=json.load(open('/tmp/sim.json'));print(d['summary'],d['synthetic_only'],d['model_agents_evaluated'])
 
-<span class="c"># 4. the three-arm table above — rebuilds BENCHMARK.md</span>
+<span class="c"># 4. 上面的三组对照表——重建 BENCHMARK.md</span>
 python -X utf8 evals/memory_bench.py</pre>
 </section>
 
 <section>
-  <h2>Three labs, three different questions</h2>
+  <h2>三个实验，三个不同问题</h2>
   <table class="t3">
-    <thead><tr><th>Lab</th><th>Question</th><th>What it refuses to claim</th></tr></thead>
+    <thead><tr><th>实验</th><th>问题</th><th>拒绝声称什么</th></tr></thead>
     <tbody>
-      <tr><td><code>simulation_lab</code></td><td>Does the store obey its own contract under correction, budget, crash and concurrency?</td><td>Model quality. Runs offline; flags <code>synthetic_only</code>.</td></tr>
-      <tr><td><code>paired_lab</code></td><td>With answers sealed, does a learned store change task matching for the same task set?</td><td>Long-term causal benefit. before/after share tasks — only the store differs.</td></tr>
-      <tr><td><code>independent_lab</code></td><td>Does a separately-run executor still land the held-out task?</td><td>Anything the sealed-answer protocol cannot verify.</td></tr>
+      <tr><td><code>simulation_lab</code></td><td>在纠正、预算、崩溃与并发下，存储是否遵守自身契约？</td><td>模型质量。离线运行；标注 <code>synthetic_only</code>。</td></tr>
+      <tr><td><code>paired_lab</code></td><td>答案封存后，学习后的存储是否改变同一组任务的匹配？</td><td>长期因果收益。前后共用任务，唯一变量是存储。</td></tr>
+      <tr><td><code>independent_lab</code></td><td>独立运行的执行方是否仍命中留出任务？</td><td>封存答案协议无法验证的一切。</td></tr>
     </tbody>
   </table>
   <p class="note">
-    We publish the harness, not a leaderboard line. If the numbers here ever stop reproducing on
-    your machine, that is a bug in this project and worth an issue.
+    我们发布的是测试框架，不是榜单分数。如果这些数字在你机器上复现不出来，
+    那是本项目的 bug，值得提 issue。
   </p>
 </section>
 
 <section>
-  <h2>Install</h2>
-  <p><a href="./en.html#install">Connect Codex, Claude Code or Cursor →</a></p>
+  <h2>接入</h2>
+  <p><a href="./index.html#install">接入 Codex、Claude Code 或 Cursor →</a></p>
 <pre>git clone https://github.com/leongaooo/intent-memory &amp;&amp; cd intent-memory
 python -X utf8 scripts/intent.py init
 
-<span class="c"># read-only MCP, so your agent can ask before it acts</span>
+<span class="c"># 只读 MCP，让 Agent 动手前先询问</span>
 claude mcp add intent-memory -- python -X utf8 "$PWD/scripts/mcp_server.py"</pre>
 </section>
 
@@ -259,8 +250,8 @@ claude mcp add intent-memory -- python -X utf8 "$PWD/scripts/mcp_server.py"</pre
     <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/handbook.md">handbook</a>
   </div>
   <div class="stamp">
-    measured 2026-12-19 · commit ff2a393 · one Windows laptop, CPython 3.13<br>
-    synthetic · no model calls · raw report regenerable with the command above
+    测量于 2026-12-19 · commit ff2a393 · 一台 Windows 笔记本，CPython 3.13<br>
+    合成场景 · 无模型调用 · 原始报告可用上述命令复跑
   </div>
 </footer>
 

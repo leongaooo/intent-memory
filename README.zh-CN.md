@@ -12,6 +12,10 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 
 如果你正卡在这个毛病上：[给仓库点个 star](https://github.com/leongaooo/intent-memory)。下一个在两套记忆方案之间犹豫“当初为什么定 50”的人，就是靠它找到这里的。
 
+同一个库也能让 PR 变红。下面是它自己仓库里的一次真实运行（[actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)）：一个 job 撞上已记录的判断、红了；另一个没有可撞的、通过。不用安装、不用服务、不用 token。
+
+<img src="https://leongaooo.github.io/intent-memory/gate-red-run.png" alt="GitHub Actions 运行摘要：collision summary 显示 intent-memory review_existing，相似度 0.333，撞上「订单列表默认每页 50 条」；fresh summary 显示 record_new_evidence" width="696">
+
 `pipx run --spec intent-memory intent demo`：四条命令，只读。上面那段录了 12 秒。
 
 ![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
@@ -25,8 +29,6 @@ intent-memory 把判断存进本地库：理由、例外，以及本人当时说
 | 完整判断 | 查到离线任务例外，对账继续。本次用时两分钟。 |
 
 上面那段演示就是这条例外被找回来的过程：库拒写、本人授权、判断入库、下一次提问带回了它。
-
-同样四条命令的 21 秒视频，带字幕：[intent-memory-promo.mp4](https://leongaooo.github.io/intent-memory/intent-memory-promo.mp4)，B站也有（[BV1eASAzrEX5](https://www.bilibili.com/video/BV1eASAzrEX5/)）。
 
 ![官网首屏：深空星图背景，三档开关分别对应无记忆、只记规则、完整判断](https://leongaooo.github.io/intent-memory/hero-zh.png)
 
@@ -208,7 +210,7 @@ intent import apply --input import.json --expected-revision 12
 同一个库也能守 PR。一个 step，不用服务，提案撞上你定过的判断就红：
 
 ```yaml
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: .intent            # 提交进仓库的库；填 demo 就先用包自带的小库试
     text: 订单列表每页 20 条  # 也可以用 input: 指向提案 JSON
@@ -217,7 +219,13 @@ intent import apply --input import.json --expected-revision 12
 
 Step summary 永远有一张表：相似度、scope、命中的判断原文。`fail-on: never` 只报告不红；`next-action`、`candidates` 是输出，后面的 step 可以拿来用。它只读库，不写库。
 
+还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
+
+`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.5` 或 commit SHA。
+
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
+
+**三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑一遍——一个 job 真撞红、一个 job 通过，看完再决定要不要接。
 
 ## 命令
 
