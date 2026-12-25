@@ -54,3 +54,9 @@
 
 - 缺库不再红：新仓库第一次接 oot: .intent 还是空目录，以前直接 ::error:: 退出 1，看起来像门禁坏了；现在写一条 `no_store` 说明并成功退出，要严就写 `fail-on: strict`。
 - 版本号 0.7.5（`pyproject` / `version.json` / `server.json` 两处 / `llms.txt` / `facts.json`）。
+## 2026-12-25 · 曝光自动化（不再靠我记得提交）
+
+- 判断：PyPI 那 450/天 里大半是 mirror（7 天系统分布 null(mirror)=1701），不是人；GitHub 14 天只有 126 浏览。所以“优化 PyPI 页”是假动作，真正能做且不用登录的是**站点被搜索/答案引擎收进去**。
+- 做法：`publish.yml` 加 `indexnow` job，发版后从 `docs/sitemap.xml` 读 URL 提交给 IndexNow；凭证就是站点上公开的 `1323324…txt`，没有后台账号、没有 token。
+- 验证：run 51751399168 四个 job 全绿，日志 `IndexNow 200: 9 urls from sitemap`；手写一次提交也是 200。
+- 否决：GSC / Bing 后台手动提交（要本人登录），付费目录站（判死），视频（永久废弃）。
