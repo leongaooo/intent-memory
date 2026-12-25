@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence — intent-memory</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<meta name="description" content="Agent memory that remembers why. Reproducible evaluation results, no vendor numbers.">
+<link rel="canonical" href="https://leongaooo.github.io/intent-memory/evidence.en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/evidence.html">
+<link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/evidence.en.html">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="It isn't short on brains, it's short on memory">
+<meta property="og:description" content="Judgment memory for Claude Code / Cursor. Nine roles, six tasks, to see whether it remembers why you decided last time.">
+<meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.png">
+<meta property="og:url" content="https://leongaooo.github.io/intent-memory/evidence.en.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://leongaooo.github.io/intent-memory/og.png">
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./reading.css?v=4">
+</head>
+<body class="evidence" data-stars="quiet">
+<main class="wrap">
+<nav class="top">
+  <a href="./en.html">intent-memory</a>
+  <a href="./evidence.html" hreflang="zh-CN">中文</a>
+  <a href="./en/playground.html">Playground →</a>
+</nav>
+
+<header>
+  <div class="kicker">Evidence</div>
+  <h1>What does the <em>evidence</em> show?</h1>
+  <p class="lede">
+    Follow a checkout decision back to the March outage, then run the checks yourself.
+    The tests cover retrieval, exceptions and withdrawal. The time savings are illustrative.
+  </p>
+  <div class="pills">
+    <span class="pill"><b>MIT</b></span>
+    <span class="pill"><b>Python stdlib</b> only</span>
+    <span class="pill"><b>no</b> network calls</span>
+    <span class="pill"><b>no</b> embeddings</span>
+    <span class="pill"><b>81</b> tests at v0.6.23</span>
+    <span class="pill"><a href="./en/playground.html" style="color:inherit;text-decoration:none"><b>playground →</b> six tasks</a></span>
+  </div>
+</header>
+<section class="take">
+  <div class="take-in">
+    <div class="kicker">5-order demo · Order 1 · 23:41</div>
+    <p class="promo">
+      It was about to go live: <span class="bad">the timeout was being raised from 5s to 30s — recent requests kept timing out</span>.<br>
+      Before writing, it checked once and surfaced the March outage post-mortem
+      <mark>"don't raise it — 30s once dragged the gateway down; keep 8s"</mark>,
+      plus the boundary: <em>checkout caps at 8s, offline jobs are exempt</em>.<br>
+      So it rewrote the action: <span class="good">leave the timeout, add one backoff retry</span>.
+    </p>
+    <p class="punch">No one on call had to be woken up.</p>
+    <div class="applied">
+      <span>The judgment it applied on its own</span>
+      <code>Checkout timeout ≤ 8s · 2026-03-11 post-mortem</code>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What it saved that night</h2>
+  <p class="sub">
+    The model itself has no memory; intent-memory is the moment the prior judgment is handed back to it.
+    Same batch of 5 orders, same pipeline. Hits come from a real <code>assess</code> run (reproducible); the rework minutes are illustrative and labeled on the page, not measured values.
+  </p>
+  <div class="grid g4">
+    <div class="card fade">
+      <div class="num">60<small>min</small></div>
+      <div class="cap">Rework time saved in one night · 3 orders × their own rework minutes (20/15/25, illustrative)</div>
+    </div>
+    <div class="card fade">
+      <div class="num">3<small>→ 0 orders</small></div>
+      <div class="cap">Orders that would have been reworked → rewritten before the action was written</div>
+    </div>
+    <div class="card fade">
+      <div class="num">5<small>/ 5</small></div>
+      <div class="cap">Every order checked before writing · interruptions: 0</div>
+    </div>
+    <div class="card fade">
+      <div class="num">—</div>
+      <div class="cap">Satisfaction: no real-user sample yet; no number invented here</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Where the judgment goes after you change your mind</h2>
+  <p class="sub">
+    Withdrawing isn't deleting: it leaves retrieval but keeps a trace — who recorded it, when, why, who closed it, and the original words.
+    The three blocks below are one real run: same store, same write path; the output only drops the fields that didn't change.
+  </p>
+<pre><span class="c"># When recorded (memory_learn)</span>
+intent brief --query "API timeout"
+{"rules":[{"kind":"preference","statement":"API timeouts must not exceed 8 seconds",
+  "conditions":["public API"],"exclusions":["exports and batch jobs"]}]}
+
+<span class="c"># User changes mind (memory_withdraw, target is the id above)</span>
+{"operation":"withdraw","target":"e-c6ac1b1e-...",
+ "reason":"Moved to async retry; the timeout is no longer judged on this path",
+ "source":{"quote":"Scrap the timeout rule, switch to async retry."}}
+
+<span class="c"># Same query, same store</span>
+intent brief --query "API timeout"
+{"rules":[]}
+
+intent show --id e-c6ac1b1e-...
+{"statement":"API timeouts must not exceed 8 seconds","status":"withdrawn",
+ "closed_by_event":"e-ab41f7b0-...",
+ "source":{"quote":"This endpoint must not exceed eight seconds."}}</pre>
+  <p class="note">
+    There is no delete command on purpose: a removed judgment can't explain why it vanished, and the model only sees a blank. Withdrawal keeps "the user changed their mind, these were the original words" — more useful than blank.
+  </p>
+</section>
+
+<section>
+  <h2>What was actually run</h2>
+  <p class="sub">
+    The simulation lab builds synthetic projects in a temp directory, exercises the real CLI and
+    store, and scores each trial against the scenario author's own contract — not against search
+    relevance, and not against a model's self-report.
+  </p>
+  <div class="grid g3">
+    <div class="card fade">
+      <div class="num">100<small>/ 100</small></div>
+      <div class="cap">checks passed · 5 seeds × 20 checks · 0 failed, 0 errored</div>
+    </div>
+    <div class="card fade">
+      <div class="num">4.2<small>s</small></div>
+      <div class="cap">wall clock for all five trials on one laptop core</div>
+    </div>
+    <div class="card fade">
+      <div class="num">0<small>→ 5</small></div>
+      <div class="cap">cold store recalls 0 target judgments; learned store recalls 5 of 5</div>
+    </div>
+  </div>
+  <p class="note">
+    <b>What this does not claim.</b> These are synthetic scenarios, not model agents.
+    The lab reports <code>synthetic_only: true</code> and <code>model_agents_evaluated: false</code>
+    in its own output. It proves the store and retrieval behave as specified under correction,
+    budget pressure, crash injection and concurrent writers. It does not prove your agent will
+    make better product decisions. It also does not run an agent-behaviour placebo — the report
+    says so itself: <code>improvement_over_cold: existence_only</code>. The distractor check only
+    shows that length alone cannot manufacture a hit.
+  </p>
+</section>
+
+<section>
+  <h2>The 20 checks, by what they break</h2>
+  <p class="sub">Each trial attacks a different failure mode. All five seeds must pass all of them.</p>
+  <table class="t2">
+    <thead><tr><th>Failure mode</th><th>What the trial forces</th></tr></thead>
+    <tbody>
+      <tr><td>Unconsented writes</td><td><code>fresh_install_read_only</code> — a clean clone refuses to learn until authorization exists</td></tr>
+      <tr><td>Duplicate decisions</td><td><code>same_feedback_idempotent</code> — the same input twice produces one judgment</td></tr>
+      <tr><td>Corrections that don't retire</td><td><code>correction_retires_old_rule</code> — a superseding decision removes the old one from retrieval</td></tr>
+      <tr><td>Silent omission</td><td><code>budget_never_hides_omission</code> — hitting the character budget must say so, never drop a rule quietly</td></tr>
+      <tr><td>Lost exceptions</td><td><code>expand_retains_exceptions</code> — expanding a summary keeps scope and exclusions intact</td></tr>
+      <tr><td>Crash mid-commit</td><td><code>injected_commit_failure_observed</code> + <code>failed_commit_preserves_pending</code> + <code>recovery_reuses_event</code></td></tr>
+      <tr><td>Concurrent writers</td><td><code>concurrent_writer_rejected</code> — second writer is refused, not merged</td></tr>
+      <tr><td>A judge that agrees with everything</td><td><code>oracle_negative_controls</code> — 3 wrong answers injected, 3 caught</td></tr>
+      <tr><td>Length mistaken for content</td><td><code>equal_length_distractors_keep_recall</code> — five same-length unrelated rules are added; the target must still be the thing recalled, so the 0 → 5 delta cannot be a prompt-length effect</td></tr>
+      <tr><td>Unproven “verified” claims</td><td><code>unproven_verified_rejected</code> — you cannot mark something verified without evidence</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Three arms, 18 cases</h2>
+  <p class="sub">
+    The labs above ask whether the store behaves. This one asks something smaller: at the moment the
+    agent acts, is the line that makes the right action possible in front of it? 18 synthetic cases,
+    six of them controls that have no right answer and must return nothing.
+  </p>
+  <div class="grid g4">
+    <div class="card fade">
+      <div class="num">0<small>records</small></div>
+      <div class="cap">No memory. 0 of 6 on the rule half, 0 of 6 where the exception is the answer.</div>
+    </div>
+    <div class="card fade">
+      <div class="num">12<small>records</small></div>
+      <div class="cap">Rules file, statements only. 6 of 6 on the rule half, 0 of 6 on the exception half; every task pays all 12.</div>
+    </div>
+    <div class="card fade">
+      <div class="num">12<small>records</small></div>
+      <div class="cap">Rules file, statements and exceptions. 6 of 6 both ways; still 12 records per task.</div>
+    </div>
+    <div class="card fade">
+      <div class="num">1.33<small>records</small></div>
+      <div class="cap"><code>assess</code>. 6 of 6 both ways, and 0 of 6 controls flagged.</div>
+    </div>
+  </div>
+  </div>
+  <p class="note">
+    <b>What this does not claim.</b> It measures whether the right record is surfaced, not whether the
+    agent acts on it. Every positive case shares words with the record it aims at; a paraphrase that
+    swaps the words on both sides still misses, and that is written in the README's Limits rather than
+    papered over. The control half is the interesting part: <code>assess</code> returned a candidate on
+    0 of 6 unrelated tasks, and on 3 of 6 in the first run — the matcher was counting <code>to</code>
+    and <code>the</code> as words. Full method: <a href="https://github.com/leongaooo/intent-memory/blob/main/BENCHMARK.md">BENCHMARK.md</a>.
+  </p>
+</section>
+
+<section>
+  <h2>Reproduce it</h2>
+  <p class="sub">No API key, no model, no network. Four commands, and the report refuses to overwrite an existing file so evidence stays intact.</p>
+<pre><span class="c"># 1. the unit and integration suite</span>
+git clone https://github.com/leongaooo/intent-memory &amp;&amp; cd intent-memory
+python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
+
+<span class="c"># 2. the synthetic lab — this page's numbers</span>
+python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output /tmp/sim.json
+
+<span class="c"># 3. inspect the machine-readable verdict</span>
+python -c "import json;d=json.load(open('/tmp/sim.json'));print(d['summary'],d['synthetic_only'],d['model_agents_evaluated'])
+
+<span class="c"># 4. the three-arm table above — rebuilds BENCHMARK.md</span>
+python -X utf8 evals/memory_bench.py</pre>
+</section>
+
+<section>
+  <h2>Three labs, three different questions</h2>
+  <table class="t3">
+    <thead><tr><th>Lab</th><th>Question</th><th>What it refuses to claim</th></tr></thead>
+    <tbody>
+      <tr><td><code>simulation_lab</code></td><td>Does the store obey its own contract under correction, budget, crash and concurrency?</td><td>Model quality. Runs offline; flags <code>synthetic_only</code>.</td></tr>
+      <tr><td><code>paired_lab</code></td><td>With answers sealed, does a learned store change task matching for the same task set?</td><td>Long-term causal benefit. before/after share tasks — only the store differs.</td></tr>
+      <tr><td><code>independent_lab</code></td><td>Does a separately-run executor still land the held-out task?</td><td>Anything the sealed-answer protocol cannot verify.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">
+    We publish the harness, not a leaderboard line. If the numbers here ever stop reproducing on
+    your machine, that is a bug in this project and worth an issue.
+  </p>
+</section>
+
+<section>
+  <h2>Install</h2>
+  <p><a href="./en.html#install">Connect Codex, Claude Code or Cursor →</a></p>
+<pre>git clone https://github.com/leongaooo/intent-memory &amp;&amp; cd intent-memory
+python -X utf8 scripts/intent.py init
+
+<span class="c"># read-only MCP, so your agent can ask before it acts</span>
+claude mcp add intent-memory -- python -X utf8 "$PWD/scripts/mcp_server.py"</pre>
+</section>
+
+<footer>
+  <div>
+    <a href="https://github.com/leongaooo/intent-memory">github.com/leongaooo/intent-memory</a> ·
+    <a href="https://github.com/leongaooo/intent-memory/blob/main/README.md">README</a> ·
+    <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/handbook.md">handbook</a>
+  </div>
+  <div class="stamp">
+    measured 2026-12-19 · commit ff2a393 · one Windows laptop, CPython 3.13<br>
+    synthetic · no model calls · raw report regenerable with the command above
+  </div>
+</footer>
+
+</main>
+<script src="./stars.js?v=20"></script>
+</body>
+</html>

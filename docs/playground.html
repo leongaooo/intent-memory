@@ -24,7 +24,7 @@
     line-height: 1.55; -webkit-font-smoothing: antialiased; min-height: 100vh;
     font-feature-settings: "tnum"; overflow-x: hidden;
   }
-  .wrap { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 26px 28px 90px; }
+  .wrap { position: relative; z-index: 2; max-width: var(--content-w); width: min(100% - 2 * var(--content-pad), var(--content-w)); margin: 0 auto; padding: 26px 0 90px; }
 
   /* ---------- 顶栏 ---------- */
   .top { display: flex; justify-content: space-between; align-items: center; gap: 18px; font-size: 15px; color: var(--faint); }
@@ -1063,12 +1063,12 @@
 @media (min-width: 960px){
   .pickrole.roles{
     grid-template-columns: repeat(4, minmax(0,1fr)) !important;
-    gap: 0 34px !important; max-width:1080px !important;
+    gap: 20px 34px !important; max-width:1080px !important;
   }
-  .pickrole.roles .rcard{ grid-template-columns:26px 1fr !important; gap:12px !important; padding:12px 4px 12px 12px !important; }
+  .pickrole.roles .rcard{ grid-template-columns:26px 1fr !important; gap:12px !important; padding:20px 22px !important; min-height:150px; }
   .pickrole.roles .rcard .rtxt .eg{ display:none !important; }
   .pickrole.roles .rcard .rtxt b{ font-size:22px !important; }
-  .pickrole.roles .rcard .rtxt .d{ font-size:13px !important; margin-top:2px !important; }
+  .pickrole.roles .rcard .rtxt .d{ font-size:13px !important; margin-top:6px !important; }
   .pickrole.roles .rcard:nth-last-child(-n+5) {
     border-bottom: 1px solid var(--line) !important;
   }
@@ -1180,8 +1180,8 @@
     }
   }
 </style>
-<link rel="stylesheet" href="./theme.css?v=4">
-<link rel="stylesheet" href="./setup.css?v=5">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./setup.css?v=6">
 <link rel="stylesheet" href="./play.css?v=3">
 <style>
 /* v8 统一收口：按钮圆角对齐，对局 / 结算区块用一致的轻量面板 */
@@ -3974,7 +3974,7 @@ const DATA = {
 }
 .linkbtn.skip{ margin:0 0 0 16px; }
 </style>
-<script src="./stars.js?v=13"></script>
+<script src="./stars.js?v=20"></script>
 </body>
 </html>
 

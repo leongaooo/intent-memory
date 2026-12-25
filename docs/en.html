@@ -8,7 +8,7 @@
    "operatingSystem":"macOS, Linux, Windows",
    "programmingLanguage":"Python",
    "license":"https://opensource.org/licenses/MIT",
-   "softwareVersion":"0.7.3",
+   "softwareVersion":"0.7.9",
    "url":"https://leongaooo.github.io/intent-memory/",
    "installUrl":"https://pypi.org/project/intent-memory/",
    "downloadUrl":"https://pypi.org/project/intent-memory/",
@@ -22,15 +22,27 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+(function () {
+  try {
+    var forced = new URLSearchParams(location.search).get('lang');
+    var saved = localStorage.getItem('im-lang');
+    var pref = forced || saved;
+    var nav = (navigator.language || 'zh').toLowerCase();
+    var wantZh = pref ? pref === 'zh' : nav.indexOf('zh') === 0;
+    if (wantZh) location.replace('./index.html' + (forced ? '?lang=zh' : ''));
+  } catch (e) {}
+})();
+</script>
 <title>intent-memory · a judgment memory for coding agents</title>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<meta name="description" content="Six coding tasks, three states: without memory, with memory, and with the rule but not the exception. Toggle and watch the same tasks change verdicts.">
+<meta name="description" content="Across sessions, the agent can look up the rules, reasons and exceptions already settled here — what was decided, why, and where it stops applying.">
 <link rel="canonical" href="https://leongaooo.github.io/intent-memory/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/">
 <link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/en.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="A judgment memory for coding agents">
-<meta property="og:description" content="See how a coding agent handles six tasks when it can look up the reason and the exception behind a rule.">
+<meta property="og:description" content="Decisions, reasons and exceptions kept locally; an agent looks them back up in a new session.">
 <meta property="og:url" content="https://leongaooo.github.io/intent-memory/en.html">
 <meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.en.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -39,7 +51,7 @@
 "url":"https://leongaooo.github.io/intent-memory/en.html","applicationCategory":"DeveloperApplication",
 "operatingSystem":"Any","inLanguage":"en","isAccessibleForFree":true,"license":"https://opensource.org/licenses/MIT",
 "codeRepository":"https://github.com/leongaooo/intent-memory",
-"description":"Six coding tasks shown three ways: an agent without memory, with a judgment memory, and with the rule stored but not its exception.",
+"description":"The decision, its reason, scope and exceptions stay in a local store; the agent checks what you settled before it acts.",
 "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <script type="application/ld+json">
@@ -52,9 +64,9 @@
 ]}
 </script>
 <meta name="theme-color" content="#070a12">
-<link rel="stylesheet" href="./theme.css?v=4">
-<link rel="stylesheet" href="./home.css?v=4">
-<link rel="stylesheet" href="./setup.css?v=5">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./home.css?v=6">
+<link rel="stylesheet" href="./setup.css?v=6">
 </head>
 <body>
 <header class="hero">
@@ -88,8 +100,8 @@
       </svg>
       intent-memory
     </span>
-    <a class="evidence" href="./evidence.html">Evidence</a>
-    <a href="./" hreflang="zh-CN">中文</a>
+    <a class="evidence" href="./evidence.en.html">Evidence</a>
+    <a href="./" hreflang="zh-CN" onclick="localStorage.setItem('im-lang','zh')">中文</a>
     <a href="https://github.com/leongaooo/intent-memory">GitHub ↗</a>
   </nav>
   <div class="opening">
@@ -138,6 +150,12 @@
       <a class="primary" href="./en/playground.html">Try read-only QA →</a>
       <a href="#install">Set up my project</a>
     </div>
+    <div class="guide-path rise" style="--d:.5s">
+      <span>Explore without installing:</span>
+      <a href="./en/playground.html">QA walkthrough</a>
+      <a href="./evidence.en.html">Evidence</a>
+      <a href="./note-memory-of-judgement.en.html">Why this exists</a>
+    </div>
   </div>
   <a class="chapter" href="#record">Back to March ↓</a>
 </header>
@@ -145,7 +163,7 @@
   <section id="record">
     <div class="content">
       <div class="reveal">
-        <p class="eyebrow">March 11 · Checkout review <a href="./evidence.html">Synthetic example (中文)</a></p>
+        <p class="eyebrow">March 11 · Checkout review <a href="./evidence.en.html">Synthetic example</a></p>
         <h2>The gateway ran out of threads.</h2>
         <p class="prose">The team raised the checkout timeout to 30 seconds. Slow requests held on to every gateway thread. New orders couldn’t get through. The team set an eight-second limit.</p>
       </div>
@@ -231,7 +249,7 @@
         <code id="demo-command">pipx run --spec intent-memory intent demo</code>
         <button type="button" data-copy-id="demo-command" aria-live="polite">Copy demo command</button>
       </div>
-      <p class="setup-note">For your project, <code>intent init</code> creates a local store in <code>~/.intent-memory</code> by default. If you set <code>INTENT_HOME</code>, use the same absolute path for CLI and MCP. New stores block learning until you consent with <code>intent authorize --source … --quote …</code>. This enables writes across the store. <code>intent authorize --off</code> stops writes and keeps history.</p>
+      <p class="setup-note">By default, <code>intent init</code> creates a store in <code>~/.intent-memory</code>; if you set <code>INTENT_HOME</code>, CLI and MCP share the same absolute path. New stores block learning until <code>intent authorize --source … --quote …</code> consents; <code>--off</code> stops writes and keeps history.</p>
       <div class="clients" role="radiogroup" aria-label="Choose your coding tool">
         <label><input type="radio" name="client" value="codex" checked><span>Codex</span></label>
         <label><input type="radio" name="client" value="claude-code"><span>Claude Code</span></label>
@@ -282,7 +300,7 @@ intent init
         </div>
         <p>Four rows: store, project, hook, skill. A failure in any of the first three means the install is not usable, and that row carries the next command. Piped output stays JSON. The CLI prints these rows in Chinese; the wording above is translated. This has only been verified on one machine so far — <a href="https://github.com/leongaooo/intent-memory/issues/40">paste your four lines</a>, or open a PR adding a file under <code>testing/reports/</code> and it merges with your name on it.</p>
       </div>
-      <p class="setup-note">Already connected? Keep your current store and follow the guide to verify a decision ID in a fresh chat. Claude Code and Codex CLI retrieved a synthetic decision in fresh chats without being told which tool to use. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested. <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">Client checks (中文)</a> · <a href="./evidence.html">Synthetic checks (中文)</a></p>
+      <p class="setup-note">Already connected? Keep your current store and follow the guide to verify a decision ID in a fresh chat. Claude Code and Codex CLI retrieved a synthetic decision in fresh chats without being told which tool to use. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested. <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">Client checks (中文)</a> · <a href="./evidence.en.html">Synthetic checks</a></p>
     </div>
     <details class="guide" id="diff">
       <summary>How can I check it in a new session?</summary>
@@ -305,7 +323,7 @@ cd intent-memory
 python -X utf8 evals/verify_scenarios.py docs/playground.data.json
 python -X utf8 -m unittest discover -s evals -p "test_*.py"
 python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.json</pre>
-      <p>The final command runs a synthetic experiment without a model. Use a fresh output filename for each run. <a href="./evidence.html">See the evidence →</a></p>
+      <p>The final command runs a synthetic experiment without a model. Use a fresh output filename for each run. <a href="./evidence.en.html">See the evidence →</a></p>
     </details>
   </section>
 </main>
@@ -316,12 +334,12 @@ python -X utf8 evals/simulation_lab.py --seeds "11,29,47,53,71" --output sim.jso
     <a href="./en/playground.html">Try six QA tasks</a>
     <a href="./playground.html" hreflang="zh-CN">All roles (Chinese)</a>
     <a href="./note-memory-of-judgement.en.html">Why I built it</a>
-    <a href="./evidence.html">Evidence</a>
+    <a href="./evidence.en.html">Evidence</a>
   </div>
-  <p>intent-memory · MIT · v0.7.3 · Checkout and reconciliation are demo scenarios.</p>
+  <p>intent-memory · MIT · v0.7.9 · Checkout and reconciliation are demo scenarios.</p>
 </footer>
 <script src="./setup.js"></script>
 <script src="./home.js?v=3"></script>
-<script src="./stars.js?v=13"></script>
+<script src="./stars.js?v=20"></script>
 </body>
 </html>

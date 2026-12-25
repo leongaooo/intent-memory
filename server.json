@@ -3,7 +3,7 @@
   "name": "io.github.leongaooo/intent-memory",
   "title": "Intent Memory",
   "description": "Agent memory: judgments with reason, scope and exceptions. Three reads, two gated writes.",
-  "version": "0.7.3",
+  "version": "0.7.10",
   "websiteUrl": "https://leongaooo.github.io/intent-memory/",
   "repository": {
     "url": "https://github.com/leongaooo/intent-memory",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "intent-memory",
-      "version": "0.7.3",
+      "version": "0.7.10",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

@@ -38,3 +38,34 @@ jobs:
       - name: Applicability benchmark must hold its guard
         if: matrix.python-version == '3.12'
         run: python -X utf8 evals/applicability_bench.py --check
+
+  action-selftest:
+    # The action is the artifact people copy into their own workflow, so it gets
+    # exercised here on a real runner: once against a statement that must collide,
+    # once against one that must not. No store to prepare, root: demo.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: A colliding proposal must fail the job
+        id: collision
+        continue-on-error: true
+        uses: ./
+        with:
+          root: demo
+          text: 订单列表每页 20 条，和系统默认保持一致
+          project: demo-orders
+      - name: A fresh proposal must pass
+        id: fresh
+        uses: ./
+        with:
+          root: demo
+          text: 日志保留 30 天，超期自动清理
+          project: demo-orders
+      - name: Assert both verdicts
+        run: |
+          set -euo pipefail
+          test "${{ steps.collision.outcome }}" = "failure"
+          test "${{ steps.collision.outputs.next-action }}" = "review_existing"
+          test "${{ steps.collision.outputs.candidates }}" != "0"
+          test "${{ steps.fresh.outcome }}" = "success"
+

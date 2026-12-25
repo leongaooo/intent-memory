@@ -30,6 +30,10 @@
 
   --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* 全站统一版心：同一最大宽度、对称两侧留白；背景与装饰向两侧铺满。 */
+  --content-w: 1080px;
+  --content-pad: clamp(20px, 4.5vw, 96px);
 }
 
 * { box-sizing: border-box; }

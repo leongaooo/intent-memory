@@ -129,8 +129,8 @@
     .row{gap:10px}
   }
 </style>
-<link rel="stylesheet" href="../theme.css?v=4">
-<link rel="stylesheet" href="../setup.css?v=5">
+<link rel="stylesheet" href="../theme.css?v=5">
+<link rel="stylesheet" href="../setup.css?v=6">
 <link rel="stylesheet" href="../play.css?v=3">
 <script defer src="../setup.js"></script>
 </head>
@@ -198,7 +198,7 @@
     <div class="bill">
       <h2>Same afternoon, two endings.</h2>
       <p class="sub">Two of the six are ordinary bookkeeping. Four go wrong without the store, and two of those four are the same mistake — the skipped test case counted as passed, once on the first pass and again in the rollup. Where it has nothing on file it stays quiet and lets the line through: task 2 and task 4.</p>
-      <p class="sub">Scripted QA example. Rework times are estimates, not measured savings. <a href="../evidence.html">Synthetic checks (中文)</a> · <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">Client checks (中文)</a></p>
+      <p class="sub">Scripted QA example. Rework times are estimates, not measured savings. <a href="../evidence.en.html">Synthetic checks</a> · <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/product-iteration.md#client-checks">Client checks (中文)</a></p>
       <div class="bills">
         <div class="bcell off">
           <div class="n" id="bOff">45 min</div>
@@ -225,7 +225,7 @@
           <code id="demo-command">pipx run --spec intent-memory intent demo</code>
           <button type="button" data-copy-id="demo-command" aria-live="polite">Copy demo command</button>
         </div>
-        <p class="setup-note">For your project, <code>intent init</code> creates a local store in <code>~/.intent-memory</code> by default. If you set <code>INTENT_HOME</code>, use the same absolute path for CLI and MCP. New stores block learning until you consent with <code>intent authorize --source … --quote …</code>. This enables writes across the store. <code>intent authorize --off</code> stops writes and keeps history.</p>
+        <p class="setup-note">By default, <code>intent init</code> creates a store in <code>~/.intent-memory</code>; if you set <code>INTENT_HOME</code>, CLI and MCP share the same absolute path. New stores block learning until <code>intent authorize --source … --quote …</code> consents; <code>--off</code> stops writes and keeps history.</p>
         <div class="clients" role="radiogroup" aria-label="Choose your coding tool">
           <label><input type="radio" name="client" value="codex" checked><span>Codex</span></label>
           <label><input type="radio" name="client" value="claude-code"><span>Claude Code</span></label>
@@ -273,7 +273,7 @@ intent init
   <footer>
     <span>MIT · Python standard library only · no network calls</span>
     <span>
-      <a href="https://pypi.org/project/intent-memory/">PyPI 0.6.23</a> ·
+      <a href="https://pypi.org/project/intent-memory/">PyPI</a> ·
       <a href="https://glama.ai/mcp/servers/leongaooo/intent-memory">Glama</a>
     </span>
   </footer>
@@ -436,6 +436,6 @@ document.addEventListener("keydown", e => {
   }
 });
 </script>
-<script src="../stars.js?v=13"></script>
+<script src="../stars.js?v=20"></script>
 </body>
 </html>

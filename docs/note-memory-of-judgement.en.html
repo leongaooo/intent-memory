@@ -24,8 +24,8 @@
 </script>
 
 <meta name="theme-color" content="#070a12">
-<link rel="stylesheet" href="./theme.css?v=4">
-<link rel="stylesheet" href="./reading.css?v=3">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./reading.css?v=4">
 </head>
 <body data-stars="quiet">
 <main class="wrap">
@@ -40,7 +40,7 @@
   <p>Three weeks later, fresh session, same endpoint: it changed 50 back to 20. The reasoning read well — defaults should be conservative, don't pull a huge result set in one go.</p>
   <p>The 50 was mine. Ops exports three thousand orders at a time; 20 rows means a hundred and fifty pages of clicking. The agent didn't know that, and there was nowhere to look. Nothing in the repo said "50, because of the export path."</p>
   <p>It isn't short on brains. What it can't retrieve is who decided this, why, and under what conditions — plus the layer that matters more than any of them: the conditions where the decision stops applying.</p>
-  <p>I call those two layers judgment memory, and I built a small open-source project around them: intent-memory, v0.6.9, MIT.</p>
+  <p>I call those two layers judgment memory, and I built a small open-source project around them: intent-memory, MIT.</p>
 
   <h2>What a judgment looks like</h2>
   <p>One entry has three fields:</p>
@@ -64,7 +64,7 @@
   <p>On recall I lose by design. They store millions of facts; this stores a few hundred judgments. If recall is what you need, use them.</p>
 
   <h2>Try it</h2>
-  <p>The demo needs no install: <a href="en.html">six coding tasks, three toggles</a> — or the <a href="playground.html">full playground with nine roles</a> (Chinese). Left is the agent deciding alone, right is the same task after it checks one line. Hit or miss comes from a real <code>assess</code> call; the saved minutes are estimates by task size, and the page says so.</p>
+  <p>The demo needs no install: <a href="en.html">six coding tasks, three toggles</a> — or the <a href="./playground.html">full playground (nine roles, Chinese)</a>. Left is the agent deciding alone, right is the same task after it checks one line. Hit or miss comes from a real <code>assess</code> call; the saved minutes are estimates by task size, and the page says so.</p>
   <p>To install: clone, run <code>init</code>, restart the editor. To have the agent query on its own, add the MCP config — there's a working one in <code>examples/claude-code</code>.</p>
   <p>If you want to see a hit without installing anything, the repo ships a read-only demo store:</p>
   <pre><code>git clone https://github.com/leongaooo/intent-memory
@@ -77,11 +77,11 @@ python3 -X utf8 scripts/intent.py --root examples/demo-store assess \
 
   <div class="next">
     <a href="en.html">Demo</a>
-    <a href="evidence.html">Evidence</a>
+    <a href="evidence.en.html">Evidence</a>
     <a href="https://github.com/leongaooo/intent-memory">GitHub</a>
     <a href="note-memory-of-judgement.html">中文版</a>
   </div>
 </main>
-<script src="./stars.js?v=13"></script>
+<script src="./stars.js?v=20"></script>
 </body>
 </html>

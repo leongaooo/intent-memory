@@ -1,0 +1,194 @@
+name: intent-memory judgment gate
+description: Fail a pull request when a proposed rule contradicts a judgment already recorded in the store
+author: leongaooo
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  root:
+    description: Path to the store (the directory that holds data/state.json); use "demo" to try it against the bundled demo store
+    required: false
+    default: .intent
+  input:
+    description: Path to a proposal JSON (same shape as `intent assess --input`); wins over `text`
+    required: false
+    default: ""
+  text:
+    description: A one-line statement to check when you have no proposal JSON; the action builds one
+    required: false
+    default: ""
+  project:
+    description: Project id for the proposal built from `text`
+    required: false
+    default: default
+  fail-on:
+    description: "review_existing (default) fails the job on a collision; never only reports; strict also fails when the store is missing"
+    required: false
+    default: review_existing
+  version:
+    description: PyPI version to install; empty means the latest release
+    required: false
+    default: ""
+  python:
+    description: Interpreter used to build the venv; auto-detected when empty
+    required: false
+    default: ""
+
+outputs:
+  next-action:
+    description: What `intent assess` decided, e.g. review_existing or record_proposal
+    value: ${{ steps.gate.outputs.next_action }}
+  candidates:
+    description: How many recorded judgments the proposal collides with
+    value: ${{ steps.gate.outputs.candidates }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install the CLI in an isolated venv
+      id: cli
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_PYTHON: ${{ inputs.python }}
+      run: |
+        set -euo pipefail
+        py="${INPUT_PYTHON:-}"
+        if [ -z "$py" ]; then
+          py="$(command -v python3 || command -v python || true)"
+        fi
+        if [ -z "$py" ]; then
+          echo "::error::No Python interpreter found. Set the 'python' input." >&2
+          exit 1
+        fi
+        venv="$RUNNER_TEMP/intent-memory-venv"
+        "$py" -m venv "$venv"
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          bindir="$venv/Scripts"
+        else
+          bindir="$venv/bin"
+        fi
+        spec="intent-memory"
+        if [ -n "$INPUT_VERSION" ]; then spec="intent-memory==$INPUT_VERSION"; fi
+        "$bindir/python" -m pip install --quiet --disable-pip-version-check "$spec"
+        demo="$("$bindir/python" -c 'import intent_memory,pathlib;print(pathlib.Path(intent_memory.__file__).parent/"demo-store")')"
+        {
+          echo "bindir=$bindir"
+          echo "python=$bindir/python"
+          echo "intent=$bindir/intent"
+          echo "demostore=$demo"
+        } >> "$GITHUB_OUTPUT"
+        "$bindir/intent" --version
+
+    - name: Check the proposal against the store
+      id: gate
+      shell: bash
+      env:
+        PYBIN: ${{ steps.cli.outputs.python }}
+        INTENT_BIN: ${{ steps.cli.outputs.intent }}
+        DEMOSTORE: ${{ steps.cli.outputs.demostore }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_INPUT: ${{ inputs.input }}
+        INPUT_TEXT: ${{ inputs.text }}
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set -euo pipefail
+        root="${INPUT_ROOT:-.intent}"
+        if [ "$root" = "demo" ]; then
+          root="$RUNNER_TEMP/intent-demo-store"
+          rm -rf "$root"
+          cp -R "$DEMOSTORE" "$root"
+          echo "Using the bundled demo store (read-only copy)."
+        fi
+        if [ ! -f "$root/data/state.json" ]; then
+          # A repo that has not committed a store yet is a setup state, not a
+          # finding. Turning the job red here teaches people the gate is broken.
+          echo "::notice::No store at '$root'. Nothing to collide with yet."
+          {
+            echo "### intent-memory: \`no_store\`"
+            echo ""
+            echo "No store at \`$root\`, so this run had nothing to check against."
+            echo ""
+            echo "- \`pipx run --spec intent-memory intent init\` creates one; commit the directory."
+            echo "- \`root: demo\` runs the gate against the bundled store instead."
+            echo "- \`fail-on: strict\` makes a missing store fail the job."
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          {
+            echo "next_action=no_store"
+            echo "candidates=0"
+          } >> "${GITHUB_OUTPUT:-/dev/null}"
+          if [ "${INPUT_FAIL_ON:-review_existing}" = "strict" ]; then
+            echo "::error::No store at '$root' and fail-on=strict." >&2
+            exit 1
+          fi
+          exit 0
+        fi
+        input="${INPUT_INPUT:-}"
+        if [ -z "$input" ]; then
+          if [ -z "${INPUT_TEXT:-}" ]; then
+            echo "::error::Give either 'input' (a proposal JSON path) or 'text' (a one-line statement)." >&2
+            exit 1
+          fi
+          input="$RUNNER_TEMP/intent-proposal.json"
+          "$PYBIN" - "$input" "$INPUT_TEXT" "${INPUT_PROJECT:-default}" <<'PY'
+        import json, sys
+        target, statement, project = sys.argv[1], sys.argv[2], sys.argv[3]
+        proposal = {
+            "kind": "project-decision",
+            "operation": "upsert",
+            "scope": "project",
+            "project_id": project,
+            "statement": statement,
+            "reason": "proposed in CI",
+            "conditions": ["proposed by a pull request"],
+            "exclusions": ["not yet agreed by the owner"],
+            "source": {"type": "explicit_user", "reference": "CI proposal", "quote": statement},
+            "status": "active",
+            "supersedes": None,
+            "target": None,
+        }
+        with open(target, "w", encoding="utf-8") as handle:
+            json.dump(proposal, handle, ensure_ascii=False)
+        PY
+        fi
+        result="$RUNNER_TEMP/intent-assess.json"
+        if ! "$INTENT_BIN" --root "$root" assess --input "$input" > "$result"; then
+          echo "::error::intent assess failed; see the log above." >&2
+          exit 1
+        fi
+        "$PYBIN" - "$result" <<'PY'
+        import json, os, pathlib, sys
+        data = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        candidates = data.get("candidates") or []
+        next_action = data.get("next_action") or "unknown"
+        lines = [f"### intent-memory: `{next_action}`", ""]
+        if candidates:
+            lines += ["| similarity | scope | recorded judgment |", "|---|---|---|"]
+            for row in candidates:
+                statement = (row.get("statement") or "").replace("|", "\\|")
+                lines.append(f"| {row.get('similarity')} | {row.get('scope')} | {statement} |")
+            lines += ["", "Fix the code, or review the judgment with the owner — do not merge past it silently."]
+        else:
+            lines.append("No recorded judgment collides with this proposal.")
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            pathlib.Path(summary).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+            handle.write(f"next_action={next_action}\n")
+            handle.write(f"candidates={len(candidates)}\n")
+        with open(os.path.join(os.environ["RUNNER_TEMP"], "intent-next-action.txt"), "w", encoding="utf-8") as handle:
+            handle.write(next_action)
+        print("\n".join(lines))
+        PY
+        next_action="$(cat "$RUNNER_TEMP/intent-next-action.txt")"
+        if [ "${INPUT_FAIL_ON:-review_existing}" = "never" ]; then
+          echo "fail-on=never: reporting only."
+          exit 0
+        fi
+        if [ "$next_action" = "review_existing" ]; then
+          echo "::error::This proposal collides with a judgment already recorded. Review it with the owner instead of merging."
+          exit 1
+        fi
+        echo "No collision: $next_action"
