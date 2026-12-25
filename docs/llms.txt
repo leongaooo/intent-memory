@@ -44,8 +44,8 @@ A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @
 ## Pages
 
 - [Project page](https://leongaooo.github.io/intent-memory/): what one stored judgment looks like, the moment it pays off, and the third state
-- [Demo, English](https://leongaooo.github.io/intent-memory/en.html): six coding tasks, three states — without it, with it, and with the rule but not the exception (`?state=rule` opens on the third)
-- [Playground, Chinese](https://leongaooo.github.io/intent-memory/playground.html): six everyday tasks per role, eight roles, with and without the lookup, side by side
+- [Project page, English](https://leongaooo.github.io/intent-memory/en.html): English version — what one stored judgment looks like, the moment it pays off, and the third state
+- [Playground, Chinese](https://leongaooo.github.io/intent-memory/playground.html): nine roles, six everyday tasks each, with and without the lookup, side by side
 - [Long form, English](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): why a conclusion alone is not enough, and three things the author got wrong
 - [Long form, Chinese](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html): the same story, written separately rather than translated
 - [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 60 unit tests, and a claims block stating what the project does not support
