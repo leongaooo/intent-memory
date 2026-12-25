@@ -214,6 +214,28 @@ def _default_root() -> Path:
     return Path.home() / ".intent-memory"
 
 
+def run_error_text(exc: Exception) -> str:
+    """把 CLI 的报错原话交给客户端，别附带 Python 异常类名。
+
+    `run_cli` 把 CLI 的 stderr 原样收进 `RuntimeError`，那通常是一段 JSON
+    （`{"error": "Unknown project; …"}`）。要读的是那句话本身：`RuntimeError:` 前缀
+    只会让客户端以为服务坏了，而不是「这个项目没登记」。
+    """
+    message = str(exc).strip()
+    try:
+        payload = json.loads(message)
+    except ValueError:
+        payload = None
+    if isinstance(payload, dict):
+        for key in ("error", "message", "detail"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    if message:
+        return message
+    return type(exc).__name__
+
+
 def run_cli(root: Path, argv: list[str]) -> dict:
     """Call the skill CLI and return its parsed JSON result."""
     # The store selects data only. Use the CLI shipped with this server even
@@ -228,9 +250,18 @@ def run_cli(root: Path, argv: list[str]) -> dict:
         env=dict(os.environ, PYTHONIOENCODING="utf-8"),
     )
     out = (proc.stdout or "").strip()
-    if not out:
-        raise RuntimeError((proc.stderr or "empty CLI output").strip())
-    return json.loads(out)
+    # CLI 的约定：成功打结果 JSON，失败打 `{"error": …}`（退出码非 0）。报错也走 stdout，
+    # 所以不能只看"有没有输出"：把它当成一次成功的调用，客户端读到的是一份带 error 的"结果"。
+    # `check` 在"不可用"时也退 1，但打的是报告本体（没有 error 键），那份要照常交出去。
+    payload = None
+    if out:
+        try:
+            payload = json.loads(out)
+        except ValueError:
+            payload = None
+    if isinstance(payload, dict) and "error" not in payload:
+        return payload
+    raise RuntimeError(out or (proc.stderr or "empty CLI output").strip())
 
 
 def handle_call(root: Path, name: str, args: dict) -> str:
@@ -421,12 +452,23 @@ def serve(root: Path) -> int:
         elif method == "tools/call":
             params = request.get("params") or {}
             name = params.get("name")
+            if name not in {tool["name"] for tool in TOOLS}:
+                # 写错工具名时别让客户端看到 `KeyError`：按协议回 -32602，并列出真的有哪些。
+                error = {
+                    "code": -32602,
+                    "message": (
+                        f"unknown tool: {name}; available: "
+                        + ", ".join(tool["name"] for tool in TOOLS)
+                    ),
+                }
+                print(json.dumps(reply(message_id, error=error)), flush=True)
+                continue
             try:
                 text = handle_call(root, name, params.get("arguments") or {})
                 result = {"content": [{"type": "text", "text": text}], "isError": False}
             except Exception as exc:  # surface store errors to the client, not the log
                 result = {
-                    "content": [{"type": "text", "text": f"{type(exc).__name__}: {exc}"}],
+                    "content": [{"type": "text", "text": run_error_text(exc)}],
                     "isError": True,
                 }
         else:
