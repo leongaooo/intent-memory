@@ -68,7 +68,7 @@ Step summary 里永远有一张表：相似度、scope、命中的判断原文�
 
 ## CI 里踩过的坑
 
-- `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check --json | jq '.ok, .usable'`。
+- `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check | jq '.ok, .usable'`——管道里没有终端，默认就输出 JSON（没有 `--json` 这个参数）。
 - 0.7.5 起库没提交不再是失败：summary 写 `no_store` 并通过；要它红就 `fail-on: strict`。（0.7.4 及更早会直接 `::error::` 退出 1。）
 - `root: demo` 只给 `text:` 就够了：项目 id 自动取 demo 库里的 `demo-orders`，写了别的 id 才会 `Unknown project`。
 - Windows runner 上一律用 action 内部的 venv，别依赖全局 `python`。
