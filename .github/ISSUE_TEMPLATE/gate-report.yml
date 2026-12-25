@@ -1,0 +1,56 @@
+name: Gate report (the action ran on my repo)
+description: Paste one run link from the judgment gate in your own repository — red is the interesting one
+title: "[gate] "
+labels: ["gate-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The judgment gate is easiest to judge by one real run in someone else's repo.
+        **Red is the interesting result.** A run that should have gone red and stayed green is a bug — that is the report I want most.
+        Two lines in a workflow is enough: [`root: demo` needs no store](https://github.com/leongaooo/intent-memory/blob/main/docs/action.md).
+  - type: input
+    id: run
+    attributes:
+      label: Link to the run
+      description: The Actions run page (…/actions/runs/<id>), not just the PR.
+      placeholder: https://github.com/<you>/<repo>/actions/runs/123456
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What did it do
+      options:
+        - Went red, and it was right to
+        - Went red, but the judgment it named was wrong
+        - Stayed green, and it should have gone red
+        - Stayed green, correctly
+        - Failed for another reason (install, path, permissions)
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The line you checked
+      description: The `text:` value or the proposal JSON, plus the judgment you expected it to hit.
+      placeholder: |
+        text: 订单列表每页 20 条
+        expected to hit: 订单列表默认每页 50 条 (demo store)
+    validations:
+      required: true
+  - type: textarea
+    id: store
+    attributes:
+      label: Which store
+      description: "`root: demo`, or how the store gets into the job (committed path, artifact), and roughly how many judgments it holds."
+      placeholder: root demo / .intent committed, ~40 judgments
+    validations:
+      required: false
+  - type: checkboxes
+    id: publish
+    attributes:
+      label: Publishing
+      options:
+        - label: This run link is public, and you may quote it in WEEKLY.md and the release notes
+          required: true

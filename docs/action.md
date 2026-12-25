@@ -64,3 +64,7 @@ Step summary 里永远有一张表：相似度、scope、命中的判断原文�
 - `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check --json | jq '.ok, .usable'`。
 - 库没提交时错误是 `No store at '...'`，别去猜 install 失败。
 - Windows runner 上一律用 action 内部的 venv，别依赖全局 `python`。
+
+## 用它换一条真实证据
+
+在你自己的仓库里跑出一次红，把 Actions run 的链接贴到 [gate report 表单](https://github.com/leongaooo/intent-memory/issues/new?template=gate-report.yml) 就行——**该红没红比红更有价值**，那是 bug，当天修。这个表单是给外部的人用的最短路径，比写一整份内测报告省事。
