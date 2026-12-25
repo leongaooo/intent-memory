@@ -48,6 +48,14 @@ class ActionManifestTest(unittest.TestCase):
         self.assertIn("steps.gate.outputs.next_action", ACTION)
         self.assertIn("steps.gate.outputs.candidates", ACTION)
 
+    def test_a_missing_store_is_a_setup_state_not_a_failure(self):
+        # The first run on a repo that never committed a store must not go red:
+        # a red build there reads as "the gate is broken", not "there is nothing here".
+        self.assertIn("next_action=no_store", ACTION)
+        self.assertIn('"${INPUT_FAIL_ON:-review_existing}" = "strict"', ACTION)
+        self.assertNotIn("Commit the store directory or point", ACTION)
+        self.assertIn("strict also fails when the store is missing", ACTION)
+
     def test_the_gate_fails_on_a_collision_and_can_be_talked_out_of_it(self):
         self.assertIn('if [ "$next_action" = "review_existing" ]', ACTION)
         self.assertIn("exit 1", ACTION)

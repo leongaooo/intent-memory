@@ -23,7 +23,7 @@ inputs:
     required: false
     default: default
   fail-on:
-    description: "review_existing (default) fails the job on a collision; never only reports"
+    description: "review_existing (default) fails the job on a collision; never only reports; strict also fails when the store is missing"
     required: false
     default: review_existing
   version:
@@ -103,8 +103,27 @@ runs:
           echo "Using the bundled demo store (read-only copy)."
         fi
         if [ ! -f "$root/data/state.json" ]; then
-          echo "::error::No store at '$root'. Commit the store directory or point the 'root' input at it." >&2
-          exit 1
+          # A repo that has not committed a store yet is a setup state, not a
+          # finding. Turning the job red here teaches people the gate is broken.
+          echo "::notice::No store at '$root'. Nothing to collide with yet."
+          {
+            echo "### intent-memory: \`no_store\`"
+            echo ""
+            echo "No store at \`$root\`, so this run had nothing to check against."
+            echo ""
+            echo "- \`pipx run --spec intent-memory intent init\` creates one; commit the directory."
+            echo "- \`root: demo\` runs the gate against the bundled store instead."
+            echo "- \`fail-on: strict\` makes a missing store fail the job."
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          {
+            echo "next_action=no_store"
+            echo "candidates=0"
+          } >> "${GITHUB_OUTPUT:-/dev/null}"
+          if [ "${INPUT_FAIL_ON:-review_existing}" = "strict" ]; then
+            echo "::error::No store at '$root' and fail-on=strict." >&2
+            exit 1
+          fi
+          exit 0
         fi
         input="${INPUT_INPUT:-}"
         if [ -z "$input" ]; then

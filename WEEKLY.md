@@ -50,3 +50,7 @@
 - release job 改成 `always()`，PyPI 重复上传不再连带吞掉 Release 和指针；版本已在 PyPI 就跳过上传（run 51742905083 绿）。
 - 指针这一步以前从没真跑过，给 publish 加了 `pointer_tag` 手输口，run 51743389195 日志 `moved v0 -> v0.7.4`，job success。
 - 演示仓库的第三个 job 同步改 `@v0`（run 51742523548：pointer success / fresh success / collision failure）。
+## 2026-12-25 · 0.7.5
+
+- 缺库不再红：新仓库第一次接 oot: .intent 还是空目录，以前直接 ::error:: 退出 1，看起来像门禁坏了；现在写一条 `no_store` 说明并成功退出，要严就写 `fail-on: strict`。
+- 版本号 0.7.5（`pyproject` / `version.json` / `server.json` 两处 / `llms.txt` / `facts.json`）。
