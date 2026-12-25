@@ -1921,7 +1921,22 @@ def main() -> int:
             state = load_state(root)
             events = read_events(root, state)
             if args.command == "brief":
-                project_id = resolve_project(state, args.project, args.workspace)
+                # 站在已登记的仓库里问 brief，就该按这个仓库答；不然项目相关的
+                # 判断一条都不出现，人只会以为库里没东西。--project 明确指名时
+                # 不拿当前目录去冲撞它。
+                project_id = resolve_project(
+                    state,
+                    args.project,
+                    args.workspace if args.workspace else (
+                        None if args.project else os.getcwd()
+                    ),
+                )
+                if project_id is None and sys.stderr.isatty():
+                    print(
+                        "没认出这个目录属于哪个项目：站到已登记的目录里，或加 "
+                        "--project <id>。",
+                        file=sys.stderr,
+                    )
                 result = build_brief(
                     state, events, args.query, project_id, args.limit, args.budget
                 )
