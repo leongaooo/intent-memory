@@ -155,6 +155,52 @@ def plan(target: Path) -> dict:
     }
 
 
+def skill_name(directory: Path) -> str | None:
+    """SKILL.md 开头 front matter 里的 `name`。
+
+    目录名会变（这个技能就从 `personal-intent` 改成了 `intent-memory`），
+    `name` 不变。判"两份是不是同一个技能"要看它，不能看目录名。
+    """
+    path = directory / "SKILL.md"
+    if not path.exists():
+        return None
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    if not text.startswith("---"):
+        return None
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return None
+    for line in parts[1].splitlines():
+        stripped = line.strip()
+        if stripped.startswith("name:"):
+            return stripped.split(":", 1)[1].strip().strip("\"'") or None
+    return None
+
+
+def stale_copies(target: Path) -> list[Path]:
+    """同一个技能根目录下，换目录名之前留下的旧副本：name 一样、路径不一样。
+
+    AI 宿主是按目录扫技能的，读到旧的那份就按旧说明办事——新装的那份白装。
+    这件事必须说出来，但不该悄悄删别人的目录，所以默认只报、`--remove-stale` 才清。
+    """
+    name = skill_name(SOURCE)
+    if not name:
+        return []
+    root = target.parent
+    if not root.is_dir():
+        return []
+    found = []
+    for candidate in sorted(root.iterdir()):
+        if not candidate.is_dir() or candidate.resolve() == target:
+            continue
+        if (candidate / "SKILL.md").exists() and skill_name(candidate) == name:
+            found.append(candidate)
+    return found
+
+
 def default_target() -> Path:
     """按宿主习惯挑一个：优先通用技能目录，其次各家自己的。"""
     for candidate in (".agents", ".claude", ".codex", ".cursor"):
@@ -180,13 +226,21 @@ def backup(target: Path, label: str) -> Path | None:
     return archive
 
 
-def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
+def install(
+    target: Path,
+    changes: dict,
+    dry_run: bool,
+    force: bool,
+    stale: list[Path] | None = None,
+    remove_stale: bool = False,
+) -> int:
     if target.exists() and any(target.iterdir()):
         if not (target / "SKILL.md").exists() and not force:
             print(f"{target} 里没有 SKILL.md，不像技能目录。确认是这里就加 --force。", file=sys.stderr)
             return 2
+    stale = stale or []
     if dry_run:
-        report(changes, target, dry=True)
+        report(changes, target, dry=True, stale=stale, remove_stale=remove_stale)
         return 0
     target.mkdir(parents=True, exist_ok=True)
     for relative in changes["add"] + changes["update"]:
@@ -196,7 +250,15 @@ def install(target: Path, changes: dict, dry_run: bool, force: bool) -> int:
     for relative in changes["remove"]:
         (target / relative).unlink()
     prune_empty(target)
-    report(changes, target, dry=False)
+    report(changes, target, dry=False, stale=stale, remove_stale=remove_stale)
+    if stale and remove_stale:
+        for copy in stale:
+            # 旧副本里可能攒着判断，删之前先按它自己的名字打包一份。
+            archive = backup(copy, copy.name)
+            if archive:
+                print(f"data/ 已备份到 {archive}")
+            shutil.rmtree(copy, ignore_errors=True)
+            print(f"已清掉旧副本 {copy}")
     return 0
 
 
@@ -213,7 +275,13 @@ def prune_empty(target: Path) -> None:
             path.rmdir()
 
 
-def report(changes: dict, target: Path, dry: bool) -> None:
+def report(
+    changes: dict,
+    target: Path,
+    dry: bool,
+    stale: list[Path] | tuple[Path, ...] = (),
+    remove_stale: bool = False,
+) -> None:
     verb = "会" if dry else "已"
     print(f"源 {version_of(SOURCE)}（{rule_count(SOURCE)} 条判断）→ 目标 {version_of(target)}（{rule_count(target)} 条判断）")
     print(f"{verb}新增 {len(changes['add'])}、更新 {len(changes['update'])}、删除 {len(changes['remove'])}，未变 {changes['same']}")
@@ -222,6 +290,15 @@ def report(changes: dict, target: Path, dry: bool) -> None:
     if PACKAGED:
         print("从 pip 包安装：只同步文档（SKILL.md / references / templates），不删已有代码文件")
     print("data/ 没动过" if not dry else "data/ 不会动")
+    if stale:
+        print(f"同一目录下还有 {len(stale)} 份同名技能（换了目录名之后留下的旧副本）：")
+        for copy in stale:
+            print(f"  - {copy}（{version_of(copy)}）")
+        print("  AI 宿主按目录扫技能，可能先读到旧的那份、按旧说明办事。")
+        if remove_stale:
+            print("  " + ("会删掉这些旧副本（各自的 data/ 先打包一份）" if dry else "这些旧副本已删掉，各自的 data/ 先打包了一份"))
+        else:
+            print("  确认是本技能留下的旧副本，就加 --remove-stale 让这次一并清掉，或手动删掉那个目录")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -234,22 +311,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="不写文件，有差异返回 1")
     parser.add_argument("--dry-run", action="store_true", help="列一遍会动哪些文件")
     parser.add_argument("--force", action="store_true", help="目标不是技能目录也照装")
+    parser.add_argument(
+        "--remove-stale",
+        action="store_true",
+        help="把同一目录下换了名字之前留下的同名旧副本一并清掉（各自的 data/ 先打包一份）",
+    )
     parser.add_argument("--no-backup", action="store_true", help="跳过 data/ 打包（不推荐）")
     args = parser.parse_args(argv)
 
     target = Path(args.target).expanduser().resolve() if args.target else default_target()
     changes = plan(target)
     drift = len(changes["add"]) + len(changes["update"]) + len(changes["remove"])
+    stale = stale_copies(target)
 
     if args.check:
-        report(changes, target, dry=True)
-        return 1 if drift else 0
+        report(changes, target, dry=True, stale=stale, remove_stale=False)
+        return 1 if drift or stale else 0
 
     if not args.no_backup:
         archive = backup(target, target.name)
         if archive:
             print(f"data/ 已备份到 {archive}")
-    return install(target, changes, args.dry_run, args.force)
+    return install(target, changes, args.dry_run, args.force, stale=stale, remove_stale=args.remove_stale)
 
 
 if __name__ == "__main__":
