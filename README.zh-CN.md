@@ -140,7 +140,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.11（本机 0.7.11）
+技能  通过    ~/.agents/skills/intent-memory，0.7.12（本机 0.7.12）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -222,7 +222,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
 
-`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.11` 或 commit SHA。
+`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.12` 或 commit SHA。
 
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
