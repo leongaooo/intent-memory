@@ -61,7 +61,7 @@ python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input exam
 
 中文体验页用预算好的 `assess` 结果，英文测试体验按脚本展示；预估返工时间不代表实测收益。
 
-**给你的职业加一套，一个文件。** 现在九套里有三套是别人提的（测试、法务、AI 产品实习生），提交里带着名字。起骨架、填、跑自检——自检会一件一件跑真实 `assess`，把没命中的点出来：
+**给你的职业加一套，一个文件。** 现在十套里有三套是别人提的（测试、法务、AI 产品实习生），提交里带着名字。起骨架、填、跑自检——自检会一件一件跑真实 `assess`，把没命中的点出来：
 
 ```bash
 python -X utf8 evals/new_preset.py --key nurse --role 护士 --sub 排班
@@ -302,7 +302,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 
 ## 想加一套你职业的六件事
 
-体验页九套预设大部分是我一个人写的，覆盖不了多少行业。给你的职业加一套，改一个文件、跑两条命令，不用碰前端——格式和踩坑说明在 [CONTRIBUTING.md](CONTRIBUTING.md)。不想从零想：[#2](https://github.com/leongaooo/intent-memory/issues/2) 里有一个能直接抄的骨架；目前有三套是外面的人提的：法务套（PR #5）、测试套（PR #8）、AI 产品实习生套（PR #10），都成了岗位卡。
+体验页十套预设大部分是我一个人写的，覆盖不了多少行业。给你的职业加一套，改一个文件、跑两条命令，不用碰前端——格式和踩坑说明在 [CONTRIBUTING.md](CONTRIBUTING.md)。不想从零想：[#2](https://github.com/leongaooo/intent-memory/issues/2) 里有一个能直接抄的骨架；目前有三套是外面的人提的：法务套（PR #5）、测试套（PR #8）、AI 产品实习生套（PR #10），都成了岗位卡。
 
 ## 设计约束
 
