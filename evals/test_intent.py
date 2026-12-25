@@ -1024,6 +1024,11 @@ class IntentTests(unittest.TestCase):
         self.assertIn("on: pull_request", template)
         self.assertIn("fail-on:", template)
         self.assertIn("permissions:", template, "默认权限要写，别让新人被 GITHUB_TOKEN 绊住")
+        self.assertIn(
+            "gate-demo/actions/runs/",
+            template,
+            "先说清跑起来什么样，人才会存这个文件",
+        )
         self.assertNotIn("TODO", template)
         text = intent.format_integration(
             {

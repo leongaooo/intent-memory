@@ -1535,6 +1535,8 @@ def hook_text(root: Path, cwd: Path) -> str:
 # PR 门禁那一段：`check --workflow` 直接打这个，存成文件就生效，不用再翻文档。
 WORKFLOW_TEMPLATE = """\
 # .github/workflows/intent-gate.yml —— 存好即用，runner 上不需要预装 Python
+# 想先看它跑起来什么样子：https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51759951439
+# （演示仓库里的 printed job 就是下面这段原样跑出来的，红了，红得对）
 name: intent-gate
 on: pull_request
 permissions:
