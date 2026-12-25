@@ -105,9 +105,7 @@ runs:
           # would die with "Unknown project" unless the caller names it. Take the store's
           # own project id instead, so the two-input demo actually works.
           if [ -z "${INPUT_PROJECT:-}" ] || [ "$INPUT_PROJECT" = "default" ]; then
-            INPUT_PROJECT="$("$PYBIN" -c 'import json, sys, pathlib
-state = json.loads(pathlib.Path(sys.argv[1], "data", "state.json").read_text(encoding="utf-8"))
-print(sorted(state.get("projects") or {})[0])' "$root")"
+            INPUT_PROJECT="$("$PYBIN" -c 'import json,sys,pathlib;print(sorted(json.loads(pathlib.Path(sys.argv[1],"data","state.json").read_text(encoding="utf-8")).get("projects") or {})[0])' "$root")"
             echo "Demo project: $INPUT_PROJECT"
           fi
         fi

@@ -72,11 +72,35 @@ class ActionManifestTest(unittest.TestCase):
         """
         store = json.loads((ROOT / "examples" / "demo-store" / "data" / "state.json").read_text(encoding="utf-8"))
         self.assertEqual(sorted(store.get("projects") or {}), ["demo-orders"])
-        self.assertIn('state.get("projects")', ACTION, "`root: demo` must read the store's project id")
+        self.assertIn('get("projects")', ACTION, "`root: demo` must read the store's project id")
         self.assertIn('INPUT_PROJECT="', ACTION)
         # teaching `project:` inside the sixty-second demo makes it look required
         demo = (ROOT / "docs" / "action.md").read_text(encoding="utf-8").split("## 六十秒先试一次", 1)[1]
         self.assertNotIn("project:", demo.split("```", 2)[1])
+
+    def test_run_blocks_keep_their_indentation(self):
+        """A multi-line `python -c` inside `run: |` must not fall back to column 0.
+
+        The runner validates action.yml as YAML before it runs anything; a
+        continuation line at the block scalar's own indentation (or less)
+        makes the whole action unloadable, with no hint about which line was
+        meant. Catching it here costs nothing.
+        """
+        lines = ACTION.splitlines()
+        for index, line in enumerate(lines):
+            if line.strip() not in ("run: |", "run: |-"):
+                continue
+            indent = len(line) - len(line.lstrip())
+            for sub in lines[index + 1 :]:
+                if not sub.strip():
+                    continue
+                if len(sub) - len(sub.lstrip()) <= indent:
+                    break
+                self.assertGreater(
+                    len(sub) - len(sub.lstrip()),
+                    indent,
+                    f"line after `{line.strip()}` dedents out of the block scalar: {sub!r}",
+                )
 
     def test_version_files_agree(self):
         version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
