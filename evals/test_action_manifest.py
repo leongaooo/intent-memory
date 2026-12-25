@@ -63,6 +63,21 @@ class ActionManifestTest(unittest.TestCase):
                 continue
             self.assertEqual(refs, {version}, f"{path.name} teaches {sorted(refs)} but the repo is on {version}")
 
+    def test_the_demo_root_takes_the_stores_project_id(self):
+        """`root: demo` + `text:` must work without the caller naming a project.
+
+        The demo store's only project is `demo-orders`; if the action kept the
+        `default` project id, that two-input demo died with `Unknown project`
+        instead of colliding with the “50 per page” rule.
+        """
+        store = json.loads((ROOT / "examples" / "demo-store" / "data" / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(store.get("projects") or {}), ["demo-orders"])
+        self.assertIn('state.get("projects")', ACTION, "`root: demo` must read the store's project id")
+        self.assertIn('INPUT_PROJECT="', ACTION)
+        # teaching `project:` inside the sixty-second demo makes it look required
+        demo = (ROOT / "docs" / "action.md").read_text(encoding="utf-8").split("## 六十秒先试一次", 1)[1]
+        self.assertNotIn("project:", demo.split("```", 2)[1])
+
     def test_version_files_agree(self):
         version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
         self.assertEqual(json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["version"], version)

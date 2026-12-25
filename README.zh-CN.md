@@ -212,12 +212,12 @@ intent import apply --input import.json --expected-revision 12
   with:
     root: .intent            # 提交进仓库的库；填 demo 就先用包自带的小库试
     text: 订单列表每页 20 条  # 也可以用 input: 指向提案 JSON
-    project: demo-orders
+    project: demo-orders     # 库里那条判断所属的项目 id；填 demo 时自动取
 ```
 
 Step summary 永远有一张表：相似度、scope、命中的判断原文。`fail-on: never` 只报告不红；`next-action`、`candidates` 是输出，后面的 step 可以拿来用。它只读库，不写库。
 
-最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败。细节和它的真实边界：[docs/action.md](docs/action.md)。
+最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
 ## 命令
 
