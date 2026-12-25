@@ -27,7 +27,7 @@ intent show  --project PROJECT_ID --id EVENT_ID
 intent assess --input feedback.json
 intent learn  --input feedback.json --expected-revision REVISION
 intent outcome --input outcome.json --expected-revision REVISION
-intent import scan  --from CLAUDE.md --project PROJECT_ID
+intent import scan  --from CLAUDE.md --project PROJECT_ID --out import.json
 intent import apply --input import.json --expected-revision REVISION
 ```
 

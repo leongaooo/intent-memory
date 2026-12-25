@@ -8,11 +8,7 @@
 
 **Your agent remembers your code. It forgets why you decided it.**
 
-intent-memory keeps the reason, the exception and the words the person used, in a local store the agent queries before it acts. The store and CLI are 2,100 lines of Python, standard library only, no network. [简体中文](README.zh-CN.md)
-
-**In one line:** any memory layer can hand the agent a rule. This one hands it the rule, the reason, and the case where the rule must not apply — or nothing at all, instead of a confident wrong answer.
-
-If that is the failure you keep hitting: [star the repo](https://github.com/leongaooo/intent-memory). A star is how the next person choosing between another retrieval layer and "why did we set it to 50" finds this page.
+intent-memory keeps the rule, its reason, the exception, and the person's own words in a local store the agent queries before it acts — or returns nothing, instead of a confident wrong answer. Standard library only, no network, ~2,100 lines of Python. [简体中文](README.zh-CN.md)
 
 The same store can fail a pull request. Below is a real run in a repo of its own ([actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)): one job hits a recorded judgment and goes red, the other has nothing to collide with and passes. No install, no service, no token.
 
@@ -30,8 +26,6 @@ Online checkout has an eight-second limit. What happens to a nightly reconciliat
 | Rule only | It stops reconciliation at eight seconds, leaving payments unchecked. |
 | Full context | It finds the offline exception. This run finishes in two minutes. |
 
-The demo above is that exception arriving: the store refuses to write, the person consents in their own words, one judgment goes in, and the next question comes back with it attached.
-
 ![The intent-memory site: a deep-space star-map, and a three-way toggle between no memory, rule only and full context](https://leongaooo.github.io/intent-memory/hero-en.png)
 
 **[Run the read-only example](https://leongaooo.github.io/intent-memory/en.html)** · **[Set up my project](https://leongaooo.github.io/intent-memory/en.html#install)** · [Six QA tasks (English)](https://leongaooo.github.io/intent-memory/en/playground.html) · [Nine roles (中文)](https://leongaooo.github.io/intent-memory/playground.html)
@@ -44,15 +38,15 @@ pipx run --spec intent-memory intent demo
 
 Choose a guide for a disposable test or your own project. [Codex](examples/codex/) · [Claude Code](examples/claude-code/) · [Cursor](examples/cursor/)
 
-The first time you run a command in a terminal, it prints one line pointing at this repository; `INTENT_NO_TIPS=1` turns that off permanently. Piped, scripted, CI and MCP runs never print it.
+The first terminal run prints one line pointing at this repo; `INTENT_NO_TIPS=1` turns it off.
 
-The package defaults to `~/.intent-memory` and source to the repository root. Use the same absolute `INTENT_HOME` for CLI and MCP. An explicit `--root` takes priority. Cloning only downloads files. Run `init` to create the store and check the client connection separately. A fresh store blocks learning until you consent with `authorize --source … --quote …`. This enables writes across the store. Use `authorize --off` to stop writes and keep the history.
+CLI and MCP share one `INTENT_HOME` (default `~/.intent-memory`). A fresh store blocks learning until you consent with `authorize --source … --quote …`; `authorize --off` stops writes and keeps history.
 
-The [20 checks across five seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data. Demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI on synthetic projects. Cursor CLI connected and listed five tools. Cursor desktop and model retrieval remain untested.
+The [20 checks × 5 seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data; demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI; Cursor CLI connected and listed five tools, desktop and model retrieval still untested.
 
 [Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
 
-**Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this page made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html). [Also on dev.to](https://dev.to/leongaooo/it-isnt-short-on-brains-its-short-on-memory-4a20) if you'd rather read it there with the canonical back to the page. The third state has its own short piece: [when following the rule is the mistake](https://dev.to/leongaooo/the-third-ending-when-following-the-rule-is-the-mistake-3d26).
+**Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html).
 
 **Verify a hit without writing anything.** Two commands, no store to build:
 
@@ -61,13 +55,11 @@ git clone --depth 1 https://github.com/leongaooo/intent-memory && cd intent-memo
 python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input examples/demo-store/proposal.json
 ```
 
-The reply names one stored line — `接口超时不能超过 8 秒` — at `similarity: 0.267`, with the offline-batch exclusion attached. That is the same `assess` call the playground makes; the store in `examples/demo-store/` is three synthetic judgments and ships read-only.
+It returns one stored line — `接口超时不能超过 8 秒`, `similarity 0.267`, with its offline-batch exclusion attached. `examples/demo-store/` ships read-only with three synthetic judgments.
 
-`assess` takes one sentence and a source; `reason`, `conditions` and `exclusions` are not required on the question side.
+Every candidate carries `matched_in`: `statement`, `reason`, `condition`, or `exception`. A sentence can reach a rule through its recorded exception even when it shares no word with the rule itself; one shared whole word is still required, so unrelated tasks return `candidates: []`.
 
-Every candidate now carries `matched_in`: `statement`, `reason`, `condition` or `exception`. A sentence that shares no word with the rule itself can still reach it through the exception that rule recorded — `run the nightly payment reconciliation now, it takes about two minutes` lands on the 8-second rule at `matched_in: exception`. One shared whole word is still required, so unrelated tasks keep coming back as `candidates: []`.
-
-The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results for synthetic tasks. The [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
+The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results; the [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
 
 **Adding your own job takes one file.** Three of the nine presets came from other people (testing, legal, AI product intern, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
 
@@ -152,11 +144,12 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.1（本机 0.7.1）
+技能  通过    ~/.agents/skills/intent-memory，0.7.9（本机 0.7.9）
 结论  可用：库、项目、钩子都通了
+下一步  让它在 PR 上拦一次：uses: leongaooo/intent-memory@v0
 ```
 
-(The row labels print in Chinese; each line reads: store / project / hook / skill / verdict. On a terminal this is what you get; `--text` forces the same table when the output is piped.)
+(The row labels print in Chinese; each line reads: store / project / hook / skill / verdict / next step. The last line only appears once the first three pass — while something is broken, that row already carries the command that fixes it.)
 
 Four rows: is the store there, which project owns this directory, does the hook actually print judgments, is the skill installed. Any failure in the first three means unusable, and the row carries the next command; exit code 1. Piped output keeps the same judgment in JSON: `usable` is the boolean and the exit code is still 1, while `ok` only says the store file itself reads cleanly — a store can be fine and the wiring still broken. MCP-only hosts do not need the fourth row, so "n/a" there is fine.
 
@@ -206,12 +199,14 @@ No hooks in your host? Put one line in `AGENTS.md`: run that command at kickoff.
 Most repos already carry a pile of rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`: conclusions written the day something broke, with the reason long gone. `import` reads those files, keeps the lines that actually state a rule, and hands them back for the part nobody wrote down.
 
 ```bash
-intent import scan --from CLAUDE.md --project checkout   # read-only: candidates + duplicates
+intent import scan --from CLAUDE.md --project checkout --out import.json   # store untouched; candidates land in import.json
 # edit the JSON: set "accept": true, then fill reason / conditions / exclusions
 intent import apply --input import.json --expected-revision 12
 ```
 
 `scan` writes nothing and flags candidates that already match an active judgment. `apply` rejects the whole batch if one accepted candidate has no reason or no exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
+
+**`intent init` says this for you.** Run it in a directory that already holds `AGENTS.md`, `CLAUDE.md`, `.cursorrules` or `.cursor/rules` and it prints the one command that scans them — a fresh store is useless on its own, and what you already have written down is the first thing worth reading.
 
 Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
 
@@ -231,11 +226,11 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.5` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.9` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
-**Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs the gate on its first commit, one job red on a real collision and one green on a fresh line, before you decide anything.
+**Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs four jobs on its first commit: one red on a real collision, one green on a fresh line, one on the `@v0` pointer, and one on a repo with no store yet, which passes and says what is missing. [A run you can read](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51747225627).
 
 ## Commands
 

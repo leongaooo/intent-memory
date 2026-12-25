@@ -9,6 +9,7 @@ body:
         The judgment gate is easiest to judge by one real run in someone else's repo.
         **Red is the interesting result.** A run that should have gone red and stayed green is a bug — that is the report I want most.
         Two lines in a workflow is enough: [`root: demo` needs no store](https://github.com/leongaooo/intent-memory/blob/main/docs/action.md).
+        Want the report merged into the repo with your name on it? Same content, as a PR to [`testing/gate-reports/`](https://github.com/leongaooo/intent-memory/blob/main/testing/gate-reports/README.md).
   - type: input
     id: run
     attributes:
