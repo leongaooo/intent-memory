@@ -204,6 +204,8 @@ intent import apply --input import.json --expected-revision 12
 
 `scan` 不写任何文件，并标出已经和库内生效判断撞上的候选。`apply` 只要有一条候选缺理由或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
 
+**`intent init` 会替你说这句话。** 在有 `AGENTS.md`、`CLAUDE.md`、`.cursorrules` 或 `.cursor/rules` 的目录里跑它，它会直接打出扫描那一条命令——空库本身没法用，你早就写下的东西才是第一份值得读的素材。
+
 别因为"现在理由很明显"就跳过。半年后它不明显了，那条规矩就会被套到从来不成立的地方。
 
 ## 在 CI 里拦住“悄悄改回去”的 PR

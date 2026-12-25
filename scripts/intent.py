@@ -913,6 +913,28 @@ def initialize(root: Path) -> dict:
         return state
 
 
+RULE_FILES = ("AGENTS.md", "CLAUDE.md", "AGENTS.override.md", ".cursorrules")
+
+
+def first_run_hint(cwd: Path) -> str | None:
+    """init 之后最该做的一步：先把这个仓库已有的规矩扫一遍。
+
+    空库对人是没法用的——他手上其实已经有 AGENTS.md / CLAUDE.md 这些文件，
+    只是没意识到那就是"判断"。只提示、不代跑，扫是只读的，收了才算写库。
+    """
+    found = [name for name in RULE_FILES if (cwd / name).is_file()]
+    if (cwd / ".cursor" / "rules").is_dir():
+        found.append(".cursor/rules")
+    if not found:
+        return None
+    listed = "、".join(found)
+    return (
+        f"这个目录有 {listed}：先把已有的规矩扫一遍（只读，不写库）\n"
+        f"  intent import {found[0]}\n"
+        "  扫出来是候选；逐条补上理由和例外，跑 import apply 才进库。\n"
+    )
+
+
 def record(root: Path, event: dict) -> dict:
     validate_event(event)
     saved = {
@@ -1704,6 +1726,9 @@ def main() -> int:
                 authorization = {}
             if authorization.get("enabled") is not True:
                 print(f"Writes are still off. {WRITE_HINT}", file=sys.stderr)
+            hint = first_run_hint(Path.cwd())
+            if hint and sys.stderr.isatty() and not os.environ.get("INTENT_NO_TIPS"):
+                print(hint, file=sys.stderr)
             result = {"revision": revision}
         elif args.command in {"asset-save", "asset-use"}:
             result = save_capability_input(

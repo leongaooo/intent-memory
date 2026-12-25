@@ -978,6 +978,19 @@ class IntentTests(unittest.TestCase):
         self.assertIn("结论", text)
         self.assertIn("下一步", text)
 
+    def test_init_points_at_the_rules_the_repo_already_has(self) -> None:
+        """空库对人是没法用的：init 之后得指出他手上已经有的那些规矩文件。"""
+        plain = Path(self.temporary.name) / "plain"
+        plain.mkdir()
+        self.assertIsNone(intent.first_run_hint(plain), "没有规矩文件时不要硬凑提示")
+        (plain / "AGENTS.md").write_text("- 提交前先跑测试\n", encoding="utf-8")
+        (plain / ".cursor" / "rules").mkdir(parents=True)
+        hint = intent.first_run_hint(plain)
+        self.assertIn("AGENTS.md", hint)
+        self.assertIn(".cursor/rules", hint)
+        self.assertIn("intent import AGENTS.md", hint)
+        self.assertIn("只读", hint, "扫描是只读的，别让人以为一跑就写库")
+
     def test_check_turns_green_after_project_rule_and_hook(self) -> None:
         workspace = Path(self.temporary.name) / "repo"
         workspace.mkdir()

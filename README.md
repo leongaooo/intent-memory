@@ -214,6 +214,8 @@ intent import apply --input import.json --expected-revision 12
 
 `scan` writes nothing and flags candidates that already match an active judgment. `apply` rejects the whole batch if one accepted candidate has no reason or no exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
 
+**`intent init` says this for you.** Run it in a directory that already holds `AGENTS.md`, `CLAUDE.md`, `.cursorrules` or `.cursor/rules` and it prints the one command that scans them — a fresh store is useless on its own, and what you already have written down is the first thing worth reading.
+
 Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
 
 ## In CI: stop the PR that quietly reverts a settled call
