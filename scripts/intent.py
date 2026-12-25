@@ -836,8 +836,12 @@ def authorize(root: Path) -> None:
 
 def set_authorization(root: Path, source: str | None, quote: str | None) -> dict:
     """打开写入授权：来源和原话缺一不可，其余字段原样保留。"""
-    require_text(source, "authorization.source")
-    require_text(quote, "authorization.quote")
+    # 缺参数时报出的是两个 flag，不是内部字段名——第一次用的人只看得懂前者。
+    if not (source or "").strip() or not (quote or "").strip():
+        raise ValueError(
+            "authorize needs both --source and --quote: the source says where "
+            "the words came from, the quote is what the person actually said."
+        )
     data = safe_path(root, root / "data")
     data.mkdir(parents=True, exist_ok=True)
     path = safe_path(root, data / "authorization.json")
@@ -1025,7 +1029,15 @@ def import_scan(
     给了 --out 才落一个候选文件——人在上面改 accept/reason，再 apply 进库。
     """
     tools = importer_tools()
-    state = load_state(root)
+    try:
+        state = load_state(root)
+    except (OSError, ValueError):
+        # 空库时的原始 errno 会把 Windows 路径再转义一遍，读起来像程序坏了；
+        # 这里说清缺的是什么、下一步做什么。
+        raise ValueError(
+            f"import scan needs an existing store at {root} — run `intent init` "
+            "first, or point --root at the store you already have."
+        ) from None
     project_id = resolve_project(state, project, None)
     scope = "project" if project_id else "global"
     result = tools.scan_paths(sources or [Path.cwd()], Path.cwd())
