@@ -235,7 +235,7 @@ A repo that has not committed a store yet is not a failure: the step reports `no
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule. Details and the honest limits: [docs/action.md](docs/action.md).
 
-**Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs the gate on its first commit, one job red on a real collision and one green on a fresh line, before you decide anything.
+**Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs four jobs on its first commit: one red on a real collision, one green on a fresh line, one on the `@v0` pointer, and one on a repo with no store yet, which passes and says what is missing. [A run you can read](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51747225627).
 
 ## Commands
 
