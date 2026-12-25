@@ -7,18 +7,23 @@
 
 ## 2026-12-25 · 第一周
 
-**数字**
+**数字**（2026-12-25 采集）
 
 | 项 | 值 | 说明 |
 |---|---|---|
-| PyPI 日下载 | 452（12-24） | 其中 `null` 类目约一半，属 CI/镜像 |
-| 真实系统分布 | Darwin / Linux / Windows 各每天几十 | 这三类才是人 |
-| 周下载 | 1850 | 同上，含镜像 |
+| PyPI 日下载 | 452 | 含 CI/镜像 |
+| PyPI 周下载 | 1850 | 同上 |
+| 系统分布（近 7 天合计） | null=1701、Linux=300、Darwin=115、Windows=1 | `null` 是 CI/镜像；**Windows 一周只有 1 次** |
+| 14 天访问 / 独立 | 126 / 31 | 仓库页 |
+| 14 天克隆 / 独立 | 3249 / 737 | 含 CI |
 | stars | 0 | 没变过 |
-| forks | 5 | 其中 5 个零改动 fork，访谈 issue #31 无人回 |
-| 外部测试报告 | 1 | Ubuntu 24.04，[`testing/reports/2026-12-25-linux-ubuntu2404-exitliqllm.md`](testing/reports/2026-12-25-linux-ubuntu2404-exitliqllm.md) |
+| forks | 5 | 五个零改动 fork，访谈 issue #31 无人回 |
+| 外部测试报告 | 2 | Ubuntu 24.04（[@exitliqllm](https://github.com/exitliqllm)）+ 我自己那台 Windows |
 | 外部抓到的 bug | 1（已修） | JSON 模式退出码 0 而结论是不可用 |
 | 外部写的职业场景 | 3 | 法务 #5、测试 #8、AI 产品实习 #10 |
+| 开着的 issue | 18 | good first 6、beta 7、PR 6 |
+
+两个不好看但必须有数的事实：**star 一直是 0**；**Windows 几乎没人装**——README 里那几段 Windows 安装路径目前是给未来写的，真正在用的是 Linux 与 macOS 开发者。下一步的精力按这个分布放，不按页面上的篇幅放。
 
 **这周发了什么**
 

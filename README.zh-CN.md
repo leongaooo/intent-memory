@@ -270,7 +270,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 4. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
 5. **改代码 / 接新宿主**。
 
-每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。
+每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。目前合进来的外部报告 2 份（Ubuntu 24.04、Windows 11），其中 Ubuntu 那份抓到退出码的 bug，0.7.3 修掉了。
 
 ## 想加一套你职业的六件事
 

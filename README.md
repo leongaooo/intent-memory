@@ -303,7 +303,7 @@ Five steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIB
 4. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
 5. **Patch the code or add a host.**
 
-What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md).
+What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md). Outside reports merged so far: 2 (Ubuntu 24.04, Windows 11) — the Ubuntu one found a real exit-code bug, fixed in 0.7.3.
 
 ## People who sent patches
 
