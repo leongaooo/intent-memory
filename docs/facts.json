@@ -9,7 +9,7 @@
     "url": "https://pypi.org/project/intent-memory/"
   },
   "mcp_name": "io.github.leongaooo/intent-memory",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "license": "MIT",
   "language": "Python 3.10+",
   "runtime": {
@@ -22,8 +22,15 @@
   "summary": "Agent memory that stores the decision with its reason, scope and exceptions, so a stored rule does not get applied where it does not hold.",
   "problem": "Agent memory stores facts and preferences. The expensive failures come from judgments: a rule that was correct where it was decided, applied where its own exception said it did not hold.",
   "tools": {
-    "read_only": ["memory_brief", "memory_show", "memory_check"],
-    "gated_writes": ["memory_learn", "memory_withdraw"],
+    "read_only": [
+      "memory_brief",
+      "memory_show",
+      "memory_check"
+    ],
+    "gated_writes": [
+      "memory_learn",
+      "memory_withdraw"
+    ],
     "write_gate": "explicit --source and a verbatim --quote from the person, then authorize --source ... --quote ..."
   },
   "not": [
@@ -35,7 +42,21 @@
     "command": "intent import scan --from CLAUDE.md --project <id>",
     "then": "fill reason / conditions / exclusions, then intent import apply --input <file> --expected-revision <rev>",
     "rule": "scan is read-only; apply rejects any accepted candidate without a reason or an exception, because that bare rule is what the store refuses to keep",
-    "extracts_from": ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".cursor/rules/**", ".github/copilot-instructions.md"]
+    "extracts_from": [
+      "CLAUDE.md",
+      "AGENTS.md",
+      "GEMINI.md",
+      ".cursorrules",
+      ".cursor/rules/**",
+      ".github/copilot-instructions.md"
+    ]
+  },
+  "github_action": {
+    "ref": "leongaooo/intent-memory@v0.7.4",
+    "path": "action.yml",
+    "does": "fails a pull request when the proposed line collides with a judgment already in the store (next-action: review_existing); root: demo runs it against the bundled demo store",
+    "reads_only": true,
+    "docs": "https://github.com/leongaooo/intent-memory/blob/main/docs/action.md"
   },
   "try_without_installing": "pipx run --spec intent-memory intent demo",
   "pages": {
@@ -52,5 +73,5 @@
     "glama": "https://glama.ai/mcp/servers/leongaooo/intent-memory"
   },
   "verify_install": "intent check prints four rows (store / project / hook / skill); any row that is not 通过 is the one to fix next",
-  "updated": "2026-12-24"
+  "updated": "2026-12-25"
 }

@@ -1,0 +1,35 @@
+# Drop this next to your workflow, or copy the job you need.
+#
+# Job 1 runs with zero setup: it uses the demo store shipped inside the wheel.
+# Job 2 is the real thing: point `root` at a store committed in your repo.
+name: judgment gate
+
+on:
+  pull_request:
+    paths: ["AGENTS.md", "docs/**", "**/*.md"]
+
+jobs:
+  try-it:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leongaooo/intent-memory@v0.7.4
+        with:
+          root: demo
+          text: 订单列表每页 20 条，和系统默认保持一致
+          project: demo-orders
+        # 这一句故意和 demo 库里的判断冲突，所以这一步会红——红一次，就知道它真的在判。
+
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # 先把你的库放进仓库：mkdir -p .intent && cp -R ~/.intent-memory/data .intent/data
+      - uses: leongaooo/intent-memory@v0.7.4
+        id: gate
+        with:
+          root: .intent
+          input: .github/proposal.json   # 或者用 text: 一句话
+          fail-on: review_existing
+      - name: Say what happened
+        run: echo "next=${{ steps.gate.outputs.next-action }} candidates=${{ steps.gate.outputs.candidates }}"

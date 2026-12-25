@@ -1,0 +1,73 @@
+"""Keep the composite action honest without pulling in a YAML parser.
+
+The action is the part users copy verbatim into their own workflow, so the
+checks here are about the contract: the marketplace metadata exists, every
+input the script reads is declared, the failure path still fails, and the
+`@vX.Y.Z` refs we teach in the docs point at the version this repo is on.
+"""
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ACTION = (ROOT / "action.yml").read_text(encoding="utf-8")
+
+DOCS_WITH_REF = [
+    ROOT / "README.md",
+    ROOT / "README.zh-CN.md",
+    ROOT / "docs" / "action.md",
+    ROOT / "examples" / "github" / "judgment-gate.yml",
+]
+
+
+def declared_inputs() -> set:
+    block = ACTION.split("inputs:", 1)[1].split("\noutputs:", 1)[0]
+    return set(re.findall(r"^  ([a-z-]+):", block, re.M))
+
+
+class ActionManifestTest(unittest.TestCase):
+    def test_marketplace_metadata(self):
+        self.assertTrue(ACTION.startswith("name: intent-memory judgment gate"))
+        for key in ("description:", "author:", "branding:", "icon:", "color:"):
+            self.assertIn(key, ACTION)
+        self.assertIn("using: composite", ACTION)
+
+    def test_every_input_the_script_reads_is_declared(self):
+        declared = declared_inputs()
+        for needed in ("root", "input", "text", "project", "fail-on", "version", "python"):
+            self.assertIn(needed, declared)
+        used = set(re.findall(r"INPUT_([A-Z_]+)", ACTION))
+        for raw in used:
+            self.assertIn(raw.lower().replace("_", "-"), declared, raw)
+
+    def test_outputs_are_wired_to_the_gate_step(self):
+        for name in ("next-action", "candidates"):
+            self.assertIn(f"  {name}:", ACTION)
+        self.assertIn("steps.gate.outputs.next_action", ACTION)
+        self.assertIn("steps.gate.outputs.candidates", ACTION)
+
+    def test_the_gate_fails_on_a_collision_and_can_be_talked_out_of_it(self):
+        self.assertIn('if [ "$next_action" = "review_existing" ]', ACTION)
+        self.assertIn("exit 1", ACTION)
+        self.assertIn('"${INPUT_FAIL_ON:-review_existing}" = "never"', ACTION)
+        # the ephemeral python must come from the venv, never from a bare python3
+        self.assertIn('"$PYBIN"', ACTION)
+
+    def test_documented_refs_match_the_current_version(self):
+        version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+        for path in DOCS_WITH_REF:
+            refs = set(re.findall(r"intent-memory@v(\d+\.\d+\.\d+)", path.read_text(encoding="utf-8")))
+            if not refs:
+                continue
+            self.assertEqual(refs, {version}, f"{path.name} teaches {sorted(refs)} but the repo is on {version}")
+
+    def test_version_files_agree(self):
+        version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+        self.assertEqual(json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["version"], version)
+        self.assertEqual(json.loads((ROOT / "server.json").read_text(encoding="utf-8"))["version"], version)
+
+
+if __name__ == "__main__":
+    unittest.main()

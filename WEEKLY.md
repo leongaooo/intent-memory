@@ -31,6 +31,7 @@
 - 0.7.2：`intent check` 在终端默认给四行表，`--text` 管管道；facts/收录页同步。
 - 0.7.3：外部报告驱动的修复——JSON 加 `usable`、退出码与结论一致、空库也出四行；`intent --version`。
 - 开了 [`testing/reports/`](testing/README.md)（模板 + CI 格式校验）与六个内测位置 [#34–#39](https://github.com/leongaooo/intent-memory/issues/40)。
+- 0.7.4：[判断门禁 action](docs/action.md)——提案撞上已记录的判断就让 PR 红，`root: demo` 零准备可试；CI 里自己跑红绿各一次（`action-selftest`），契约有 6 项测试盯着。
 
 **还缺什么**
 

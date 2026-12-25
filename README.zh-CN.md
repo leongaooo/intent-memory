@@ -203,6 +203,22 @@ intent import apply --input import.json --expected-revision 12
 
 别因为"现在理由很明显"就跳过。半年后它不明显了，那条规矩就会被套到从来不成立的地方。
 
+## 在 CI 里拦住“悄悄改回去”的 PR
+
+同一个库也能守 PR。一个 step，不用服务，提案撞上你定过的判断就红：
+
+```yaml
+- uses: leongaooo/intent-memory@v0.7.4
+  with:
+    root: .intent            # 提交进仓库的库；填 demo 就先用包自带的小库试
+    text: 订单列表每页 20 条  # 也可以用 input: 指向提案 JSON
+    project: demo-orders
+```
+
+Step summary 永远有一张表：相似度、scope、命中的判断原文。`fail-on: never` 只报告不红；`next-action`、`candidates` 是输出，后面的 step 可以拿来用。它只读库，不写库。
+
+最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败。细节和它的真实边界：[docs/action.md](docs/action.md)。
+
 ## 命令
 
 | 命令 | 回答什么 |
@@ -260,15 +276,16 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 
 单元测试不联网，不调模型。
 
-## 怎么参与：五级台阶
+## 怎么参与：六级台阶
 
-从三分钟到改代码，每级都有入口，不用写代码也能留下东西——台阶表在 [CONTRIBUTING.md](CONTRIBUTING.md#五级台阶从零门槛到改代码)。
+从三分钟到改代码，每级都有入口，不用写代码也能留下东西——台阶表在 [CONTRIBUTING.md](CONTRIBUTING.md#六级台阶从零门槛到改代码)。
 
 1. **贴一条判断**：一句话结论 + 为什么 + 哪不适用，不用装、不用代码：[表单](https://github.com/leongaooo/intent-memory/issues/new?template=judgment.yml)。
 2. **在你机器上跑 `intent check`**，把四行贴回来：[#40](https://github.com/leongaooo/intent-memory/issues/40)，报告合并进 [`testing/reports/`](testing/README.md)。
-3. **写你职业的场景**：3 条判断 + 5 件事。
-4. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
-5. **改代码 / 接新宿主**。
+3. **把 [判断门禁](docs/action.md) 装到你自己的仓库**，给我一次红、一次绿。`root: demo` 就能跑，不用先整理库。
+4. **写你职业的场景**：3 条判断 + 5 件事。
+5. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
+6. **改代码 / 接新宿主**。
 
 每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。目前合进来的外部报告 2 份（Ubuntu 24.04、Windows 11），其中 Ubuntu 那份抓到退出码的 bug，0.7.3 修掉了。
 

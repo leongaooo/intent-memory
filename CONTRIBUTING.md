@@ -4,15 +4,16 @@ Last updated: 2026-12-25
 
 这个项目最缺的不是代码，是**别人真实场景里的判断**和**别人机器上的失败**。代码已经能跑，判断库、职业场景和验收证据一直不够。
 
-## 五级台阶：从零门槛到改代码
+## 六级台阶：从零门槛到改代码
 
 | 台阶 | 你要做的 | 需要多久 | 入口 |
 |---|---|---|---|
 | 1 | 贴一条判断：你定过什么、为什么、哪不适用 | 3 分钟，不用装 | [开一条 judgment](https://github.com/leongaooo/intent-memory/issues/new?template=judgment.yml) |
 | 2 | 在你的机器上跑 `intent check`，把四行贴回来 | 5 分钟 | [内测位置 #40](https://github.com/leongaooo/intent-memory/issues/40)，报告进 `testing/reports/` |
-| 3 | 给你的职业写一套场景（3 条判断 + 5 件事） | 1–2 小时 | 见下面第一节 |
-| 4 | 接一条 `good first issue`（文档、benchmark、用例） | 半天 | [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue) |
-| 5 | 改代码 / 接新宿主 | 按事 | 先开 issue 说清楚，再提 PR |
+| 3 | 给自己的仓库装上 [judgment gate action](docs/action.md)，贴一次红/绿链接 | 15 分钟 | `root: demo` 就能跑，不用先整理库 |
+| 4 | 给你的职业写一套场景（3 条判断 + 5 件事） | 1–2 小时 | 见下面第一节 |
+| 5 | 接一条 `good first issue`（文档、benchmark、用例） | 半天 | [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue) |
+| 6 | 改代码 / 接新宿主 | 按事 | 先开 issue 说清楚，再提 PR |
 
 台阶 1 和 2 不需要写代码，也不要求你先喜欢这个项目。**失败比成功有用**：装不上、判断没命中、文案看不懂，都是我想要的东西。
 

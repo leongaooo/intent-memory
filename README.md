@@ -213,6 +213,22 @@ intent import apply --input import.json --expected-revision 12
 
 Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
 
+## In CI: stop the PR that quietly reverts a settled call
+
+The same store can gate a pull request. One step, no service, and it fails the job when the proposed line collides with a judgment you already recorded:
+
+```yaml
+- uses: leongaooo/intent-memory@v0.7.4
+  with:
+    root: .intent            # the store, committed; or "demo" to try it against the bundled one
+    text: 订单列表每页 20 条  # or input: .github/proposal.json
+    project: demo-orders
+```
+
+The step summary always shows a table — similarity, scope, the recorded judgment it hit. `fail-on: never` reports without failing; `next-action` and `candidates` are exposed as outputs so later steps can act. It reads the store and never writes it.
+
+A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule. Details and the honest limits: [docs/action.md](docs/action.md).
+
 ## Commands
 
 | Command | What it answers |
@@ -295,13 +311,14 @@ Arguments about the shape belong in [Discussions](https://github.com/leongaooo/i
 
 ## Ways in
 
-Five steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIBUTING.md#五级台阶从零门槛到改代码):
+Six steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIBUTING.md#六级台阶从零门槛到改代码):
 
 1. **Paste one judgment** — the rule, why, and when it does not apply. No install, no code: [form](https://github.com/leongaooo/intent-memory/issues/new?template=judgment.yml).
 2. **Run `intent check` on your machine** and paste the four lines: [#40](https://github.com/leongaooo/intent-memory/issues/40), reports merge into [`testing/reports/`](testing/README.md).
-3. **Write your trade's scenario** — 3 judgments, 5 tasks.
-4. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
-5. **Patch the code or add a host.**
+3. **Put the [judgment gate](docs/action.md) on your own repo** and show me one red run and one green one. `root: demo` works before you have a store.
+4. **Write your trade's scenario** — 3 judgments, 5 tasks.
+5. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
+6. **Patch the code or add a host.**
 
 What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md). Outside reports merged so far: 2 (Ubuntu 24.04, Windows 11) — the Ubuntu one found a real exit-code bug, fixed in 0.7.3.
 
