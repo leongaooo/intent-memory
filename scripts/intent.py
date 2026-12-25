@@ -818,6 +818,13 @@ WRITE_HINT = (
     'the authorize subcommand with --source <file-or-chat> --quote "their words".'
 )
 
+# 人在终端里第一次 init 时看到的那句：库建好了但写入是关着的，这一步不该靠猜。
+INIT_WRITE_HINT = (
+    "写入默认是关的（这是产品设计，不是装坏了）。\n"
+    "  要打开，得你本人给出两样东西：来源和你的原话。例如：\n"
+    '  intent authorize --source "2026-12-25 的对话" --quote "以后订单列表就按 50 条"'
+)
+
 
 def authorize(root: Path) -> None:
     authorization = read_json(safe_path(root, root / "data/authorization.json"))
@@ -917,22 +924,25 @@ RULE_FILES = ("AGENTS.md", "CLAUDE.md", "AGENTS.override.md", ".cursorrules")
 
 
 def first_run_hint(cwd: Path) -> str | None:
-    """init 之后最该做的一步：先把这个仓库已有的规矩扫一遍。
+    """init 之后最该做的两步，把占位符填成真名。
 
-    空库对人是没法用的——他手上其实已经有 AGENTS.md / CLAUDE.md 这些文件，
-    只是没意识到那就是"判断"。只提示、不代跑，扫是只读的，收了才算写库。
+    空库对人是没法用的：`check` 会停在"没登记项目"那一行，而项目要人点头才写得进去
+    （写入授权是产品红线，不能替人开）。所以这里只把命令备好，名字用目录名，
+    不让他去猜 PROJECT 该填什么。
     """
+    name = cwd.resolve().name or "this-repo"
+    lines = [
+        "下一步（都在这个目录里跑）：",
+        f'  intent project --name {name} --workspace "{cwd}"   # 先登记这个仓库',
+    ]
     found = [name for name in RULE_FILES if (cwd / name).is_file()]
     if (cwd / ".cursor" / "rules").is_dir():
         found.append(".cursor/rules")
-    if not found:
-        return None
-    listed = "、".join(found)
-    return (
-        f"这个目录有 {listed}：先把已有的规矩扫一遍（只读，不写库）\n"
-        f"  intent import {found[0]}\n"
-        "  扫出来是候选；逐条补上理由和例外，跑 import apply 才进库。\n"
-    )
+    if found:
+        lines.append(
+            f"  intent import {found[0]}   # 扫已有规矩（只读，扫完逐条补理由再 apply）"
+        )
+    return "\n".join(lines) + "\n"
 
 
 def record(root: Path, event: dict) -> dict:
@@ -1346,7 +1356,8 @@ def integration_report(
                 "step": "项目",
                 "ok": False,
                 "detail": project_error or f"{here} 没登记到任何项目",
-                "next": f'intent project --name PROJECT --workspace "{here}"',
+                # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
+                "next": f'intent project --name {Path(here).name or "this-repo"} --workspace "{here}"',
             }
         )
 
@@ -1725,7 +1736,7 @@ def main() -> int:
             except (OSError, ValueError):
                 authorization = {}
             if authorization.get("enabled") is not True:
-                print(f"Writes are still off. {WRITE_HINT}", file=sys.stderr)
+                print(INIT_WRITE_HINT, file=sys.stderr)
             hint = first_run_hint(Path.cwd())
             if hint and sys.stderr.isatty() and not os.environ.get("INTENT_NO_TIPS"):
                 print(hint, file=sys.stderr)

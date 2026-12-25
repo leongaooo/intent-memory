@@ -973,21 +973,31 @@ class IntentTests(unittest.TestCase):
         )
         self.assertTrue(report["rows"][0]["ok"])
         self.assertFalse(report["rows"][1]["ok"])
+        # 占位符要换成真名，不然用户还得先想 PROJECT 是什么。
+        self.assertIn("intent project --name repo", report["rows"][1]["next"])
+        self.assertNotIn("--name PROJECT", report["rows"][1]["next"])
         self.assertTrue(report["verdict"].startswith("不可用：项目"), report["verdict"])
         text = intent.format_integration(report)
         self.assertIn("结论", text)
         self.assertIn("下一步", text)
 
+    def test_init_write_hint_shows_the_authorize_shape(self) -> None:
+        """写入关着是设计，但第一次 init 的人得看到到底怎么打开。"""
+        self.assertIn("intent authorize --source", intent.INIT_WRITE_HINT)
+        self.assertIn("--quote", intent.INIT_WRITE_HINT)
+        self.assertIn("关", intent.INIT_WRITE_HINT, "得说清是默认关，不是装坏了")
+
     def test_init_points_at_the_rules_the_repo_already_has(self) -> None:
         """空库对人是没法用的：init 之后得指出他手上已经有的那些规矩文件。"""
         plain = Path(self.temporary.name) / "plain"
         plain.mkdir()
-        self.assertIsNone(intent.first_run_hint(plain), "没有规矩文件时不要硬凑提示")
+        bare = intent.first_run_hint(plain)
+        self.assertIn("intent project --name plain", bare, "没规矩文件也要给出登记项目那条")
+        self.assertNotIn("intent import", bare)
         (plain / "AGENTS.md").write_text("- 提交前先跑测试\n", encoding="utf-8")
         (plain / ".cursor" / "rules").mkdir(parents=True)
         hint = intent.first_run_hint(plain)
-        self.assertIn("AGENTS.md", hint)
-        self.assertIn(".cursor/rules", hint)
+        self.assertIn("intent project --name plain", hint)
         self.assertIn("intent import AGENTS.md", hint)
         self.assertIn("只读", hint, "扫描是只读的，别让人以为一跑就写库")
 
