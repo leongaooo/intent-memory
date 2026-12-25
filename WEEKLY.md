@@ -44,3 +44,9 @@
 1. 有没有第二份外部报告（尤其 macOS 或 Windows）。
 2. #36 的报告人是否用 0.7.3 复验——第一份“修完复验”记录。
 3. 判断通道有没有收到 1 条真人内容（哪怕不完美）。
+## 2026-12-25 · 大版本指针
+
+- action 引用从 `@v0.7.4` 换成 `@v0`：0.x 的大版本是 0，先建了一版 `v1` 自己就被契约测试判死，删了重建。
+- release job 改成 `always()`，PyPI 重复上传不再连带吞掉 Release 和指针；版本已在 PyPI 就跳过上传（run 51742905083 绿）。
+- 指针这一步以前从没真跑过，给 publish 加了 `pointer_tag` 手输口，run 51743389195 日志 `moved v0 -> v0.7.4`，job success。
+- 演示仓库的第三个 job 同步改 `@v0`（run 51742523548：pointer success / fresh success / collision failure）。
