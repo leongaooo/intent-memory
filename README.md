@@ -222,7 +222,7 @@ Do not skip the reason because it is obvious today. In six months it will not be
 The same store can gate a pull request. One step, no service, and it fails the job when the proposed line collides with a judgment you already recorded:
 
 ```yaml
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: .intent            # the store, committed; or "demo" to try it against the bundled one
     text: 订单列表每页 20 条  # or input: .github/proposal.json
@@ -230,6 +230,8 @@ The same store can gate a pull request. One step, no service, and it fails the j
 ```
 
 The step summary always shows a table — similarity, scope, the recorded judgment it hit. `fail-on: never` reports without failing; `next-action` and `candidates` are exposed as outputs so later steps can act. It reads the store and never writes it.
+
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.4` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule. Details and the honest limits: [docs/action.md](docs/action.md).
 

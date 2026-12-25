@@ -52,7 +52,7 @@
     ]
   },
   "github_action": {
-    "ref": "leongaooo/intent-memory@v0.7.4",
+    "ref": "leongaooo/intent-memory@v0",
     "path": "action.yml",
     "does": "fails a pull request when the proposed line collides with a judgment already in the store (next-action: review_existing); root: demo runs it against the bundled demo store",
     "reads_only": true,
@@ -61,7 +61,8 @@
     "categories": [
       "code-quality",
       "ai-assisted"
-    ]
+    ],
+    "pin": "leongaooo/intent-memory@v0.7.4 or a commit SHA"
   },
   "try_without_installing": "pipx run --spec intent-memory intent demo",
   "pages": {

@@ -7,12 +7,14 @@
 **不想碰任何文件**：点 [intent-memory-gate-demo](https://github.com/leongaooo/intent-memory-gate-demo) 的 **Use this template**，副本第一次提交就会跑——一个 job 红在一个真实冲突上，一个绿在没冲突的句子上。看完不合用就删，成本比你读完这份文档低。
 
 ```yaml
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: .intent
     text: 订单列表每页 20 条
     project: demo-orders
 ```
+
+`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the v1 pointer` 干的）。要不可变就钉死 `@v0.7.4` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
 
 ## 六十秒先试一次
 
@@ -20,7 +22,7 @@
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: leongaooo/intent-memory@v0.7.4
+- uses: leongaooo/intent-memory@v0
   with:
     root: demo
     text: 订单列表每页 20 条，和系统默认保持一致

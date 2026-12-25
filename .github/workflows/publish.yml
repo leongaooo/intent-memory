@@ -80,3 +80,21 @@ jobs:
           BODY=$(printf '%s\n\nPyPI: `pipx install intent-memory` · 外部测试位置: https://github.com/leongaooo/intent-memory/issues/40\n' "$(git log --pretty='- %s' "$RANGE")")
           gh release view "$TAG" >/dev/null 2>&1 && exit 0
           gh release create "$TAG" --title "$TAG" --notes "$BODY"
+
+      - name: Move the major version pointer
+        # Actions users write `@v<major>`; that tag has to follow every release or the
+        # snippet in the README silently installs an old action.
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "not a version tag, leaving the pointer alone"; exit 0 ;;
+          esac
+          MAJOR="v$(printf '%s' "$TAG" | sed -E 's/^v([0-9]+).*/\1/')"
+          git tag -f "$MAJOR" "${TAG}^{commit}"
+          git push -f origin "refs/tags/$MAJOR"
+          echo "moved $MAJOR -> $TAG"

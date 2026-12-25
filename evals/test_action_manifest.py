@@ -57,11 +57,25 @@ class ActionManifestTest(unittest.TestCase):
 
     def test_documented_refs_match_the_current_version(self):
         version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+        major = version.split(".")[0]
+        seen_major = False
         for path in DOCS_WITH_REF:
-            refs = set(re.findall(r"intent-memory@v(\d+\.\d+\.\d+)", path.read_text(encoding="utf-8")))
-            if not refs:
-                continue
-            self.assertEqual(refs, {version}, f"{path.name} teaches {sorted(refs)} but the repo is on {version}")
+            # @v1 is the moving pointer; @vX.Y.Z is a pin. Both may appear.
+            for found in re.finditer(r"intent-memory@v(\d+)(?:\.(\d+)\.(\d+))?", path.read_text(encoding="utf-8")):
+                if found.group(2) is None:
+                    seen_major = True
+                    self.assertEqual(found.group(1), major, f"{path.name} points at @v{found.group(1)}, repo is on {version}")
+                else:
+                    self.assertEqual(found.group(0).split("@v")[1], version,
+                                     f"{path.name} pins {found.group(0)} but the repo is on {version}")
+        self.assertTrue(seen_major, "at least one doc should teach the @v<major> form users copy")
+
+    def test_the_release_job_moves_the_major_pointer(self):
+        workflow = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("Move the major version pointer", workflow)
+        self.assertIn('MAJOR="v$(printf \'%s\' "$TAG" | sed -E \'s/^v([0-9]+).*/\\1/\')"', workflow)
+        self.assertIn('git tag -f "$MAJOR" "${TAG}^{commit}"', workflow)
+        self.assertIn('git push -f origin "refs/tags/$MAJOR"', workflow)
 
     def test_version_files_agree(self):
         version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
