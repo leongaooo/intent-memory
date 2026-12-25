@@ -505,6 +505,30 @@ def load_adapter(path: str):
     return module
 
 
+def report_headline(roles: list[dict], summary: dict) -> str:
+    return (
+        f"{len(roles)} 套岗位，{summary['rules']} 条判断，{summary['items']} 件任务，"
+        f"读者按「{POLICY_LABEL[summary['policy']]}」判"
+    )
+
+
+def report(roles: list[dict], summary: dict) -> str:
+    """`--markdown` 写出去的那份全文；测试拿它和已提交的表格逐字比对。"""
+    table = render(summary)
+    sensitivity = render_sensitivity(summary)
+    failures = render_failures(summary)
+    return (
+        "# 适用性基准\n\n"
+        f"{report_headline(roles, summary)}。\n\n{table}\n\n"
+        "## 敏感性：例外要多容易生效\n\n"
+        "放宽就多放行、收紧就多误拦。两行都发，是这根滑杆不该由被测评的一方拍。\n\n"
+        f"{sensitivity}\n\n"
+        "## 参考实现漏在哪\n\n"
+        "下面的每一件都能在 `evals/bench/roles/` 里查到原句，改数据不需要改引擎。\n\n"
+        f"{failures}\n"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", default=str(DATASET))
@@ -522,27 +546,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     table = render(summary)
     sensitivity = render_sensitivity(summary)
-    headline = (
-        f"{len(roles)} 套岗位，{summary['rules']} 条判断，{summary['items']} 件任务，"
-        f"读者按「{POLICY_LABEL[summary['policy']]}」判"
-    )
+    headline = report_headline(roles, summary)
     print(headline)
     print(table)
     print("\n例外放宽到另一头会怎样（同一个读者，只换例外好不好生效）：")
     print(sensitivity)
     if args.markdown:
-        failures = render_failures(summary)
-        Path(args.markdown).write_text(
-            "# 适用性基准\n\n"
-            f"{headline}。\n\n{table}\n\n"
-            "## 敏感性：例外要多容易生效\n\n"
-            "放宽就多放行、收紧就多误拦。两行都发，是这根滑杆不该由被测评的一方拍。\n\n"
-            f"{sensitivity}\n\n"
-            "## 参考实现漏在哪\n\n"
-            "下面的每一件都能在 `evals/bench/roles/` 里查到原句，改数据不需要改引擎。\n\n"
-            f"{failures}\n",
-            encoding="utf-8",
-        )
+        Path(args.markdown).write_text(report(roles, summary), encoding="utf-8")
     if args.check:
         intent = summary["arms"]["intent"]
         rule = summary["arms"]["rule"]

@@ -62,8 +62,10 @@ class ApplicabilityBenchTest(unittest.TestCase):
         adapter = self.bench.load_adapter(str(HERE / "bench" / "example_adapter.py"))
         summary = self.bench.run(self.roles, adapter)
         self.assertIn("adapter", summary["arms_order"])
-        self.assertEqual(summary["arms"]["adapter"]["items"], 96)
-        self.assertEqual(len(summary["rows"]), 96 * len(summary["arms_order"]))
+        # 件数从数据算：加一套预设只需重跑 import_presets，测试不必跟着改数字
+        expected = sum(len(role["items"]) for role in self.roles)
+        self.assertEqual(summary["arms"]["adapter"]["items"], expected)
+        self.assertEqual(len(summary["rows"]), expected * len(summary["arms_order"]))
 
     def test_guard_holds(self):
         with tempfile.TemporaryDirectory() as temporary:
