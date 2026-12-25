@@ -63,7 +63,7 @@ Step summary 里永远有一张表：相似度、scope、命中的判断原文�
 
 ## CI 里踩过的坑
 
-- `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check --json | jq '.ok, .usable'`。
+- `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check | jq '.ok, .usable'`——管道里没有终端，默认就输出 JSON（没有 `--json` 这个参数）。
 - 库没提交时错误是 `No store at '...'`，别去猜 install 失败。
 - Windows runner 上一律用 action 内部的 venv，别依赖全局 `python`。
 
