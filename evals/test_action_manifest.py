@@ -97,6 +97,14 @@ class ActionManifestTest(unittest.TestCase):
         self.assertIn("pointer_tag", workflow.split("jobs:")[0])
         self.assertIn('TAG="${{ inputs.pointer_tag || github.ref_name }}"', workflow)
 
+    def test_a_release_tells_answer_engines_the_site_changed(self):
+        workflow = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        self.assertIn("api.indexnow.org/indexnow", workflow)
+        self.assertIn("<loc>", workflow, "URL 列表得从 sitemap 读，不手写")
+        key = ROOT / "docs" / "1323324d0a40d2d9ced0cc317f05c233.txt"
+        self.assertTrue(key.exists(), "IndexNow 的 key 文件就是凭证，得在站点上公开")
+        self.assertRegex(key.read_text(encoding="utf-8").strip(), r"^[0-9a-f]{32}$")
+
     def test_version_files_agree(self):
         version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
         self.assertEqual(json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["version"], version)

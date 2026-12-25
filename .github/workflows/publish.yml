@@ -122,3 +122,35 @@ jobs:
           git tag -f "$MAJOR" "${TAG}^{commit}"
           git push -f origin "refs/tags/$MAJOR"
           echo "moved $MAJOR -> $TAG"
+
+  indexnow:
+    # 发版后顺手告诉搜索/答案引擎“这些页变了”：不用登录任何后台，也没有 API key，
+    # 凭证就是站点上那份公开的 key 文件。站点内容跟着 README 走，所以发一次版就提一次。
+    needs: [release]
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || inputs.pointer_tag != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Submit the sitemap to IndexNow
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, re, urllib.request
+          root = pathlib.Path("docs")
+          key_file = root / "1323324d0a40d2d9ced0cc317f05c233.txt"
+          key = key_file.read_text(encoding="utf-8").strip()
+          urls = re.findall(r"<loc>([^<]+)</loc>", (root / "sitemap.xml").read_text(encoding="utf-8"))
+          payload = json.dumps({
+              "host": "leongaooo.github.io",
+              "key": key,
+              "keyLocation": f"https://leongaooo.github.io/intent-memory/{key}.txt",
+              "urlList": urls,
+          }).encode()
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=payload,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              print(f"IndexNow {response.status}: {len(urls)} urls from sitemap")
+          PY
