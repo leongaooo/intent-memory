@@ -1,7 +1,0 @@
-docs: 对外写的套数对齐到十套，并加一条守卫测试
-
-体验页早就是十套，README（中英）、CONTRIBUTING、og:description 和模板注释里
-还写着八套/九套/nine presets。加 evals/test_doc_counts.py：从
-playground_lab.SCENARIOS 取真实套数，扫这几处「现在 X 套 / X 套预设 /
-X 套职业 / X 个岗位 / N roles」的写法，对不上就指到 文件:行。
-「三套是别人提的」这类子集计数与 docs/product-iteration.md 的历史记录不管。
