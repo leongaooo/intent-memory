@@ -2057,7 +2057,9 @@ def star_hint(stream, marker: Path, interactive: bool) -> bool:
     return True
 
 
-def gate(root: Path, text: str, project_id: str | None = None, limit: int = 3) -> dict:
+def gate(
+    root: Path, text: str, project_id: str | None = None, limit: int = 3, demo: bool = False
+) -> dict:
     """一句话丢进来，回答「它在 CI 里会不会红」——不写任何东西，只读。
 
     action 在真 runner 上做的事就是这套：把 `text` 拼成一个提议，交给 assess。
@@ -2066,6 +2068,9 @@ def gate(root: Path, text: str, project_id: str | None = None, limit: int = 3) -
     """
     state = load_state(root)
     events = read_events(root, state)
+    if demo and not project_id:
+        # 自带库只有一条路：项目 id 从库里取，别让第一次试的人先查它叫什么。
+        project_id = sorted(state.get("projects") or {})[0] if state.get("projects") else None
     project = resolve_project(state, project_id, os.getcwd())
     proposal = {
         "kind": "project-decision" if project else "preference",
@@ -2081,6 +2086,7 @@ def gate(root: Path, text: str, project_id: str | None = None, limit: int = 3) -
     return {
         "ok": True,
         "store": version_of_store(root),
+        "demo": demo,
         "project_id": project,
         "text": text,
         "next_action": result["next_action"],
@@ -2128,6 +2134,8 @@ def version_of_store(root: Path) -> str:
 
 def format_gate(result: dict) -> str:
     where = f"项目 {result['project_id']}" if result["project_id"] else "global"
+    if result.get("demo"):
+        where += "，自带 demo 库，只读"
     lines = [f"提议   「{result['text']}」（{where}）"]
     top = result["top"]
     if result["next_action"] == "review_existing" and top:
@@ -2203,18 +2211,20 @@ def gate_report(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def demo_root() -> Path:
+    """自带的三条合成判断在哪：装成包时在旁边，从克隆里跑时在 examples/ 下。"""
+    bundled = Path(__file__).with_name("demo-store")
+    return bundled if bundled.exists() else Path(__file__).resolve().parents[1] / "examples/demo-store"
+
+
 def run_demo() -> dict:
     """拿自带的三条合成判断跑一次 assess。只读，不建库、不写任何东西。"""
-    bundled = Path(__file__).with_name("demo-store")
-    demo = (
-        bundled
-        if bundled.exists()
-        else Path(__file__).resolve().parents[1] / "examples/demo-store"
-    )
+    demo = demo_root()
     state = load_state(demo)
     events = read_events(demo, state)
     result = assess_feedback(state, events, read_json(demo / "proposal.json"), 5)
-    where = "bundled demo store" if bundled.exists() else "examples/demo-store"
+    bundled = demo.parent == Path(__file__).resolve().parent
+    where = "bundled demo store" if bundled else "examples/demo-store"
     result["store"] = f"{where} (read-only, three synthetic judgments)"
     return result
 
@@ -2372,6 +2382,11 @@ def main() -> int:
     gate_parser.add_argument("--project", default=None)
     gate_parser.add_argument("--limit", type=int, choices=range(1, 21), default=3)
     gate_parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="用自带的三条合成判断试一次，不用先建库（只读）",
+    )
+    gate_parser.add_argument(
         "--report", default=None, help="按 testing/break-cases/TEMPLATE.md 写一份可提交的报告"
     )
     outcome = add_command("outcome", "记一次应用结果，要 application 与 assessment 两部分")
@@ -2437,7 +2452,8 @@ def main() -> int:
     args = parser.parse_args()
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
-    if args.command == "demo":
+    if args.command == "demo" or (args.command == "gate" and args.demo):
+        # 这两条都只用自带库，不写库，连目录都不建。
         root = Path(args.root)
     else:
         args.root.mkdir(parents=True, exist_ok=True)
@@ -2532,7 +2548,13 @@ def main() -> int:
         elif args.command == "demo":
             result = run_demo()
         elif args.command == "gate":
-            result = gate(root, args.text, args.project, args.limit)
+            result = gate(
+                demo_root() if args.demo else root,
+                args.text,
+                args.project,
+                args.limit,
+                demo=args.demo,
+            )
             if args.report:
                 target = Path(args.report).expanduser()
                 target.parent.mkdir(parents=True, exist_ok=True)

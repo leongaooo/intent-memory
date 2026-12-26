@@ -1310,6 +1310,13 @@ class IntentTests(unittest.TestCase):
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
 
+    def test_gate_can_run_on_the_bundled_demo_without_a_store(self) -> None:
+        """README 首屏那句得能跑：没建库、不知道项目叫什么，也能试一句。"""
+        result = intent.gate(intent.demo_root(), "订单列表每页改成 20 条", None, 3, demo=True)
+        self.assertEqual(result["project_id"], "demo-orders", "项目 id 该从自带库里取")
+        self.assertEqual(result["next_action"], "review_existing")
+        self.assertIn("自带 demo 库", intent.format_gate(result))
+
     def test_gate_report_names_the_running_version(self) -> None:
         """报上说「用的哪一版」，装出来跑时也不能写成 unknown。"""
         store = SKILL_ROOT / "scripts" / "demo-store"
