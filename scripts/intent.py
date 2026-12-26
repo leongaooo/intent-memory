@@ -1300,6 +1300,67 @@ def learn_example(root: Path) -> dict:
     }
 
 
+def learn_from_flags(root: Path, args) -> dict:
+    """把命令行上的几个字段拼成一条判断，再走同一条 learn。
+
+    少任何一个必需字段都直接说缺什么，不代填、不猜：conditions 与 exclusions
+    是这条规矩能不能在别处被误用的关键，替人补上就等于替人做决定。
+    """
+    missing = []
+    if not (args.statement or "").strip():
+        missing.append("--statement（这条判断本身）")
+    if not (args.reason or "").strip():
+        missing.append("--reason（为什么这么定）")
+    if not [item for item in args.conditions if item.strip()]:
+        missing.append("--when（什么情况下成立）")
+    if not [item for item in args.exclusions if item.strip()]:
+        missing.append("--except（什么情况下不适用）")
+    if not (args.quote or "").strip():
+        missing.append("--quote（本人的原话，照抄不改写）")
+    if missing:
+        raise ValueError(
+            "learn 缺这些字段，不代填：" + "、".join(missing)
+            + "。先看一份填满的样子：intent learn --example"
+        )
+    project_id = args.project
+    if args.scope == "project" and not project_id:
+        projects = sorted((load_state(root).get("projects") or {}))
+        if not projects:
+            raise ValueError(
+                "库里还没有项目，先登记一句："
+                "intent project --name <名字> --intent <这个项目要做什么>"
+            )
+        if len(projects) > 1:
+            raise ValueError("库里有多个项目，用 --project 指定一个：" + "、".join(projects))
+        project_id = projects[0]
+    revision = args.expected_revision
+    if revision is None:
+        revision = load_state(root)["revision"]
+    event = {
+        "kind": args.kind,
+        "scope": args.scope,
+        "statement": args.statement.strip(),
+        "reason": args.reason.strip(),
+        "conditions": [item.strip() for item in args.conditions if item.strip()],
+        "exclusions": [item.strip() for item in args.exclusions if item.strip()],
+        "source": {
+            "type": "explicit_user",
+            "reference": (args.reference or "命令行").strip(),
+            "quote": args.quote.strip(),
+        },
+        "status": args.status,
+    }
+    if project_id:
+        event["project_id"] = project_id
+    result = learn(root, event, revision)
+    result["next"] = (
+        f'intent gate --text "<下一句要改的话>" --project {project_id}'
+        if project_id
+        else 'intent gate --text "<下一句要改的话>"'
+    )
+    return result
+
+
 def learn(root: Path, event: dict, expected_revision: int) -> dict:
     """持锁保存并应用反馈；状态提交失败时保留事件供同内容重试恢复。
 
@@ -2413,6 +2474,32 @@ def main() -> int:
         action="store_true",
         help="打印第一份判断的模板（只输出 JSON，不写库）",
     )
+    learner.add_argument("--statement", help="这条判断本身（一句话）")
+    learner.add_argument("--reason", help="为什么这么定")
+    learner.add_argument(
+        "--when",
+        dest="conditions",
+        action="append",
+        default=[],
+        help="成立条件，可重复：--when 列表页与导出共用同一分页",
+    )
+    learner.add_argument(
+        "--except",
+        dest="exclusions",
+        action="append",
+        default=[],
+        help="例外，可重复：--except 导出一次性全量",
+    )
+    learner.add_argument("--project")
+    learner.add_argument("--scope", choices=("project", "global"), default="project")
+    learner.add_argument("--kind", default="project-decision")
+    learner.add_argument(
+        "--reference", help="原话来自哪里，比如「2026-12-26 本机对话」"
+    )
+    learner.add_argument("--quote", help="本人的原话，照抄，不改写")
+    learner.add_argument(
+        "--status", choices=("active", "candidate"), default="active"
+    )
     reviewer = add_command("review", "复核 inbox：哪些事件该转成判断，哪些不收")
     reviewer.add_argument("--reference", required=True)
     reviewer.add_argument("--event", action="append", default=[])
@@ -2532,9 +2619,12 @@ def main() -> int:
         elif args.command == "learn":
             if args.example:
                 result = learn_example(root)
+            elif args.input is None and args.statement is not None:
+                result = learn_from_flags(root, args)
             elif args.input is None or args.expected_revision is None:
                 raise ValueError(
-                    "learn needs --input and --expected-revision (or --example)"
+                    "learn needs --input and --expected-revision, or the field "
+                    "flags (--statement --reason --when --except --quote), or --example"
                 )
             else:
                 result = learn(root, read_json(args.input), args.expected_revision)

@@ -216,6 +216,18 @@ intent import apply --input import.json --expected-revision 12
 
 Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
 
+**Just one rule, and no appetite for JSON?** One line:
+
+```bash
+intent learn --statement "The order list shows 50 rows per page" \
+  --reason "ops checked the export template against 50" \
+  --when "the list page and the one-shot export share one page size" \
+  --except "the one-shot full export" \
+  --reference "2026-12-25 conversation" --quote "keep the order list at 50"
+```
+
+`--when` and `--except` repeat. Leave out the reason, a condition, an exception or the quote and it names the missing piece and stops — filling those in for you would be making the decision for you. When it lands, it prints the next command, with the project id already in it.
+
 ## In CI: stop the PR that quietly reverts a settled call
 
 The same store can gate a pull request. One step, no service, and it fails the job when the proposed line collides with a judgment you already recorded:

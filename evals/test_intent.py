@@ -1174,6 +1174,72 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(result["next_action"], "review_existing")
         self.assertIn("自带 demo 库", intent.format_gate(result))
 
+    def learn_flags(self, **overrides) -> argparse.Namespace:
+        """命令行上能敲的那几个字段；缺省值就是一条能过校验的判断。"""
+        fields = {
+            "statement": "订单列表默认每页 50 条",
+            "reason": "运营按 50 条核对过导出模板",
+            "conditions": ["列表页与导出一次性全量共用同一分页"],
+            "exclusions": ["导出一次性全量"],
+            "project": None,
+            "scope": "project",
+            "kind": "project-decision",
+            "reference": "2026-12-26 本机对话",
+            "quote": "以后订单列表就按 50 条",
+            "status": "active",
+            "expected_revision": None,
+        }
+        return argparse.Namespace(**{**fields, **overrides})
+
+    def register_demo_project(self) -> str:
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="p1", name="订单后台", intent="运营核对订单", workspace=[str(self.root)],
+                expected_revision=None,
+            ),
+        )
+        return "p1"
+
+    def test_learn_takes_one_rule_from_flags_and_the_gate_then_hits_it(self) -> None:
+        """灌第一条规矩不该从手写十二个字段的 JSON 开始。"""
+        project_id = self.register_demo_project()
+        result = intent.learn_from_flags(self.root, self.learn_flags())
+        self.assertTrue(result["event_id"])
+        self.assertIn(f"--project {project_id}", result["next"], "下一步得带项目 id，否则 gate 看不见项目级判断")
+        hit = intent.gate(self.root, "订单列表一页显示 50 条", project_id)
+        self.assertEqual(hit["next_action"], "review_existing")
+        self.assertIn("50", hit["top"]["statement"])
+
+    def test_learn_from_flags_refuses_to_invent_the_parts_it_was_not_told(self) -> None:
+        """理由、条件、例外、原话都不代填：替人补上就等于替人做决定。"""
+        self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.learn_from_flags(
+                self.root,
+                self.learn_flags(conditions=[], exclusions=[], quote=""),
+            )
+        message = str(caught.exception)
+        for field in ("--when", "--except", "--quote"):
+            self.assertIn(field, message, f"{field} 缺了得点名，别只说一句 error")
+        self.assertIn("intent learn --example", message)
+        self.assertEqual(intent.load_state(self.root)["rules"], [], "被拒的时候不该留半条")
+
+    def test_learn_from_flags_says_which_projects_it_could_pick(self) -> None:
+        """库里有多个项目就别替人挑。"""
+        self.register_demo_project()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="p2", name="另一个", intent="别的事", workspace=[str(self.root)],
+                expected_revision=None,
+            ),
+        )
+        with self.assertRaises(ValueError) as caught:
+            intent.learn_from_flags(self.root, self.learn_flags())
+        self.assertIn("p1", str(caught.exception))
+        self.assertIn("p2", str(caught.exception))
+
     def test_console_switch_is_a_no_op_off_windows(self) -> None:
         """Windows 控制台换成 UTF-8 才不乱码；别的平台不该被这条碰到。"""
         self.assertTrue(callable(intent._console_speaks_utf8))

@@ -5,6 +5,13 @@
 
 ---
 
+## 2026-12-26 · 灌第一条规矩不该从手写十二个字段的 JSON 开始（0.7.28）
+
+- 现象：我今天想按一个真仓库的规矩试一次 gate，卡在入库这一关——`import apply` 一条不代填就整批拒绝（这是对的），要入库只能照 `learn --example` 手写 `statement / reason / conditions / exclusions / source{reference,quote} / status`。我自己看着代码写都嫌重，别人不会走过来。
+- 做法：`intent learn` 加字段模式：`--statement --reason --when(可重复) --except(可重复) --quote --reference [--project --status]`，拼成同一个 event 走同一条 `learn`。少一样就点名说缺哪个然后停下（理由、条件、例外、原话都不代填），并指 `--example`。`--expected-revision` 不给就取当前版本，库里只有一个项目就自动用它、有多个就列出来让人指定。写完结果里带 `next`，把 `intent gate --text "…" --project <id>` 直接给出来。
+- 验证：新库 → 一行 `learn` → 一行 `gate`，撞 `review_existing`，相似度 0.385，`top.statement` 就是刚灌那条。测试 222 → 225。
+- 文档：中英 README「把旧规矩搬进来」各加一段，`--when`/`--except` 可重复、缺字段会点名。
+
 ## 2026-12-26 · 内测报告也不再让人手抄（0.7.25）
 
 - 现象：六个内测位（#34–#39）开了一天多，只有一份外部报告进来（Linux `exitliqllm`）。而照 testing/README 做的人要干四件事：抄四行、填五项环境、按 `日期-平台-署名` 起名、再开 PR——其中两件纯属机械劳动，起名还一不小心就被 CI 判红，和被 gate 报告撞的是同一堵墙。
