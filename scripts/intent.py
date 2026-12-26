@@ -2125,10 +2125,16 @@ def check_report_name(who: str = "", when: str = "", system: str = "") -> str:
 
 
 def install_hint() -> str:
-    """报告里「安装」那一栏：按真实解释器位置猜，猜错人来改。"""
+    """报告里「安装」那一栏：按真实解释器位置猜，猜错人来改。
+
+    装成 wheel 后用控制台脚本跑时，解释器在 venv 的 Scripts 下，既不在 pipx 也不在
+    site-packages 里；以前这里会写成「源码里跑」，等于让人在报告里填错安装方式。
+    """
     exe = str(Path(sys.executable)).lower()
     if "pipx" in exe:
         return "pipx install intent-memory"
+    if sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return f"pip install intent-memory（venv：{Path(sys.prefix).name}）"
     if "site-packages" in exe or "dist-packages" in exe:
         return "pip install intent-memory"
     return "源码里跑（python scripts/intent.py …）"

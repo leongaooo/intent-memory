@@ -1215,6 +1215,20 @@ class IntentTests(unittest.TestCase):
         self.assertIn("-" + intent.platform_slug() + "-", name, "平台位得进文件名")
         self.assertEqual(intent.platform_slug("Darwin"), "macos", "macos 不能写成 macosx 或 mac-os")
 
+    def test_install_hint_does_not_call_a_venv_wheel_a_source_run(self) -> None:
+        """装成 wheel 跑在 venv 里时，报告不能写「源码里跑」。"""
+        from unittest import mock
+
+        with mock.patch.object(intent.sys, "prefix", "/tmp/v/venv"), mock.patch.object(
+            intent.sys, "base_prefix", "/usr"
+        ), mock.patch.object(intent.sys, "executable", "/tmp/v/venv/bin/python"):
+            self.assertIn("pip install", intent.install_hint())
+            self.assertNotIn("源码", intent.install_hint())
+        with mock.patch.object(intent.sys, "prefix", "/usr"), mock.patch.object(
+            intent.sys, "base_prefix", "/usr"
+        ), mock.patch.object(intent.sys, "executable", "/repo/scripts/intent.py"):
+            self.assertIn("源码", intent.install_hint())
+
     def test_report_into_a_directory_gets_the_name_ci_accepts(self) -> None:
         """`--report break.md` 交上去第一件事就是被文件名卡住；给目录就替它起名。"""
         pattern = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
