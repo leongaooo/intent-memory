@@ -110,6 +110,93 @@ class CapabilityTemplateCliTests(unittest.TestCase):
             self.assertEqual(catalog["revision"], 3)
             self.assertEqual(len(catalog["assets"]), 3)
 
+    def test_assets_reads_project_scope_from_registered_workspace(self) -> None:
+        """站在已登记的仓库里跑 assets，就该按这个仓库的项目答。"""
+        skill = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "store"
+            workspace = Path(directory) / "repo"
+            workspace.mkdir()
+
+            def run(*arguments: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+                return subprocess.run(
+                    [
+                        sys.executable,
+                        "-B",
+                        "-X",
+                        "utf8",
+                        str(skill / "scripts/intent.py"),
+                        "--root",
+                        str(root),
+                        *arguments,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    cwd=str(cwd or skill),
+                )
+
+            self.assertEqual(run("init").returncode, 0)
+            (root / "data/authorization.json").write_text(
+                json.dumps(
+                    {
+                        "enabled": True,
+                        "source": "synthetic test",
+                        "quote": "仅授权隔离测试资料写入",
+                        "scope": "isolated fixture",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            registered = run(
+                "project",
+                "--id", "alpha",
+                "--name", "合成项目",
+                "--intent", "当前目录识别",
+                "--workspace", str(workspace),
+                "--expected-revision", "0",
+            )
+            self.assertEqual(registered.returncode, 0, registered.stderr)
+            payload = root / "asset.json"
+            payload.write_text(
+                json.dumps(
+                    {
+                        "id": "example-module",
+                        "kind": "module",
+                        "scope": "project",
+                        "project_id": "alpha",
+                        "status": "candidate",
+                        "statement": "复用日期显示模块",
+                        "conditions": ["日期接口约定已核对"],
+                        "exclusions": ["接口变化时重新核验"],
+                        "keywords": ["日期"],
+                        "source": {"reference": "synthetic", "quote": "合成示例"},
+                        "evidence": [],
+                        "authoritative_ref": "alpha/tools/date_api.py",
+                        "details": {
+                            "reuse_points": ["统一分钟精度"],
+                            "interface": "minute(value) -> str",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            saved = run(
+                "asset-save", "--input", str(payload), "--expected-revision", "0"
+            )
+            self.assertEqual(saved.returncode, 0, saved.stderr)
+
+            # 不给 --project，站到登记过的目录里：应当查得到这条项目资产。
+            found = run("assets", "--include-candidates", cwd=workspace)
+            self.assertEqual(found.returncode, 0, found.stderr)
+            self.assertEqual(
+                [item["id"] for item in json.loads(found.stdout)["assets"]],
+                ["example-module"],
+            )
+            shown = run("asset-show", "--id", "example-module", cwd=workspace)
+            self.assertEqual(shown.returncode, 0, shown.stderr)
+
+
 
 def asset(**changes) -> dict:
     return {
@@ -153,6 +240,23 @@ class CapabilityTests(unittest.TestCase):
         return capabilities.upsert_plan(
             current, asset(**changes), PROJECTS, current["revision"], NOW
         )
+
+    def test_surface_errors_name_the_counter_and_the_known_projects(self) -> None:
+        """错误面要说清「用哪个 revision、已登记哪些项目」，不然只能靠猜。"""
+        catalog = self.add()
+        with self.assertRaises(ValueError) as unknown:
+            self.add(catalog, project_id="unknown")
+        message = str(unknown.exception)
+        self.assertIn("unknown", message)
+        self.assertIn("alpha", message)
+        with self.assertRaises(ValueError) as conflict:
+            capabilities.upsert_plan(
+                catalog, asset(id="fresh-table"), PROJECTS, 99, NOW
+            )
+        message = str(conflict.exception)
+        self.assertIn(f"revision {catalog['revision']}", message)
+        self.assertIn("99", message)
+        self.assertIn("intent check", message)
 
     def test_missing_store_is_empty_but_corruption_is_not_reset(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

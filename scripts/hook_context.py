@@ -81,13 +81,18 @@ def render(project_id: str | None, revision: int, project: list[dict], globals_:
         shown += 1
     hidden = len(project) - shown
     if globals_:
-        lines.append("通用：")
+        # 预算先卡在条目上，再决定要不要打「通用：」这一行；否则预算刚好被
+        # 项目判断用光时，会留下一个后面什么都没有的小标题。
+        global_bodies = []
         for rule in globals_:
             body = line_of(rule)
             if budget and used + len(body) + 1 > budget:
                 break
-            lines.append(body)
+            global_bodies.append(body)
             used += len(body) + 1
+        if global_bodies:
+            lines.append("通用：")
+            lines.extend(global_bodies)
     if hidden:
         lines.append(f"- 另有 {hidden} 条项目判断，用 intent.py brief 展开")
     if len(lines) == 1:

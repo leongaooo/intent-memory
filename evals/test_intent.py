@@ -839,6 +839,32 @@ class IntentTests(unittest.TestCase):
         intent.plan_event(state, {**feedback(), "event_id": "e-test"})
         self.assertEqual(state, before)
 
+    def test_a_bare_init_store_exports_data_and_asks_for_the_skill_dir(self) -> None:
+        """只跑过 init 的库（只有 data/）导出：私人包能出，公共包要说清缺什么。"""
+        import zipfile
+
+        empty = Path(self.temporary.name) / "bare"
+        empty.mkdir()
+        intent.initialize(empty)
+        private = empty / "exports/private.zip"
+        intent.export_bundle(empty, "private", private)
+        names = zipfile.ZipFile(private).namelist()
+        self.assertIn("intent-memory/data/state.json", names)
+        self.assertNotIn("intent-memory/README.md", names)
+        with self.assertRaises(ValueError) as caught:
+            intent.export_bundle(empty, "public", empty / "exports/public.zip")
+        message = str(caught.exception)
+        self.assertIn("install-skill", message)
+        self.assertIn("private", message)
+
+    def test_export_outside_exports_names_the_real_directory(self) -> None:
+        """写到别处时报错要给完整路径和一个能照抄的例子。"""
+        with self.assertRaises(ValueError) as caught:
+            intent.export_bundle(self.root, "public", self.root / "somewhere.zip")
+        message = str(caught.exception)
+        self.assertIn(str((self.root / "exports").resolve()), message)
+        self.assertIn("--output exports/", message)
+
     def test_public_export_excludes_personal_data_and_runs(self) -> None:
         self.prepare_public_files()
         marker = f"private-sentinel-{self.root.name}"
@@ -981,6 +1007,63 @@ class IntentTests(unittest.TestCase):
         self.assertIn("结论", text)
         self.assertIn("下一步", text)
 
+    def test_project_without_workspace_binds_the_directory_it_ran_in(self) -> None:
+        """站在仓库里跑 project 没给 --workspace：绑当前目录，别建一个死的项目。"""
+        here = Path(self.temporary.name) / "repo"
+        here.mkdir()
+        with patch.object(intent.os, "getcwd", return_value=str(here)):
+            result = intent.register_project(
+                self.root,
+                argparse.Namespace(
+                    id="demo",
+                    name="demo",
+                    intent="合成项目目标",
+                    workspace=None,
+                    expected_revision=0,
+                ),
+            )
+        self.assertEqual(result["workspaces"], [str(here)], result)
+        state = intent.load_state(self.root)
+        self.assertEqual(state["projects"]["demo"]["workspaces"], [str(here)])
+        report = intent.integration_report(self.root, str(here), dirs=[])
+        self.assertTrue(report["rows"][1]["ok"], report["rows"][1])
+
+    def test_hint_survives_projects_that_bind_no_workspace(self) -> None:
+        """老库里可能存在没绑工作区的项目，提示别打成「已登记 1 个项目：；」。"""
+        hint = intent.registered_projects_hint(
+            {"projects": {"demo": {"name": "demo", "workspaces": []}}}
+        )
+        self.assertIn("都没绑工作区", hint)
+        self.assertIn("demo", hint)
+
+    def test_check_in_a_foreign_directory_names_the_registered_projects(self) -> None:
+        """在别人的目录里跑 check（MCP 宿主的 cwd 常常如此）时，别装作库是空的。"""
+        home = Path(self.temporary.name) / "repo"
+        home.mkdir()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="demo",
+                name="demo",
+                intent="合成项目目标",
+                workspace=[str(home)],
+                expected_revision=0,
+            ),
+        )
+        foreign = Path(self.temporary.name) / "elsewhere"
+        foreign.mkdir()
+        report = intent.integration_report(self.root, str(foreign), dirs=[])
+        row = report["rows"][1]
+        self.assertFalse(row["ok"])
+        self.assertIn("本库已登记 1 个项目：demo → ", row["detail"])
+        self.assertIn(f'intent check --cwd "{home}"', row["next"])
+        self.assertIn("确认不是再新建", row["next"])
+        # 结论只留第一句：指路留在行里，塞进结论就读不清了。
+        self.assertEqual(
+            report["verdict"], f"不可用：项目（{foreign} 没登记到任何项目）"
+        )
+        self.assertIn("intent check --cwd", intent.format_integration(report))
+
     def test_init_write_hint_shows_the_authorize_shape(self) -> None:
         """写入关着是设计，但第一次 init 的人得看到到底怎么打开。"""
         self.assertIn("intent authorize --source", intent.INIT_WRITE_HINT)
@@ -1015,6 +1098,68 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(
             state["projects"]["my-repo"]["workspaces"], [str(workspace)]
         )
+
+    def test_chinese_project_name_borrows_the_repo_directory_as_id(self) -> None:
+        """中文名的仓库：id 不能静悄悄变成占位的 this-repo。
+
+        人起的名字一个 ASCII 字符都没有时，以前建成 this-repo，之后 learn / brief
+        里全是这个占位符，人会以为是自己取的名字。
+        """
+        workspace = Path(self.temporary.name) / "w2"
+        workspace.mkdir()
+        result = intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id=None,
+                name="演示",
+                intent="把决策沉淀下来",
+                workspace=[str(workspace)],
+                expected_revision=None,
+            ),
+        )
+        self.assertEqual(result["project_id"], "w2", "没 ASCII 就按目录名折")
+        state = intent.load_state(self.root)
+        self.assertEqual(state["projects"]["w2"]["name"], "演示")
+
+    def test_unsluggable_name_and_directory_ask_for_an_id_instead(self) -> None:
+        """名字和目录都折不出 id 时，明确要 --id，不落一个占位项目。"""
+        workspace = Path(self.temporary.name) / "中文目录"
+        workspace.mkdir()
+        with self.assertRaises(ValueError) as caught:
+            intent.register_project(
+                self.root,
+                argparse.Namespace(
+                    id=None,
+                    intent="x",
+                    name="演示",
+                    workspace=[str(workspace)],
+                    expected_revision=None,
+                ),
+            )
+        self.assertIn("--id", str(caught.exception))
+        self.assertNotIn("this-repo", intent.load_state(self.root)["projects"])
+
+    def test_learning_into_an_unregistered_project_names_both_sides(self) -> None:
+        """报错要说清「这份判断写的是哪个 id、库里登记的是哪个」。"""
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="w2",
+                name="演示",
+                intent="x",
+                workspace=[],
+                expected_revision=None,
+            ),
+        )
+        event = intent.learn_example(self.root)
+        event["project_id"] = "your-project-id"
+        event["event_id"] = "e-first-rule"
+        with self.assertRaises(ValueError) as caught:
+            intent.plan_event(intent.load_state(self.root), event)
+        message = str(caught.exception)
+        self.assertIn("your-project-id", message)
+        self.assertIn("w2", message, "得把库里真有的 id 摆出来，人才知道改哪边")
+        self.assertIn("learn --example", message)
 
     def test_demo_says_what_it_hit_without_any_setup(self) -> None:
         """装完第一条命令就该看见它拦住一句话，而不是先读一段 JSON。"""

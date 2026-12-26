@@ -58,7 +58,11 @@ def _scope(value: dict, projects: dict | None) -> None:
         return
     _identifier(value.get("project_id"), "project_id")
     if projects is not None and value["project_id"] not in projects:
-        raise ValueError("Unknown capability project")
+        known = "、".join(sorted(projects)) or "none registered yet"
+        raise ValueError(
+            f"Unknown capability project: {value['project_id']} "
+            f"(registered: {known}); register it with intent project or fix project_id"
+        )
 
 
 def validate_asset(asset: dict, projects: dict | None = None) -> None:
@@ -163,7 +167,14 @@ def load_catalog(root: Path, projects: dict | None = None) -> dict:
 
 def _check_revision(catalog: dict, expected_revision: int) -> None:
     if type(expected_revision) is not int or expected_revision != catalog["revision"]:
-        raise ValueError("Capability revision conflict; reload and reassess")
+        # 资产有自己的 revision，跟 intent check 报的「库 revision」不是一个计数器；
+        # 只说 reload 会让人拿 check 的数字反复重试。
+        raise ValueError(
+            "Capability revision conflict: asset catalog is at "
+            f"revision {catalog['revision']}, got {expected_revision}; "
+            "this counter is separate from the judgment-store revision shown by "
+            "intent check (intent assets prints it too)"
+        )
 
 
 def upsert_plan(
