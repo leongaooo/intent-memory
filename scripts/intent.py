@@ -2027,6 +2027,10 @@ def gate_summary(result: dict) -> str:
         ]
     else:
         lines.append("No recorded judgment collides with this proposal.")
+    line = f'intent gate --text "{result["text"]}"'
+    if result["project_id"]:
+        line += f' --project {result["project_id"]}'
+    lines += ["", f"Reproduce locally, read-only: `{line}`"]
     return "\n".join(lines)
 
 
