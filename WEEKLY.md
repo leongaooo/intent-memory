@@ -5,7 +5,7 @@
 
 ---
 
-## 2026-12-26 · 报漏判从「填表」变成「一条命令」（0.7.19 → 0.7.20）
+## 2026-12-26 · 报漏判从「填表」变成「一条命令」（0.7.19 → 0.7.21）
 
 - 现象：`#60` 清完债之后，最后一个外部贡献入口还是网页表单——想报「这句话本该红」的人，先得照 `action.yml` 手工造一份 proposal JSON。门槛不在写那句话，在建文件。
 - 做法：`intent gate --text "<那句话>" [--project ID] [--report break.md]`。走 action 在 runner 上的同一条路（拼 proposal → `assess_feedback`），只读；会红就说撞上哪条、相似度多少，不会红就点明「这就是一条漏判」。退出码跟着红绿走（红 0、绿 1）。
@@ -13,7 +13,8 @@
 - 自测时抓到的真事：0.7.19 从 pip 装上跑，报告第一行是「用的哪一版：vunknown」——wheel 里没有仓库根的 `version.json`，只有克隆里跑才读得到。0.7.20 改成库根 → 包根 → `importlib.metadata` 三级回退，装出来跑实测写 `v0.7.20`。
 - 顺带把 `evals/test_gate_reports.py` 的本地复现白名单加上 `intent gate`：不然用新命令写的报告会被自己的 CI 判不合格。
 - 文档：CONTRIBUTING 第三节改成先跑这条命令，中英 README 的报漏判入口与命令表同步。
-- 测试 212 → 215。仍未解决：五个内测位无人认领、`testing/gate-reports/` 与 `testing/break-cases/` 至今只有我自己那一份。
+- 0.7.21 把它挪进首屏：`intent gate --demo --text "..."` 用自带三个判断，项目 id 从库里取，只读、不建库。首屏原来只有 `intent demo` 的四条命令录屏，想试自己那句话还得先建库；现在一行就能问「我这句会不会红」。实测在 `C:\Users\xc_sc` 这种完全无关的目录下也跑得通。
+- 测试 212 → 216。仍未解决：五个内测位无人认领、`testing/gate-reports/` 与 `testing/break-cases/` 至今只有我自己那一份。
 
 ## 2026-12-25 · MCP registry 停更：根因与根治
 

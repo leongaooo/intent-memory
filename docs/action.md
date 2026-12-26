@@ -33,10 +33,10 @@
 同一句话想在本地先看一遍，不用推 CI：
 
 ```bash
-intent gate --text "订单列表每页 20 条，和系统默认保持一致" --project demo-orders --report break.md
+intent gate --demo --text "订单列表每页 20 条，和系统默认保持一致" --report break.md
 ```
 
-它和上面这步走同一条路（只读），红/绿、撞上哪条、相似度都会打出来；`--report` 还会按 `testing/break-cases/TEMPLATE.md` 填好一份可提交的报告。
+`--demo` 用包自带的那三个判断，不用建库；要对自己仓库里的判断问，去掉 `--demo` 换 `--project <id>`。它和上面这步走同一条路（只读），红/绿、撞上哪条、相似度都会打出来；`--report` 还会按 `testing/break-cases/TEMPLATE.md` 填好一份可提交的报告。
 
 ## 真正接自己的库
 
