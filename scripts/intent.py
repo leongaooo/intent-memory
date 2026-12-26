@@ -293,7 +293,14 @@ def plan_event(state: dict, event: dict) -> dict:
     if event["event_id"] in state["applied_events"]:
         return deepcopy(state)
     if event["scope"] == "project" and event["project_id"] not in state["projects"]:
-        raise ValueError("Register the project before applying this event")
+        # 只说"先登记"会让人以为没登记过；把双方 id 都摆出来，人一看就知道是写错了名字。
+        known = "、".join(sorted(state["projects"])) or "（库里还没有项目）"
+        raise ValueError(
+            "Register the project before applying this event: this event targets "
+            f"project_id {event['project_id']!r}, but the store has {known}; "
+            "fix project_id, or run intent project in this repo — then re-run "
+            "intent learn --example to get a template with the real id"
+        )
     result = deepcopy(state)
     operation = event.get("operation", "upsert")
     if operation == "withdraw" or event.get("supersedes"):
@@ -1005,10 +1012,26 @@ def initialize(root: Path) -> dict:
 RULE_FILES = ("AGENTS.md", "CLAUDE.md", "AGENTS.override.md", ".cursorrules")
 
 
+PLACEHOLDER_SLUG = "this-repo"
+
+
 def slugify(text: str) -> str:
-    """目录名变项目 id：小写、非字母数字折成连字符，空则退回 this-repo。"""
+    """目录名变项目 id：小写、非字母数字折成连字符，空则退回占位 id。"""
     slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:96]
-    return slug or "this-repo"
+    return slug or PLACEHOLDER_SLUG
+
+
+def project_slug(name: str, here) -> str:
+    """项目 id：先按名字折；中文名折不出 ASCII，就按仓库目录名折。
+
+    中文名的仓库直接跑 `intent project` 时，名字里一个 ASCII 字符都没有，
+    以前会静悄悄建成一个叫 this-repo 的项目——人以为那是自己起的名字，
+    后面 learn / brief 里全是它。目录名通常就是仓库名，用它更贴近人想表达的东西。
+    """
+    slug = slugify(name)
+    if slug != PLACEHOLDER_SLUG:
+        return slug
+    return slugify(Path(here).resolve().name if here else "")
 
 
 def project_command(name: str, here: Path | str) -> str:
@@ -1017,7 +1040,7 @@ def project_command(name: str, here: Path | str) -> str:
     `--intent` 是本人对"这个仓库在做什么"的一句话，只能他来写，所以留着；
     其余参数都不该让人猜。
     """
-    slug = slugify(name)
+    slug = project_slug(name, here)
     return (
         f'intent project --name "{name}" --id {slug} '
         f'--intent "这个仓库在做什么" --workspace "{here}"'
@@ -1116,8 +1139,18 @@ def import_scan(
             f"import scan needs an existing store at {root} — run `intent init` "
             "first, or point --root at the store you already have."
         ) from None
-    project_id = resolve_project(state, project, None)
+    # 站在已登记的仓库里扫它自己的 CLAUDE.md/AGENTS.md，那些约定就属于这个项目；
+    # 只认显式 --project 会把仓库规矩全扫进 global，钩子把它们注入到每个项目里。
+    project_id = resolve_project(
+        state, project, None if project else os.getcwd()
+    )
     scope = "project" if project_id else "global"
+    if project_id is None and state["projects"] and not project:
+        print(
+            "没认出这个目录属于哪个项目：扫出来的候选会记成 global（每个项目都会看到）；"
+            "想记到某个项目就加 --project <id>，或站到它登记的目录里。",
+            file=sys.stderr,
+        )
     result = tools.scan_paths(sources or [Path.cwd()], Path.cwd())
     active = [
         rule
@@ -1239,7 +1272,14 @@ def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
 
 
 def register_project(root: Path, args: argparse.Namespace) -> dict:
-    project_id = args.id or slugify(args.name)
+    here = (getattr(args, "workspace", None) or [os.getcwd()])[0]
+    slug = project_slug(args.name, here)
+    if args.id is None and slug == PLACEHOLDER_SLUG:
+        raise ValueError(
+            f"项目名「{args.name}」和目录名都折不出 ASCII 的 id；加 --id，"
+            "例如 --id demo（id 只认小写字母、数字和连字符）"
+        )
+    project_id = args.id or slug
     require_id(project_id, "project ID")
     require_text(args.name, "project name")
     require_text(args.intent, "project intent")
@@ -1251,15 +1291,31 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
             expected = state["revision"]
         if state["revision"] != expected:
             raise ValueError("Revision conflict; reload before updating project")
+        # None 表示命令行根本没给 --workspace：绑当前目录，否则 hook/brief/check
+        # 全都认不出这个目录，项目等于是死的（"没登记到任何项目"）。空列表是内部
+        # 语义"故意不绑"，测试与迁移脚本用它造无归属项目。
+        workspaces = [here] if args.workspace is None else list(args.workspace)
+        if args.workspace is None and sys.stderr.isatty():
+            print(f"没给 --workspace，绑了当前目录：{here}", file=sys.stderr)
         state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
-            "workspaces": args.workspace,
+            "workspaces": workspaces,
             "updated_at": timestamp(),
         }
         state["revision"] += 1
         commit_state(root, state)
-        return {"revision": state["revision"], "project_id": project_id}
+        if args.id is None and slug != slugify(args.name) and sys.stderr.isatty():
+            print(
+                f"项目名折不出 ASCII 的 id，按目录名推成 {project_id}；"
+                f"想换就加 --id <{project_id}> 以外的名字重跑。",
+                file=sys.stderr,
+            )
+        return {
+            "revision": state["revision"],
+            "project_id": project_id,
+            "workspaces": workspaces,
+        }
 
 
 def event_content(event: dict) -> dict:
@@ -1283,6 +1339,13 @@ def learn_example(root: Path) -> dict:
     except (OSError, ValueError):
         projects = {}
     project_id = sorted(projects)[0] if projects else "your-project-id"
+    if not projects and sys.stderr.isatty():
+        print(
+            "还没登记项目：模板里的 project_id 是先用的占位 your-project-id，"
+            "直接 learn 会被拒；先 intent project 登记这个仓库，再重新跑一次 "
+            "intent learn --example。",
+            file=sys.stderr,
+        )
     return {
         "kind": "project-decision",
         "scope": "project",
@@ -1386,7 +1449,11 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
 
 def export_files(root: Path, mode: str) -> dict[str, bytes]:
     """从固定公开白名单构造包；私人包额外带本用户资料，排除锁与临时文件。"""
-    paths = [root / name for name in sorted(PUBLIC_FILES)]
+    # 技能文档是附带品：`intent init` 建出来的家目录里没有 SKILL.md/README.md，
+    # 缺它们不该让整包导出失败；数据本身在 data/ 里。
+    paths = [
+        root / name for name in sorted(PUBLIC_FILES) if (root / name).is_file()
+    ]
     for directory, suffix in PUBLIC_DIRS.items():
         folder = safe_path(root, root / directory)
         paths.extend(sorted(folder.glob(f"*{suffix}")))
@@ -1409,14 +1476,29 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
     output = safe_path(root, output if output.is_absolute() else root / output)
     relative = output.relative_to(root)
     if not relative.parts or relative.parts[0] != "exports":
-        raise ValueError("Write exports beneath this skill's exports/ directory")
+        # 只说"exports/ 下面"人会猜是当前目录还是库目录；直接把完整路径和例子给出来。
+        raise ValueError(
+            "Write exports beneath this skill's exports/ directory: "
+            f'{(root / "exports").resolve()}; e.g. --output exports/intent-'
+            f"{mode}.json"
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
     with write_lock(root):
         state = load_state(root)
         files = export_files(root, mode)
+        if mode == "public" and not files:
+            raise ValueError(
+                "这个库里没有可公开的技能文件（SKILL.md / README.md / version.json "
+                "都没有）；先 intent install-skill 生成技能目录，或用 "
+                "--mode private 只带数据"
+            )
         manifest = {
             "mode": mode,
-            "version": read_json(root / "version.json"),
+            "version": (
+                read_json(root / "version.json")
+                if (root / "version.json").is_file()
+                else None
+            ),
             "data_revision": state["revision"] if mode == "private" else None,
             "files": {
                 name: hashlib.sha256(data).hexdigest() for name, data in files.items()
@@ -1499,6 +1581,39 @@ def install_link(root: Path, client: str, python: str | None = None) -> str:
     )
 
 
+def registered_projects_hint(state: dict) -> str:
+    """库里有项目、但当前目录不是它们的家时，把已登记的摆出来。
+
+    MCP 宿主的 cwd 常常不是仓库（是桌面、家目录、客户端的启动目录），少了这一句
+    check 会一路报"不可用"，还劝人新建一个以目录名命名的项目。
+    """
+    projects = sorted(state.get("projects") or {})
+    if not projects:
+        return ""
+    pairs = [
+        f"{project_id} → {workspace}"
+        for project_id in projects
+        for workspace in state["projects"][project_id]["workspaces"]
+    ]
+    if not pairs:
+        return (
+            f"本库有 {len(projects)} 个项目，但都没绑工作区："
+            + "、".join(projects)
+            + "；用 intent project --id <其一> --name <名> --intent <一句话> --workspace <路径> 绑上"
+        )
+    return f"本库已登记 {len(projects)} 个项目：" + "、".join(pairs)
+
+
+def only_registered_workspace(state: dict) -> str | None:
+    """只有一个工作区时才敢替人指过去；多个就由人挑，不猜。"""
+    workspaces = [
+        workspace
+        for project_id in sorted(state.get("projects") or {})
+        for workspace in state["projects"][project_id]["workspaces"]
+    ]
+    return workspaces[0] if len(workspaces) == 1 else None
+
+
 def integration_report(
     root: Path, cwd: str | None = None, dirs: list[Path] | None = None, repair: bool = False
 ) -> dict:
@@ -1522,7 +1637,7 @@ def integration_report(
         )
         # 结论只留第一句：错误面本身可能有三四层，全塞进结论就没人读得完。
         brief = str(error).splitlines()[0].split("；")[0]
-        return {"rows": rows, "verdict": f"不可用：库（{brief}）"}
+        return {"rows": rows, "verdict": f"不可用：库（{brief}）", "project_id": None}
     rows.append(
         {"step": "库", "ok": True, "detail": f"{store['rules']} 条，revision {store['revision']}"}
     )
@@ -1549,13 +1664,25 @@ def integration_report(
     if project_id:
         rows.append({"step": "项目", "ok": True, "detail": f"{project_id} → {here}"})
     else:
+        base = project_error or f"{here} 没登记到任何项目"
+        known = registered_projects_hint(state)
+        # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
+        create = project_command(Path(here).name or "this-repo", here)
+        single = only_registered_workspace(state)
+        if known and single:
+            # 库里有项目时，先让人确认自己是不是站错了目录，再说新建——不然会
+            # 顺手建出一个以临时目录命名的项目，把库弄脏。
+            follow = f'先确认：intent check --cwd "{single}"；确认不是再新建：{create}'
+        elif known:
+            follow = f"先确认是不是其中之一（intent check --cwd <那个工作区>）；确认不是再新建：{create}"
+        else:
+            follow = create
         rows.append(
             {
                 "step": "项目",
                 "ok": False,
-                "detail": project_error or f"{here} 没登记到任何项目",
-                # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
-                "next": project_command(Path(here).name or "this-repo", here),
+                "detail": f"{base}；{known}" if known else base,
+                "next": follow,
             }
         )
 
@@ -1615,10 +1742,11 @@ def integration_report(
 
     blocked = [row for row in rows if row["ok"] is False]
     if blocked:
-        verdict = f"不可用：{blocked[0]['step']}（{blocked[0]['detail']}）"
+        # 结论只留第一句：详细指路在上面的行里，挤进结论会读不清。
+        verdict = f"不可用：{blocked[0]['step']}（{blocked[0]['detail'].split('；')[0]}）"
     else:
         verdict = "可用：库、项目、钩子都通了"
-    return {"rows": rows, "verdict": verdict}
+    return {"rows": rows, "verdict": verdict, "project_id": project_id}
 
 
 def skill_dirs() -> list[Path]:
@@ -1707,9 +1835,20 @@ jobs:
       - uses: leongaooo/intent-memory@v0
         with:
           root: .intent                                  # 判断库在哪（默认就是 .intent）
+          # 这条判断记到哪个项目；不写就走 default，库里不叫 default 会报 Unknown project
+          project: __PROJECT__
           text: ${{ github.event.pull_request.title }}   # 想拦的那句话；有 proposal JSON 就改用 input
           fail-on: review_existing                       # never 只报告 / strict 连"没库"也算失败
 """
+
+
+def workflow_text(project_id: str | None) -> str:
+    """把 PR 门禁那段填上本库真实的项目 id。
+
+    不填就得靠 action 的 `project` 默认值 `default` —— 而 `intent project` 建出来的
+    项目从来不会叫这个名，第一次开 PR 就会红在 `Unknown project` 上，看着像门禁坏了。
+    """
+    return WORKFLOW_TEMPLATE.replace("__PROJECT__", project_id or "default")
 
 
 def format_integration(report: dict) -> str:
@@ -2445,7 +2584,12 @@ def main() -> int:
     project.add_argument("--id", help="默认按 --name 折成小写连字符")
     project.add_argument("--name", required=True)
     project.add_argument("--intent", required=True)
-    project.add_argument("--workspace", action="append", default=[])
+    project.add_argument(
+        "--workspace",
+        action="append",
+        default=None,
+        help="不给就绑当前目录（站在仓库里直接跑才对得上 hook/brief）",
+    )
     project.add_argument(
         "--expected-revision", type=int, help="默认读当前版本号，并发写才需要显式传"
     )
@@ -2493,8 +2637,13 @@ def main() -> int:
         elif args.command in {"assets", "asset-show"}:
             state = load_state(root)
             catalog = read_capabilities(root, state)
+            # 跟 brief 一样的道理：站在已登记的仓库里查资产，就该按这个仓库的
+            # 项目答。否则项目范围的资产一条都不出现，保存过的资产看着像没存上。
             project_id = resolve_project(
-                state, args.project, getattr(args, "workspace", None)
+                state,
+                args.project,
+                getattr(args, "workspace", None)
+                or (None if args.project else os.getcwd()),
             )
             if args.command == "assets":
                 result = capability_tools().select_assets(
@@ -2585,7 +2734,12 @@ def main() -> int:
                 )
                 result = attach_capabilities(root, state, result, args.query)
             elif args.command == "show":
-                result = show_items(state, events, args.id, args.project)
+                # 和 brief 同一个口径：站到已登记的目录里，就该按这个仓库答；
+                # 不然项目范围的条目一律报"missing or outside"，人以为 id 写错了。
+                project_id = resolve_project(
+                    state, args.project, None if args.project else os.getcwd()
+                )
+                result = show_items(state, events, args.id, project_id)
             else:
                 result = assess_feedback(
                     state, events, read_json(args.input), args.limit
@@ -2597,11 +2751,24 @@ def main() -> int:
         elif args.command == "search":
             state = load_state(root)
             if args.project and args.project not in state["projects"]:
-                raise ValueError("Unknown project; confirm identity before consulting")
+                known = "、".join(sorted(state["projects"])) or "（库里还没有项目）"
+                raise ValueError(
+                    f"Unknown project: {args.project} (registered: {known}); "
+                    "confirm identity before consulting"
+                )
+            project_id = resolve_project(
+                state, args.project, None if args.project else os.getcwd()
+            )
+            if project_id is None and sys.stderr.isatty():
+                print(
+                    "没认出这个目录属于哪个项目：站到已登记的目录里，或加 "
+                    "--project <id>。",
+                    file=sys.stderr,
+                )
             result = {
                 "revision": state["revision"],
-                "project": state["projects"].get(args.project),
-                "matches": search_state(state, args.query, args.project, args.limit),
+                "project": state["projects"].get(project_id),
+                "matches": search_state(state, args.query, project_id, args.limit),
             }
         elif args.command == "index":
             with write_lock(root):
@@ -2642,7 +2809,7 @@ def main() -> int:
                 if args.workflow:
                     if usable:
                         print("\n存到 .github/workflows/intent-gate.yml：\n")
-                        print(WORKFLOW_TEMPLATE, end="")
+                        print(workflow_text(report.get("project_id")), end="")
                     else:
                         print("\n先把上面哪行没通修通，再回来拿这份 workflow。")
                 return 0 if usable else 1
