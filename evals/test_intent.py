@@ -1225,6 +1225,35 @@ class IntentTests(unittest.TestCase):
         self.assertIn("intent learn --example", message)
         self.assertEqual(intent.load_state(self.root)["rules"], [], "被拒的时候不该留半条")
 
+    def test_revision_conflict_names_the_number_and_how_to_read_it(self) -> None:
+        """照文档把 --expected-revision 抄大一号是首跑常事：得报当前号，并指回 intent check。"""
+        self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.learn_from_flags(self.root, self.learn_flags(expected_revision=99))
+        message = str(caught.exception)
+        self.assertIn("revision 1", message, "得说库里现在是几号")
+        self.assertIn("99", message, "得说人给的是几号")
+        self.assertIn("intent check", message, "得指回抄号的那条命令")
+
+    def test_a_global_judgment_is_told_which_two_switches_to_flip(self) -> None:
+        """全局判断带 project_id 被拒时，得说清是去掉 --project 还是改成项目判断。"""
+        event = {
+            "kind": "preference",
+            "scope": "global",
+            "project_id": "p1",
+            "status": "active",
+            "statement": "跨项目都按这条",
+            "reason": "两边的口径本来该一样",
+            "conditions": ["两个仓库都由我一个人维护"],
+            "exclusions": ["客户另有约定"],
+            "source": {"type": "explicit_user", "reference": "2026-12-26 本机对话", "quote": "这条对哪个项目都算"},
+        }
+        with self.assertRaises(ValueError) as caught:
+            intent.validate_event(event)
+        message = str(caught.exception)
+        self.assertIn("--project", message)
+        self.assertIn("--scope project", message)
+
     def test_learn_from_flags_says_which_projects_it_could_pick(self) -> None:
         """库里有多个项目就别替人挑。"""
         self.register_demo_project()

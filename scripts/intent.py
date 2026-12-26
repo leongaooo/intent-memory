@@ -154,7 +154,10 @@ def validate_event(event: dict) -> None:
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
-        raise ValueError("Global event cannot carry project_id")
+        raise ValueError(
+            "全局判断（scope=global）不能带 project_id：去掉 --project；"
+            "要绑到某个项目，就写 --scope project"
+        )
     if event["kind"] == "project-decision" and event["scope"] != "project":
         raise ValueError("Project decision must stay project-scoped")
     for name in ("statement", "reason"):
@@ -207,7 +210,10 @@ def validate_query(event: dict) -> None:
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
-        raise ValueError("Global event cannot carry project_id")
+        raise ValueError(
+            "全局判断（scope=global）不能带 project_id：去掉 --project；"
+            "要绑到某个项目，就写 --scope project"
+        )
     if event["kind"] == "project-decision" and event["scope"] != "project":
         raise ValueError("Project decision must stay project-scoped")
     require_text(event.get("statement"), "statement")
@@ -1075,7 +1081,10 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event_id in state["applied_events"]:
             return {"revision": state["revision"], "already_applied": True}
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before applying")
+            raise ValueError(
+                f"Revision conflict：库里现在是 revision {state['revision']}，你按 {expected_revision} 写的。"
+                "先 intent check 抄当前号，再重跑这条"
+            )
         event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
         if event.get("event_id") != event_id:
             raise ValueError("Event filename and ID disagree")
@@ -1250,7 +1259,10 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         if expected is None:
             expected = state["revision"]
         if state["revision"] != expected:
-            raise ValueError("Revision conflict; reload before updating project")
+            raise ValueError(
+                f"Revision conflict：库里现在是 revision {state['revision']}，你按 {expected} 写的。"
+                "先 intent check 抄当前号，再重跑这条"
+            )
         state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
@@ -1389,7 +1401,10 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
                 "already_applied": True,
             }
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before learning")
+            raise ValueError(
+                f"Revision conflict：库里现在是 revision {state['revision']}，你按 {expected_revision} 写的。"
+                "先 intent check 抄当前号，再重跑这条（init 是 0、登记项目是 1、每学一条加 1）"
+            )
         is_new = saved is None
         if is_new:
             saved = {
