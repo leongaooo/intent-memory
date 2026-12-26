@@ -106,6 +106,52 @@ class InstallSkillTest(unittest.TestCase):
         finally:
             Path.home = original
 
+    def test_says_so_when_an_old_copy_under_another_name_is_left_behind(self):
+        """前后两版目录名不一样，装新的那份会并排多出一份同名技能：必须报出来。
+
+        宿主按目录扫技能，读到旧的那份就按旧说明办事——新装的那份白装。
+        """
+        old = Path(self.temporary.name) / "personal-intent"
+        old.mkdir()
+        (old / "SKILL.md").write_text(
+            "---\nname: intent-memory\ndescription: 旧说明\n---\n\n旧的正文\n", encoding="utf-8"
+        )
+        (old / "version.json").write_text('{"skill_version": "0.7.2"}', encoding="utf-8")
+        (old / "data").mkdir()
+        (old / "data" / "state.json").write_text(
+            json.dumps({"rules": [{"statement": "旧库里的一条", "status": "active"}], "events": []}),
+            encoding="utf-8",
+        )
+        self.assertEqual(self.mod.skill_name(old), "intent-memory")
+        self.assertEqual(self.mod.stale_copies(self.target), [old])
+
+        self.mod.main(["--target", str(self.target), "--no-backup"])  # 先把目标同步到最新
+        before = self.mod.main(["--target", str(self.target), "--check"])
+        self.assertEqual(before, 1, "旧副本还在，--check 不该说都齐了")
+
+    def test_remove_stale_clears_the_old_copy_and_keeps_its_data(self):
+        old = Path(self.temporary.name) / "personal-intent"
+        old.mkdir()
+        (old / "SKILL.md").write_text("---\nname: intent-memory\n---\n", encoding="utf-8")
+        (old / "version.json").write_text('{"skill_version": "0.7.2"}', encoding="utf-8")
+        (old / "data").mkdir()
+        (old / "data" / "state.json").write_text(
+            json.dumps({"rules": [{"statement": "旧库里的一条", "status": "active"}], "events": []}),
+            encoding="utf-8",
+        )
+        code = self.mod.main(["--target", str(self.target), "--remove-stale"])
+        self.assertEqual(code, 0)
+        self.assertFalse(old.exists(), "--remove-stale 之后旧副本该没了")
+        self.assertTrue((self.target / "data" / "state.json").exists(), "目标自己的 data/ 不能受影响")
+        self.assertEqual(self.mod.main(["--target", str(self.target), "--check"]), 0)
+
+    def test_a_neighbour_with_another_name_is_left_alone(self):
+        """别的技能跟它并排放着，哪怕版本不一样也不是我们的旧副本。"""
+        other = Path(self.temporary.name) / "code-reviewer"
+        other.mkdir()
+        (other / "SKILL.md").write_text("---\nname: code-reviewer\n---\n", encoding="utf-8")
+        self.assertEqual(self.mod.stale_copies(self.target), [])
+
     def test_cli_subcommand_reaches_the_installer(self):
         """`intent install-skill` 得能从命令行走通，不然新用户只有 pip 没有技能目录。"""
         code = subprocess.run(
