@@ -234,3 +234,22 @@ Release：https://github.com/leongaooo/intent-memory/releases/tag/v0.7.13
 **打包版实测**（0.7.16，`-i https://pypi.org/simple` 装到干净 venv）：改一条 statement → `check` 报 `1 处不同` 并列出两边原话 → `check --repair --text` 多一行「修复 通过…原文件备份在 …state-20261226T015807…json」→ 再 `check` 绿。把 status 改成 `retired` → 报 `Invalid rule status: e-240ceed2… 的 status 是 'retired'，只认 active, candidate, superseded, withdrawn`，并说明 `--repair` 修不了这种。
 
 测试 208 项 OK（新增 `test_drift_report_names_the_rule_and_the_field`、`test_repair_restores_rules_and_keeps_a_backup`、`test_repair_reports_rules_only_seen_on_one_side`、`test_invalid_rule_status_names_the_rule`、`test_broken_store_does_not_advise_init_again`）。
+
+## 2026-12-26 · #29 的债清空：候选提示、装完下一步、查重下限（0.7.17 / 0.7.18）
+
+**候选判断不再是隐形的（0.7.17）。** `brief` 只装 active，库里一条 global 候选、查询带 `--project` 时回 `rules: []`，一句话都不给。新增 `candidate_hint`：条数、最多三条带 scope 的 id 与 statement、一句「还没确认成要求」的说明。可见范围和 active 同口径——同项目候选 + 任何项目都能看见的 global 候选；global 查询不泄露别的项目的候选。提示守预算：完整放不下只留条数，连条数都放不下就不放，不让一句提醒把 `budget_exceeded` 说错。
+
+**装完就知道下一步（0.7.17）。** `install-skill` 装完 140 个文件、只有文档没有库时，第一条 `brief` 一定回「这个库还没建」，而装的那一刻什么都不说。现在装成功且 `INTENT_HOME`（或 `~/.intent-memory`）里没有 `data/state.json` 时，末尾给三步：`intent init`、`intent project --workspace .`、`intent brief --project …`；库已存在时不打。**没选自动 init**：库的位置是 `INTENT_HOME`，跟技能目录是两回事，替用户在 家目录建库、还替他定项目 id，比说清三步更糟。
+
+**查重下限 0.25 → 0.20（0.7.18）。** 单独提交、单独跑基准（17 套 / 51 条 / 102 件）：
+
+| 下限 | `assess` 拦住 | 漏拦 | 误拦 | 适用性错误率 | 每件任务字数 |
+| --- | --- | --- | --- | --- | --- |
+| 0.25 | 40/51 | 11 | 3 | 13.7% | 23 字 |
+| 0.20 | 42/51 | 9 | 3 | 11.8% | 24 字 |
+
+误拦一件没多，漏拦少两件；`assess` 与「规则+例外」参考实现齐平（11.8%），仍是全表最省（100 字 → 24 字）。`gate_misses` 四条用例读数一字未变——放宽的是「什么算相近」，不是「真能不能拦住」。
+
+**一处刻意不动**：`docs/playground.html` 没重生成。它上面有设计会话手调的 `<style>` 覆盖，`playground_lab.py` 重跑会抹掉那段；只更新了 `docs/playground.data.json`。
+
+测试 212 项 OK；0.7.17、0.7.18 均在打包版上实测（`--version`、`brief` 的 candidate_hint、`install-skill` 的三行下一步、`demo` 的 similarity 0.333 → 0.267）。
