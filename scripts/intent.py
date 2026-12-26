@@ -1024,6 +1024,23 @@ def project_command(name: str, here: Path | str) -> str:
     )
 
 
+def writes_enabled(root: Path) -> bool:
+    """写入授权开没开。没开时「登记项目」那条命令当场就死，不该先递它。"""
+    path = root / "data/authorization.json"
+    if not path.exists():
+        return False
+    try:
+        return read_json(path).get("enabled") is True
+    except (OSError, ValueError):
+        # 授权文件坏了等同于关着：宁可多让人点一次头，也不替他开。
+        return False
+
+
+def authorize_command() -> str:
+    """开写入那条命令，同样逐字可跑，只留两处必须由人给的东西。"""
+    return 'intent authorize --source "<来源：哪次对话或哪份文件>" --quote "<你的原话>"'
+
+
 def first_run_hint(cwd: Path) -> str | None:
     """init 之后最该做的两步，把占位符填成真名。
 
@@ -1549,13 +1566,21 @@ def integration_report(
     if project_id:
         rows.append({"step": "项目", "ok": True, "detail": f"{project_id} → {here}"})
     else:
+        detail = project_error or f"{here} 没登记到任何项目"
+        # 写入还关着时先递 authorize：否则那条 project 跑下去只会报「Learning disabled」，
+        # 而那句话既不是中文，也没说他现在该做什么。
+        if writes_enabled(root):
+            nxt = project_command(Path(here).name or "this-repo", here)
+        else:
+            detail += "；写入授权还关着，先开它再登记"
+            nxt = authorize_command()
         rows.append(
             {
                 "step": "项目",
                 "ok": False,
-                "detail": project_error or f"{here} 没登记到任何项目",
+                "detail": detail,
                 # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
-                "next": project_command(Path(here).name or "this-repo", here),
+                "next": nxt,
             }
         )
 

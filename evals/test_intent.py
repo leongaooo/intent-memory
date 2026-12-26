@@ -1378,5 +1378,31 @@ class IntentTests(unittest.TestCase):
         self.assertNotIn("intent-memory@v0", blocked, "没通之前先修这一行，别塞下一步")
 
 
+    def test_check_hands_out_authorize_first_when_writes_are_off(self) -> None:
+        """写入关着时，「登记项目」那条命令当场就死。
+
+        首跑第二天最常撞的就是这个：check 递了一条看着能跑的命令，跑下去报的是
+        一句英文「Learning disabled」，也没说他现在该做什么。这一步只该递一条
+        现在能跑的。
+        """
+        self.authorize(False)
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        row = next(r for r in report["rows"] if r["step"] == "项目")
+        self.assertFalse(row["ok"])
+        self.assertIn("intent authorize", row["next"], "先给人开写入那条")
+        self.assertIn("--quote", row["next"])
+        self.assertIn("写入授权还关着", row["detail"], "得说清为什么不是 project")
+
+    def test_check_hands_the_project_command_once_writes_are_on(self) -> None:
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        row = next(r for r in report["rows"] if r["step"] == "项目")
+        self.assertIn("intent project", row["next"])
+        self.assertNotIn("intent authorize", row["next"], "授权开着就别啰嗦这一步")
+
+
 if __name__ == "__main__":
     unittest.main()
