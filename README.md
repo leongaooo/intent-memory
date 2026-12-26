@@ -8,7 +8,7 @@
 
 **Your agent remembers your code. It forgets why you decided it.**
 
-intent-memory keeps the rule, its reason, the exception, and the person's own words in a local store the agent queries before it acts — or returns nothing, instead of a confident wrong answer. Standard library only, no network, ~2,100 lines of Python. [简体中文](README.zh-CN.md)
+intent-memory keeps the rule, its reason, the exception, and the person's own words in a local store the agent queries before it acts — or returns nothing, instead of a confident wrong answer. Standard library only, no network, ~4,200 lines of Python. [简体中文](README.zh-CN.md)
 
 The same store can fail a pull request. Below is a real run in a repo of its own ([actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)): one job hits a recorded judgment and goes red, the other has nothing to collide with and passes. No install, no service, no token.
 
@@ -146,7 +146,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.21（本机 0.7.21）
+技能  通过    ~/.agents/skills/intent-memory，0.7.22（本机 0.7.22）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -230,7 +230,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.21` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.22` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 

@@ -2036,6 +2036,10 @@ def gate_summary(result: dict) -> str:
         ]
     else:
         lines.append("No recorded judgment collides with this proposal.")
+    line = f'intent gate --text "{result["text"]}"'
+    if result["project_id"]:
+        line += f' --project {result["project_id"]}'
+    lines += ["", f"Reproduce locally, read-only: `{line}`"]
     return "\n".join(lines)
 
 
@@ -2126,6 +2130,24 @@ def format_demo(result: dict) -> str:
     return "\n".join(lines)
 
 
+def _console_speaks_utf8() -> None:
+    """把 Windows 控制台本身也换成 UTF-8。
+
+    只把 Python 的输出流改成 utf-8 是不够的：控制台还在按 cp936 解码那串字节，
+    于是中文全成乱码。先让控制台按 UTF-8 读，再把字节写成 UTF-8，两头才对得上。
+    """
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetConsoleOutputCP(65001)
+        kernel32.SetConsoleCP(65001)
+    except Exception:  # 没有控制台（重定向到文件/管道）时不用管
+        return
+
+
 def use_utf8_stdio() -> None:
     """终端不是 UTF-8 时先把输出换成 UTF-8。
 
@@ -2141,6 +2163,8 @@ def use_utf8_stdio() -> None:
         encoding = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
         if encoding.startswith("utf8") or encoding.startswith("utf16"):
             continue
+        if sys.stdout.isatty():
+            _console_speaks_utf8()
         try:
             reconfigure(encoding="utf-8", errors="replace")
         except (ValueError, OSError):
