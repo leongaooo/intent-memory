@@ -129,11 +129,14 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py"
 **先跑这一条，报告它自己写**（0.7.19 起）：
 
 ```bash
-intent gate --text "移除固定分页，改成无限滚动加载" --project <你的项目 id> --report break.md
+intent gate --text "移除固定分页，改成无限滚动加载" --project <你的项目 id> --report testing/break-cases/
 ```
 
 - 会红就打「会红」加撞上的那条判断；不会红就打「不会红」并告诉你这就是漏判，
-  `break.md` 已经按下面的模板填好了版本号、复现命令和 summary 原文，你只补「为什么它该红」；
+  报告已经按下面的模板填好了版本号、复现命令和 summary 原文，你只补「为什么它该红」；
+- `--report` 给目录时文件名由它起（`2026-12-26-那句话-你的署名.md`），因为 CI 是按
+  文件名查日期和署名的，随手写 `break.md` 交上去第一件事就是红；给自己起的名字也行，
+  它会顺手把该用的名字打出来；
 - 退出码跟着红绿走（红 0、绿 1），想塞进自己的流水线也行；
 - 只读，不写你的库。
 
