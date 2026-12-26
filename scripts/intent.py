@@ -2031,7 +2031,12 @@ def gate_summary(result: dict) -> str:
     line = f'intent gate --text "{result["text"]}"'
     if result["project_id"]:
         line += f' --project {result["project_id"]}'
-    lines += ["", f"Reproduce locally, read-only: `{line}`"]
+    lines += [
+        "",
+        f"Reproduce locally, read-only: `{line}`",
+        f'Wrong verdict — should have been red (or green)? `{line} --report .` writes a report we want, '
+        "and CI checks its name and fields for you.",
+    ]
     return "\n".join(lines)
 
 

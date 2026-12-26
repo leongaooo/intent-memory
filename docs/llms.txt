@@ -4,7 +4,7 @@
 
 - Repo: https://github.com/leongaooo/intent-memory
 - Package: https://pypi.org/project/intent-memory/
-- Version: 0.7.26
+- Version: 0.7.27
 - License: MIT
 - Language: Python 3.10+ (no third-party dependencies)
 - MCP name: io.github.leongaooo/intent-memory
@@ -39,7 +39,7 @@ Most repos already hold rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`. `i
 
 ## In CI
 
-A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @v0.7.26 for an immutable ref)`, checks a proposed line against the store and fails the job when it collides with a judgment already recorded (`next-action: review_existing`). `root: demo` runs it against the bundled demo store with no setup; `fail-on: never` reports without failing; it only reads the store. Listed on the GitHub Marketplace under code quality / AI assisted: https://github.com/marketplace/actions/intent-memory-judgment-gate — docs: https://github.com/leongaooo/intent-memory/blob/main/docs/action.md
+A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @v0.7.27 for an immutable ref)`, checks a proposed line against the store and fails the job when it collides with a judgment already recorded (`next-action: review_existing`). `root: demo` runs it against the bundled demo store with no setup; `fail-on: never` reports without failing; it only reads the store. Listed on the GitHub Marketplace under code quality / AI assisted: https://github.com/marketplace/actions/intent-memory-judgment-gate — docs: https://github.com/leongaooo/intent-memory/blob/main/docs/action.md
 
 ## Pages
 
