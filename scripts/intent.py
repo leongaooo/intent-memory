@@ -17,6 +17,7 @@ import io
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import stat
 import sys
@@ -2039,7 +2040,12 @@ def gate_summary(result: dict) -> str:
     line = f'intent gate --text "{result["text"]}"'
     if result["project_id"]:
         line += f' --project {result["project_id"]}'
-    lines += ["", f"Reproduce locally, read-only: `{line}`"]
+    lines += [
+        "",
+        f"Reproduce locally, read-only: `{line}`",
+        f'Wrong verdict — should have been red (or green)? `{line} --report .` writes a report we want, '
+        "and CI checks its name and fields for you.",
+    ]
     return "\n".join(lines)
 
 
@@ -2083,6 +2089,117 @@ def gate_report(result: dict) -> str:
         for item in top["conditions"]:
             lines.append(f"- 条件：{item}")
     return "\n".join(lines) + "\n"
+
+
+REPORT_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
+
+
+def report_name(text: str, who: str = "", when: str = "") -> str:
+    """按 testing/break-cases 的规矩起名：日期-那句话-署名。
+
+    CI 是按文件名查日期和署名的（evals/test_gate_reports.py 的 NAME_PATTERN），
+    随手写 break.md 交上去第一件事就是红。所以 --report 给目录时自己起名。
+    中文句子没法转拉丁字母，就用 case-<短哈希>，只要求能对上号、不重名。
+    """
+    day = when or datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    # 中文里夹个「20 条」时只抓得到 "20"，叫 2026-12-26-20-you.md 谁也认不出是哪条。
+    slug = "-".join(words[:6]) if len("".join(words)) >= 6 else ""
+    slug = slug or f"case-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:8]}"
+    owner = re.sub(r"[^a-z0-9._-]+", "", (who or "").lower()).strip(".-") or "you"
+    return f"{day}-{slug}-{owner}.md"
+
+
+def git_user_name() -> str:
+    """署名优先用 git 配的名字；没配就当 you，别为这个卡住提交。"""
+    try:
+        import subprocess
+
+        out = subprocess.run(
+            ["git", "config", "user.name"], capture_output=True, text=True, timeout=5
+        )
+        return out.stdout.strip() if out.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def platform_slug(system: str = "") -> str:
+    """文件名里的平台位：CI 只认 [a-z0-9]+，所以 macos 不能写成 mac-os。"""
+    name = (system or platform.system()).lower()
+    if name.startswith("darwin") or name == "mac":
+        return "macos"
+    return re.sub(r"[^a-z0-9]+", "", name) or "unknown"
+
+
+def check_report_name(who: str = "", when: str = "", system: str = "") -> str:
+    """testing/reports 的命名规矩：日期-平台-署名，CI 按这两项查。"""
+    day = when or datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    owner = re.sub(r"[^a-z0-9._-]+", "", (who or "").lower()).strip(".-") or "you"
+    return f"{day}-{platform_slug(system)}-{owner}.md"
+
+
+def install_hint() -> str:
+    """报告里「安装」那一栏：按真实解释器位置猜，猜错人来改。
+
+    装成 wheel 后用控制台脚本跑时，解释器在 venv 的 Scripts 下，既不在 pipx 也不在
+    site-packages 里；以前这里会写成「源码里跑」，等于让人在报告里填错安装方式。
+    """
+    exe = str(Path(sys.executable)).lower()
+    if "pipx" in exe:
+        return "pipx install intent-memory"
+    if sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return f"pip install intent-memory（venv：{Path(sys.prefix).name}）"
+    if "site-packages" in exe or "dist-packages" in exe:
+        return "pip install intent-memory"
+    return "源码里跑（python scripts/intent.py …）"
+
+
+def check_report(result: dict) -> str:
+    """按 testing/reports/TEMPLATE.md 落一份能直接交的内测报告。
+
+    内测那边收的就是四行原样输出 + 版本/系统/Python/安装/宿主五项；让人自己
+    抄两遍、再自己起名，等于把一件五分钟的事做成十分钟。这里一次填好。
+    """
+    system = f"{platform.system()} {platform.release()} ({platform.machine()})"
+    day = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    version = own_version()
+    verdict = result.get("verdict", "")
+    lines = [
+        f"# {system} · {install_hint()} · {day}",
+        "",
+        f"- 版本：{version}",
+        f"- 系统：{system}",
+        f"- Python：{platform.python_version()}",
+        f"- 安装：{install_hint()}",
+        "- 宿主：未接",
+        "- 耗时：（填一下，例 4 分钟）",
+        "",
+        "## intent check 原样输出",
+        "",
+        "```",
+        format_integration(result),
+        "```",
+        "",
+        "## 结论",
+        "",
+        verdict or "（没拿到结论，把上面的错贴上来）",
+        "",
+        "## 卡住的地方",
+        "",
+        "无" if verdict.startswith("可用") else "（照上面失败那行的「下一步」试一次，把报错贴这里）",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def report_target(path_text: str, text: str) -> Path:
+    """--report 既可以给文件，也可以给目录：给目录就按规矩起名。"""
+    target = Path(path_text).expanduser()
+    as_dir = path_text.endswith(("/", os.sep)) or target.is_dir()
+    if as_dir:
+        target.mkdir(parents=True, exist_ok=True)
+        return target / report_name(text, git_user_name())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target
 
 
 def demo_root() -> Path:
@@ -2236,6 +2353,12 @@ def main() -> int:
         help="连着四行表，再打一份可直接存成 .github/workflows/intent-gate.yml 的片段",
     )
     checker.add_argument("--cwd", default=None, help="按哪个目录判定项目与钩子，默认当前目录")
+    checker.add_argument(
+        "--report",
+        default=None,
+        metavar="PATH",
+        help="按 testing/reports/TEMPLATE.md 落一份内测报告；给目录就按日期-平台-署名起名",
+    )
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
     install_skill = commands.add_parser(
@@ -2442,10 +2565,12 @@ def main() -> int:
                 demo=args.demo,
             )
             if args.report:
-                target = Path(args.report).expanduser()
-                target.parent.mkdir(parents=True, exist_ok=True)
+                target = report_target(args.report, args.text)
                 target.write_text(gate_report(result), encoding="utf-8")
                 result["report"] = str(target)
+                # 名字不是 CI 认的那种时，把该用的名字直接给出来，别让人交了才红。
+                if not REPORT_NAME.match(target.name):
+                    result["report_rename"] = report_name(args.text, git_user_name())
         elif args.command in {"brief", "show", "assess"}:
             state = load_state(root)
             events = read_events(root, state)
@@ -2511,8 +2636,20 @@ def main() -> int:
         elif args.command == "check":
             report = integration_report(root, args.cwd, repair=args.repair)
             usable = report["verdict"].startswith("可用")
-            if args.text or args.workflow:
+            if args.text or args.workflow or args.report:
                 print(format_integration(report))
+                if args.report:
+                    target = Path(args.report).expanduser()
+                    as_dir = args.report.endswith(("/", os.sep)) or target.is_dir()
+                    if as_dir:
+                        target.mkdir(parents=True, exist_ok=True)
+                        target = target / check_report_name(git_user_name())
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(check_report(report), encoding="utf-8")
+                    print(f"\n报告   {target}（按 testing/README.md 提交；宿主没接就留「未接」）")
+                    if not re.match(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+-[a-z0-9._-]+\.md$", target.name):
+                        print(f"改名   {check_report_name(git_user_name())}（CI 按文件名查日期和平台）")
                 if args.workflow:
                     if usable:
                         print("\n存到 .github/workflows/intent-gate.yml：\n")
@@ -2539,12 +2676,14 @@ def main() -> int:
             print(format_demo(result))
             return 0
         if args.command == "gate":
-            # 退出码跟 action 同进退：撞上 review_existing 就是 1，没撞上 0。
+            # 退出码跟 action.yml 同进退：撞上 review_existing 就是 1，没撞上 0。
             # 管道里（没有 tty）更要给：脚本拿 gate 当预检时只看得到退出码。
             if sys.stdout.isatty():
                 print(format_gate(result))
                 if result.get("report"):
                     print(f"报告   {result['report']}（按 CONTRIBUTING 第三节提交）")
+                    if result.get("report_rename"):
+                        print(f"改名   {result['report_rename']}（CI 按文件名查日期和署名）")
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
             return gate_exit_code(result)

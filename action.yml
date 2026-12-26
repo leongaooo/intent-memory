@@ -182,6 +182,7 @@ runs:
         lines += [
             "",
             'Reproduce locally, read-only: `intent gate --text "<the line>" --project <project id>`',
+            'Wrong verdict — should have been red (or green)? `intent gate --text "<the line>" --report .` writes a report we want, and CI checks its name and fields for you.',
         ]
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
