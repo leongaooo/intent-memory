@@ -351,6 +351,19 @@ def stem(word: str) -> str:
     return word
 
 
+# 中文双字是滑窗切出来的，「的报」「个月」这种跨词碎块也会被当成专指词：
+# 「把这个月的报销单按部门汇总」跟「单笔超过 5000 的报销必须附合同」共享
+# 「的报」，看着像撞车，其实是两个词各切了一半。带虚字的双字不算专指词。
+FUNCTION_CHARS = "的了是在把被给对就都也还很之其而个这那和与及或按从向为以等"
+
+
+def anchor_is_noise(term: str) -> bool:
+    """滑窗切出来、又夹着虚字的双字：它是分词的下脚料，不是专指词。"""
+    return not term.isascii() and len(term) == 2 and any(
+        ch in FUNCTION_CHARS for ch in term
+    )
+
+
 def terms(text: str) -> set[str]:
     """保留英文词及中文双字片段；只做透明词匹配，不宣称语义检索。"""
     words = {
@@ -448,7 +461,11 @@ def anchor_hits(
     """
     shared = needle & terms(rule_searchable(rule))
     in_statement = needle & terms(rule["statement"])
-    distinctive = [term for term in shared if frequency.get(term, 0) <= rare]
+    distinctive = [
+        term
+        for term in shared
+        if frequency.get(term, 0) <= rare and not anchor_is_noise(term)
+    ]
     # 数字只在撞上判断本身时算强锚点：`日志保留 30 天` 和「接口超时不能超过 8 秒」
     # 只在后者的例外栏共用一个数字，拿它开红是巧合，不是发现。
     strong = sum(
@@ -854,7 +871,16 @@ def assess_feedback(
         # 英文/数字专指词对得上就够（`linkcheck`、`78`、`registry.db`）；中文双字要两条，
         # 而且整句得沾一点边。中文双字撞车最凶：演示库里「数据 / 时间」「协议 / 模板」
         # 这种同主题不同结论，曾经在相似度 0.03 上被单独开红，那是误红不是发现。
-        if strong < 1 and not (soft >= 2 and scores["similarity"] >= 0.12):
+        # 例外只有一个：两条不重叠的专指词都落在判断本身，而且例外栏里一个都没有。
+        # 「金额统一保存两位小数的浮点」跟「金额一律用分做整数，不用浮点」整句只有
+        # 0.095，两个词却都在同一条判断里，那是真撞车；而「差旅住宿报销也要求附合同」
+        # 同样两个词都在判断里，例外「差旅住宿在标准内免合同」已经管住它——例外优先。
+        in_statement = [h for h in hits if h in terms(rule["statement"])]
+        in_exclusion = [h for h in hits if h in terms(" ".join(rule.get("exclusions") or []))]
+        claim_only = len(in_statement) >= 2 and not in_exclusion
+        if strong < 1 and not (
+            soft >= 2 and (claim_only or scores["similarity"] >= 0.12)
+        ):
             continue
         candidates.append(
             {
@@ -2072,6 +2098,30 @@ def star_hint(stream, marker: Path, interactive: bool) -> bool:
     return True
 
 
+def describe_projects(state: dict) -> str:
+    """列库里登记过的项目：id 在前、名字在后，够人直接抄 --project。"""
+    projects = state.get("projects") or {}
+    return "、".join(
+        f"{candidate_id}（{project.get('name')}）" if project.get("name") else candidate_id
+        for candidate_id, project in sorted(projects.items())
+    )
+
+
+def project_lookup_hint(state: dict, project_id: str) -> str:
+    """gate 认不出的项目名,要当场说清是「敲错 id」还是「拿项目名当 id」。"""
+    projects = state.get("projects") or {}
+    for candidate_id, project in projects.items():
+        if project.get("name") == project_id and candidate_id != project_id:
+            return f"「{project_id}」是项目名，id 是 {candidate_id}；改用 --project {candidate_id}"
+    registered = describe_projects(state)
+    if not registered:
+        return (
+            f"库里没有这个项目：{project_id}，也还没有登记过任何项目。"
+            "先 intent project --name <项目名> --intent <一句话用途> 登记，再用 id 来 gate"
+        )
+    return f"库里没有这个项目：{project_id}；登记过的是：{registered}"
+
+
 def gate(
     root: Path, text: str, project_id: str | None = None, limit: int = 3, demo: bool = False
 ) -> dict:
@@ -2086,6 +2136,8 @@ def gate(
     if demo and not project_id:
         # 自带库只有一条路：项目 id 从库里取，别让第一次试的人先查它叫什么。
         project_id = sorted(state.get("projects") or {})[0] if state.get("projects") else None
+    if project_id and project_id not in state["projects"]:
+        raise ValueError(project_lookup_hint(state, project_id))
     project = resolve_project(state, project_id, os.getcwd())
     proposal = {
         "kind": "project-decision" if project else "preference",
@@ -2098,11 +2150,20 @@ def gate(
         proposal["project_id"] = project
     result = assess_feedback(state, events, proposal, limit)
     top = (result["candidates"] or [None])[0]
+    note = None
+    if not project and not demo:
+        registered = describe_projects(state)
+        note = (
+            f"这次是按全局判断比的；库里有项目：{registered}，项目规矩要 --project <id> 带上"
+            if registered
+            else "这次是按全局判断比的；库里还没有项目，先 intent project --name <项目名> --intent <一句话用途>"
+        )
     return {
         "ok": True,
         "store": version_of_store(root),
         "demo": demo,
         "project_id": project,
+        "note": note,
         "text": text,
         "next_action": result["next_action"],
         "candidates": len(result["candidates"]),
@@ -2154,6 +2215,8 @@ def format_gate(result: dict) -> str:
     if result.get("demo"):
         where += "，自带 demo 库，只读"
     lines = [f"提议   「{result['text']}」（{where}）"]
+    if result.get("note"):
+        lines.append(f"范围   {result['note']}")
     top = result["top"]
     if result["next_action"] == "review_existing" and top:
         shared = top.get("anchors") or []

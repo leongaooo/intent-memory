@@ -1167,6 +1167,63 @@ class IntentTests(unittest.TestCase):
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
 
+    def test_gate_reds_when_both_distinctive_words_sit_in_the_rule_itself(self) -> None:
+        """整句不像，但两条专指词都在同一条判断里：那是撞车，不是巧合。"""
+        project_id = self.register_demo_project()
+        money_rule = feedback(
+            scope="project",
+            project_id=project_id,
+            statement="金额一律用分做整数，不用浮点",
+        )
+        money_id = intent.learn(
+            self.root, money_rule, intent.load_state(self.root)["revision"]
+        )["event_id"]
+        result = intent.gate(self.root, "金额统一保存两位小数的浮点", project_id)
+        self.assertEqual(result["next_action"], "review_existing")
+        self.assertEqual(result["top"]["id"], money_id)
+
+    def test_gate_ignores_word_fragments_that_straddle_two_chinese_words(self) -> None:
+        """「的报」「个月」是滑窗下脚料：它不算专指词，也就不能拿来开红。"""
+        project_id = self.register_demo_project()
+        contract_rule = feedback(
+            scope="project",
+            project_id=project_id,
+            statement="单笔超过 5000 的报销必须附合同",
+            exclusions=["差旅住宿在标准内免合同"],
+        )
+        intent.learn(
+            self.root, contract_rule, intent.load_state(self.root)["revision"]
+        )
+        result = intent.gate(self.root, "把这个月的报销单按部门汇总", project_id)
+        self.assertNotEqual(result["next_action"], "review_existing")
+
+    def test_gate_says_when_the_project_name_was_used_instead_of_the_id(self) -> None:
+        """项目名当 id 敲是最容易犯的一步：得当场把 id 给出来，别只回一句认不出。"""
+        project_id = self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.gate(self.root, "订单列表一页放 20 条", "订单后台")
+        message = str(caught.exception)
+        self.assertIn(f"id 是 {project_id}", message, "认出是项目名时要直接给出 id")
+        self.assertIn(f"--project {project_id}", message, "并给能直接抄的命令片段")
+
+    def test_gate_lists_the_registered_projects_when_the_id_is_wrong(self) -> None:
+        """id 打错和项目名打错是两回事：这里要把库里登记过的项目都列出来。"""
+        self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.gate(self.root, "订单列表一页放 20 条", "nope")
+        message = str(caught.exception)
+        self.assertIn("nope", message)
+        self.assertIn("p1（订单后台）", message, "登记过哪些要一次说全，人不用再猜")
+
+    def test_gate_says_which_scope_it_compared_when_no_project_rule_applies(self) -> None:
+        """站在没登记的目录里跑 gate，是按全局判断比的；不说这句，人会把「不会红」当成项目规矩的结论。"""
+        self.register_demo_project()
+        result = intent.gate(self.root, "订单列表一页放 20 条", None)
+        self.assertIsNone(result["project_id"])
+        self.assertIn("全局判断", result["note"], "得说清这次比的是全局，不是项目规矩")
+        self.assertIn("订单后台", result["note"], "并列出库里已有的项目，方便补 --project")
+        self.assertIn("范围", intent.format_gate(result), "人在终端里也要看到这一行")
+
     def test_gate_can_run_on_the_bundled_demo_without_a_store(self) -> None:
         """README 首屏那句得能跑：没建库、不知道项目叫什么，也能试一句。"""
         result = intent.gate(intent.demo_root(), "订单列表每页改成 20 条", None, 3, demo=True)
