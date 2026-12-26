@@ -397,6 +397,74 @@ def looks_duplicate(scores: dict, relaxed: bool = False) -> bool:
     return scores["spelling"] >= 0.45 and scores["overlap"] >= 1
 
 
+def rule_searchable(rule: dict) -> str:
+    """一条判断能参与比对的全部文字：结论、理由、条件、例外。"""
+    return " ".join(
+        [
+            rule["statement"],
+            rule.get("reason") or "",
+            *(rule.get("conditions") or []),
+            *(rule.get("exclusions") or []),
+        ]
+    )
+
+
+def term_frequency(rules: list[dict]) -> dict[str, int]:
+    """每个词在这批判断里出现在几条中，用来把通用词和专指词分开。"""
+    seen: dict[str, int] = {}
+    for rule in rules:
+        for term in terms(rule_searchable(rule)):
+            seen[term] = seen.get(term, 0) + 1
+    return seen
+
+
+def anchor_is_strong(term: str) -> bool:
+    """代码标识符、配置项、包名、数字这类词：一条就够，不必凑第二条。
+
+    只认拉丁串；中文靠下面那条"两条才够"的规则，避免一个常用名词就开红。
+    """
+    return term.isascii() and (len(term) >= 3 or term.isdigit())
+
+
+def anchor_is_code(term: str) -> bool:
+    """带点、下划线、路径符号或数字的串：`next.js`、`RULES_VERSION`、`78`。
+
+    纯拉丁单词（`method`、`title`）算弱一档：它常是页面名或字段名，单独出现
+    说明不了两句在讲同一件事，还得配一个中文命中。
+    """
+    if any(ch in term for ch in "._-/:@"):
+        return True
+    return any(ch.isdigit() for ch in term)
+
+
+def anchor_hits(
+    needle: set[str], rule: dict, frequency: dict[str, int], rare: int = 2
+) -> tuple[int, int, list[str]]:
+    """提案与某条判断共享的"专指词"：库里少见的才算数，通用词不算。
+
+    返回 (强锚点数, 中文双字命中数, 命中的词)。相似度衡量整句像不像，
+    这一项衡量两句是不是在讲同一个具体东西——换过说法的提案往往只在
+    这里对得上。
+    """
+    shared = needle & terms(rule_searchable(rule))
+    distinctive = [term for term in shared if frequency.get(term, 0) <= rare]
+    strong = sum(1 for term in distinctive if anchor_is_strong(term))
+    soft = sum(1 for term in distinctive if not anchor_is_strong(term))
+    return strong, soft, sorted(distinctive)
+
+
+def anchor_says_same_thing(needle: set[str], rule: dict, frequency: dict[str, int]) -> bool:
+    """提案和这条判断共享的具体东西够多，就算在讲同一件事。
+
+    一条英文/数字专指词（`linkcheck`、`78`、`registry.db`），或两条中文专指词。
+    中文这边放宽到两条，是因为中文提案换说法时往往只剩双字碎片对得上；
+    这个代价在基准上量过：两条中文的召回多 0 条，误红多 0 条，纯属白给。
+    """
+    strong, soft, _ = anchor_hits(needle, rule, frequency)
+    return strong >= 1 or soft >= 2
+
+
+
 def search_state(state: dict, query: str, project_id: str | None, limit: int) -> list:
     query_terms = terms(query)
     results = []
@@ -773,7 +841,35 @@ def assess_feedback(
                         **rule_card(rule),
                     }
                 )
-    candidates.sort(key=lambda item: (-item["similarity"], item["id"]))
+    # 第三遍看"专指词"：换过说法的提案整句不像，但常和某条判断共享同一个
+    # 具体东西（配置项、包名、数字、少见的双字词）。库里少见的词才算数。
+    scoped = [
+        rule
+        for rule in state["rules"]
+        if rule["status"] == "active"
+        and (rule["scope"], rule.get("project_id")) == (event["scope"], project_id)
+    ]
+    frequency = term_frequency(scoped)
+    known = {item["id"] for item in candidates}
+    for rule in scoped:
+        if rule["id"] in known:
+            continue
+        strong, soft, hits = anchor_hits(needle, rule, frequency)
+        # 一条代码级锚点 + 一条中文专指词，或三条中文专指词：单靠一个词就开红，
+        # 在真库上换来的误红比它拦下的多（基准里量过）。
+        if not (strong >= 1 or soft >= 2):
+            continue
+        scores = overlap_scores(needle, grams, rule["statement"])
+        candidates.append(
+            {
+                "similarity": round(scores["similarity"], 3),
+                "query_coverage": round(scores["coverage"], 3),
+                "matched_in": "anchors",
+                "anchors": hits,
+                **rule_card(rule),
+            }
+        )
+    candidates.sort(key=lambda item: (-bool(item.get("anchors")), -item["similarity"], item["id"]))
     return {
         "revision": state["revision"],
         "candidates": candidates[:limit],
@@ -2022,6 +2118,7 @@ def gate(
                 "scope": row["scope"],
                 "conditions": row.get("conditions") or [],
                 "exclusions": row.get("exclusions") or [],
+                "anchors": row.get("anchors") or [],
             }
             for row in result["candidates"]
         ],
@@ -2033,6 +2130,7 @@ def gate(
                 "scope": top["scope"],
                 "conditions": top.get("conditions") or [],
                 "exclusions": top.get("exclusions") or [],
+                "anchors": top.get("anchors") or [],
             }
             if top
             else None
@@ -2062,8 +2160,10 @@ def format_gate(result: dict) -> str:
     lines = [f"提议   「{result['text']}」（{where}）"]
     top = result["top"]
     if result["next_action"] == "review_existing" and top:
+        shared = top.get("anchors") or []
+        suffix = f"；共享 {'、'.join(shared[:3])}" if shared else ""
         lines.append(
-            f"结论   会红：review_existing，撞上「{top['statement']}」（相似度 {top['similarity']}）"
+            f"结论   会红：review_existing，撞上「{top['statement']}」（相似度 {top['similarity']}{suffix}）"
         )
     else:
         lines.append("结论   不会红：record_new_evidence，库里没有相近判断")

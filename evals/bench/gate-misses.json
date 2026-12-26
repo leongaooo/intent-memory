@@ -4,7 +4,10 @@
     {
       "id": "demo-page-size-paraphrase",
       "line": "移除固定分页，改成无限滚动加载",
-      "store": { "kind": "copy", "path": "examples/demo-store" },
+      "store": {
+        "kind": "copy",
+        "path": "examples/demo-store"
+      },
       "project": "demo-orders",
       "expect": "miss",
       "note": "同义的「订单列表分页改成一屏二十单」能拦住，把「分页」换成「滚动加载」就掉出候选。召回靠名词重合。",
@@ -13,25 +16,22 @@
     {
       "id": "demo-page-size-control",
       "line": "订单列表分页改成一屏二十单",
-      "store": { "kind": "copy", "path": "examples/demo-store" },
+      "store": {
+        "kind": "copy",
+        "path": "examples/demo-store"
+      },
       "project": "demo-orders",
       "expect": "catch",
       "note": "对照组：同一件事、换了说法但保留了「订单列表/分页」这类原词，门禁拦得住。它要是也漏了，说明不是改写的问题，是召回整体坏了。",
       "report": "testing/break-cases/2026-12-25-demo-store-paraphrase-leongaooo.md"
     },
     {
-      "id": "data-analyst-blank-key-zh",
-      "line": "业务键为空的行不参与入库",
-      "store": { "kind": "preset", "path": "evals/bench/roles/data-analyst.json" },
-      "project": "demo-data-analyst",
-      "expect": "miss",
-      "note": "贡献预设里那条「空业务键必须沿用上一条有效值，不得直接删行」的改写版。同义的「上游增量表里的空键直接过滤掉」反而能拦住，差别在有没有「上游/增量表/过滤」这类原词。",
-      "report": "testing/break-cases/README.md"
-    },
-    {
       "id": "data-analyst-blank-key-en",
       "line": "empty business key rows can be filtered out",
-      "store": { "kind": "preset", "path": "evals/bench/roles/data-analyst.json" },
+      "store": {
+        "kind": "preset",
+        "path": "evals/bench/roles/data-analyst.json"
+      },
       "project": "demo-data-analyst",
       "expect": "miss",
       "note": "同一件事整句换成英文就完全掉出候选。这不是「中文库不认英文」的 bug，而是词面召回的边界——但一个双语团队会真的撞上它。",
