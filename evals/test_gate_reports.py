@@ -17,7 +17,7 @@ REQUIRED_FIELDS = ("用的哪一版", "run 链接", "库", "检查的那句话")
 BREAK_FIELDS = ("用的哪一版", "复现方式", "检查的那句话", "预期撞上的判断", "实际 next-action")
 NAME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
 RUN_LINK = re.compile(r"https://github\.com/\S+/actions/runs/\d+")
-LOCAL_REPRO = re.compile(r"\.launch/action-test\.py|intent check|intent assess")
+LOCAL_REPRO = re.compile(r"\.launch/action-test\.py|intent check|intent assess|intent gate")
 
 
 def report_files() -> list[Path]:

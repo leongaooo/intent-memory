@@ -126,8 +126,21 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py"
 
 一句话就够：你喂进去的原话、你预期撞上的判断、实际的 `next-action` 与 summary。
 
+**先跑这一条，报告它自己写**（0.7.19 起）：
+
+```bash
+intent gate --text "移除固定分页，改成无限滚动加载" --project <你的项目 id> --report break.md
+```
+
+- 会红就打「会红」加撞上的那条判断；不会红就打「不会红」并告诉你这就是漏判，
+  `break.md` 已经按下面的模板填好了版本号、复现命令和 summary 原文，你只补「为什么它该红」；
+- 退出码跟着红绿走（红 0、绿 1），想塞进自己的流水线也行；
+- 只读，不写你的库。
+
+不想跑命令也行：
+
 - 贴进 [break the gate 表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml)；
-- 或者按 [`testing/break-cases/TEMPLATE.md`](testing/break-cases/TEMPLATE.md) 写一份开 PR，H1 署你的名。
+- 或者按 [`testing/break-cases/TEMPLATE.md`](testing/break-cases/TEMPLATE.md) 手写一份开 PR，H1 署你的名。
 
 被接受的每条都会变成 `evals/bench/gate-misses.json` 的用例，由 `evals/gate_misses.py` 在每次 CI 上跑一遍——**你报的那句话以后不会再漏**；哪天修好了，CI 会红一次提醒把它升进 `roles/` 当正式用例。
 第一个例子是我自己抓的：[`2026-12-25-demo-store-paraphrase-leongaooo.md`](testing/break-cases/2026-12-25-demo-store-paraphrase-leongaooo.md)，

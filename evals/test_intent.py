@@ -1149,6 +1149,44 @@ class IntentTests(unittest.TestCase):
         self.assertIn("record_new_evidence", fresh)
         self.assertIn("不拦", fresh)
 
+    def test_gate_answers_the_ci_question_in_one_command(self) -> None:
+        """报漏判不该从「照 action.yml 造一份 JSON」开始。"""
+        root = SKILL_ROOT / "scripts" / "demo-store"
+        hit = intent.gate(root, "订单列表分页改成二十单", "demo-orders")
+        self.assertEqual(hit["next_action"], "review_existing")
+        self.assertIn("50", hit["top"]["statement"])
+        red = intent.format_gate(hit)
+        self.assertIn("会红", red)
+        self.assertIn("review_existing", red)
+        miss = intent.gate(root, "移除固定分页，改成无限滚动", "demo-orders")
+        self.assertEqual(miss["next_action"], "record_new_evidence")
+        self.assertIsNone(miss["top"])
+        fresh = intent.format_gate(miss)
+        self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
+        self.assertIn("--report", fresh, "并给出生成报告的下一步")
+
+    def test_gate_report_carries_the_fields_ci_checks(self) -> None:
+        """报的格式必须和 testing/break-cases 的模板对齐，否则交了也进不来。"""
+        root = SKILL_ROOT / "scripts" / "demo-store"
+        result = intent.gate(root, "移除固定分页，改成无限滚动", "demo-orders")
+        report = intent.gate_report(result)
+        for field in (
+            "用的哪一版",
+            "复现方式",
+            "检查的那句话",
+            "预期撞上的判断",
+            "实际 next-action",
+        ):
+            self.assertIn(f"- {field}：", report)
+        self.assertIn("v" + result["store"], report, "得写清跑的是哪一版")
+        self.assertIn("intent gate --text", report, "复现方式得是可跑的本地命令")
+        self.assertIn("## summary 原样贴", report)
+        self.assertIn("### intent-memory: `record_new_evidence`", report)
+        self.assertIn("No recorded judgment collides with this proposal.", report)
+        self.assertIn("<写上你认为它该撞上的那条判断>", report, "漏判那条留给报的人填")
+        hit = intent.gate(root, "订单列表分页改成二十单", "demo-orders")
+        self.assertIn("[已拦住]", intent.gate_report(hit), "撞上了就不该让人当漏判报")
+
     def test_the_workflow_we_print_is_a_complete_gate(self) -> None:
         """`check` 通了之后给的下一步，得是一份存下来就能跑的门禁，而不是半个片段。"""
         template = intent.WORKFLOW_TEMPLATE

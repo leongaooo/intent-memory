@@ -237,6 +237,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 | `brief` | 这次任务已经有哪些适用判断，预算内？ |
 | `show` | 当时为什么这么定，谁定的，依据是什么？ |
 | `assess` | 这条新输入是重复、变体，还是冲突？ |
+| `gate` | 这一句话在 CI 里会不会红、撞上了哪条？（只读，和 action 同一条路径） |
 | `learn` | 原子提交一条新判断，带 revision 校验 |
 | `import` | 我那些旧 `CLAUDE.md` 里的规矩，哪些能变成判断——还差什么？ |
 | `review` | 这个事件到底应用了没有？ |
@@ -298,7 +299,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 5. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
 6. **改代码 / 接新宿主**。
 
-另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。交原话、预期判断、实际 `next-action` 就够，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
+另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。先跑 `intent gate --text "<那句话>" --report break.md`，它只读地回答会红还是不会红，并把版本号、复现命令、summary 原文按模板填好，你只补一句「为什么它该红」；不想跑命令就交原话、预期判断、实际 `next-action`，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
 
 每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。目前合进来的外部报告 2 份（Ubuntu 24.04、Windows 11），其中 Ubuntu 那份抓到退出码的 bug，0.7.3 修掉了。
 
