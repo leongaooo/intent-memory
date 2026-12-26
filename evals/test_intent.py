@@ -1317,6 +1317,21 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(result["next_action"], "review_existing")
         self.assertIn("自带 demo 库", intent.format_gate(result))
 
+    def test_console_switch_is_a_no_op_off_windows(self) -> None:
+        """Windows 控制台换成 UTF-8 才不乱码；别的平台不该被这条碰到。"""
+        self.assertTrue(callable(intent._console_speaks_utf8))
+        import os as _os
+
+        if _os.name != "nt":
+            self.assertIsNone(intent._console_speaks_utf8())
+
+    def test_the_action_summary_points_at_the_local_command(self) -> None:
+        """红的那一屏是唯一人人都会读的地方，得在那里告诉人本地怎么复现。"""
+        text = (SKILL_ROOT / "action.yml").read_text(encoding="utf-8")
+        self.assertIn("Reproduce locally, read-only:", text)
+        self.assertIn("intent gate --text", text)
+        self.assertIn('lines = [f"### intent-memory: `{next_action}`", ""]', text)
+
     def test_gate_report_names_the_running_version(self) -> None:
         """报上说「用的哪一版」，装出来跑时也不能写成 unknown。"""
         store = SKILL_ROOT / "scripts" / "demo-store"
@@ -1343,6 +1358,7 @@ class IntentTests(unittest.TestCase):
         self.assertIn("## summary 原样贴", report)
         self.assertIn("### intent-memory: `record_new_evidence`", report)
         self.assertIn("No recorded judgment collides with this proposal.", report)
+        self.assertIn("Reproduce locally, read-only: `intent gate --text", report)
         self.assertIn("<写上你认为它该撞上的那条判断>", report, "漏判那条留给报的人填")
         hit = intent.gate(root, "订单列表分页改成二十单", "demo-orders")
         self.assertIn("[已拦住]", intent.gate_report(hit), "撞上了就不该让人当漏判报")
