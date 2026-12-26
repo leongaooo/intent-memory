@@ -2149,6 +2149,15 @@ def version_of_store(root: Path) -> str:
         return "unknown"
 
 
+def _gate_command(result: dict) -> str:
+    line = f'intent gate --text "{result["text"]}"'
+    if result["project_id"]:
+        line += f' --project {result["project_id"]}'
+    if result.get("demo"):
+        line += " --demo"
+    return line
+
+
 def format_gate(result: dict) -> str:
     where = f"项目 {result['project_id']}" if result["project_id"] else "global"
     if result.get("demo"):
@@ -2165,7 +2174,7 @@ def format_gate(result: dict) -> str:
         lines.append("结论   不会红：record_new_evidence，库里没有相近判断")
         lines.append(
             "       如果你认为它该红，这就是一条漏判："
-            f"intent gate --text \"{result['text']}\" --report break.md 生成报告，再按 CONTRIBUTING 第三节提交"
+            f"{_gate_command(result)} --report break.md 生成报告，再按 CONTRIBUTING 第三节提交"
         )
     return "\n".join(lines)
 
@@ -2185,9 +2194,7 @@ def gate_summary(result: dict) -> str:
         ]
     else:
         lines.append("No recorded judgment collides with this proposal.")
-    line = f'intent gate --text "{result["text"]}"'
-    if result["project_id"]:
-        line += f' --project {result["project_id"]}'
+    line = _gate_command(result)
     lines += [
         "",
         f"Reproduce locally, read-only: `{line}`",
@@ -2207,9 +2214,7 @@ def gate_report(result: dict) -> str:
         if missed
         else f"`{top['statement']}`（{top['scope']}，相似度 {top['similarity']}）"
     )
-    repro = f'intent gate --text "{result["text"]}"' + (
-        f" --project {result['project_id']}" if result["project_id"] else ""
-    )
+    repro = _gate_command(result)
     lines = [
         title,
         "",

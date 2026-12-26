@@ -12,7 +12,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -1328,11 +1331,35 @@ class IntentTests(unittest.TestCase):
             self.assertEqual(target.parent, Path(tmp), "给目录就落在目录里")
             self.assertRegex(target.name, pattern)
 
+    def test_gate_demo_commands_replay_without_a_local_store(self) -> None:
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, HOME=home, INTENT_HOME=str(Path(home) / "empty"))
+            for text in ("订单列表每页改成 20 条", "移除固定分页，改成无限滚动"):
+                result = intent.gate(intent.demo_root(), text, demo=True)
+                commands = re.findall(r"`(intent gate [^`]+)`", intent.gate_report(result))
+                self.assertEqual(len(commands), 3)
+                if not result["top"]:
+                    self.assertIn(commands[0] + " --report break.md", intent.format_gate(result))
+                for command in commands:
+                    with self.subTest(command=command):
+                        proc = subprocess.run(
+                            [sys.executable, "-X", "utf8", intent.__file__, *shlex.split(command)[1:]],
+                            cwd=home, env=env, capture_output=True, encoding="utf-8",
+                        )
+                        self.assertTrue(proc.stdout, proc.stderr)
+                        replay = json.loads(proc.stdout)
+                        if command.endswith(" --report ."):
+                            reports = [p.read_text(encoding="utf-8") for p in Path(home).glob("*.md")]
+                            self.assertTrue(any(commands[0] in report for report in reports), reports)
+                        for key in ("demo", "project_id", "next_action", "candidates", "rows"):
+                            self.assertEqual(replay.get(key), result[key], replay)
+
     def test_gate_report_carries_the_fields_ci_checks(self) -> None:
         """报的格式必须和 testing/break-cases 的模板对齐，否则交了也进不来。"""
         root = SKILL_ROOT / "scripts" / "demo-store"
         result = intent.gate(root, "移除固定分页，改成无限滚动", "demo-orders")
         report = intent.gate_report(result)
+        self.assertNotIn("--demo", report)
         for field in (
             "用的哪一版",
             "复现方式",
