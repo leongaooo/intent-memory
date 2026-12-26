@@ -943,6 +943,31 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(repaired["restored"], [])
         self.assertEqual([rule["id"] for rule in intent.load_state(self.root)["rules"]], [event_id])
 
+    def test_invalid_rule_status_names_the_rule(self) -> None:
+        """库里几百条判断时，「Invalid rule status」等于让人从头翻一遍。"""
+        event_id = self.save(feedback(status="candidate"))
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        state["rules"][0]["status"] = "retired"
+        intent.commit_state(self.root, state)
+        with self.assertRaisesRegex(ValueError, event_id):
+            intent.check(self.root)
+        with self.assertRaisesRegex(ValueError, "retired"):
+            intent.check(self.root)
+
+    def test_broken_store_does_not_advise_init_again(self) -> None:
+        """库已经存在却报错时，"再 init 一次"是错的方向。"""
+        event_id = self.save(feedback(status="candidate"))
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        state["rules"][0]["status"] = "retired"
+        intent.commit_state(self.root, state)
+        report = intent.integration_report(self.root, str(self.root))
+        library = report["rows"][0]
+        self.assertFalse(library["ok"])
+        self.assertNotIn("intent init", library["next"])
+        self.assertIn("data", library["next"])
+
     def test_non_decision_cannot_withdraw_rule(self) -> None:
         with self.assertRaisesRegex(ValueError, "Only decision events"):
             self.save(

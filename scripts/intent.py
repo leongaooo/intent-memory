@@ -252,21 +252,29 @@ def validate_state(state: dict) -> None:
         require_id(rule.get("id"), "rule.id")
         ids.append(rule["id"])
         if rule.get("status") not in STATUSES:
-            raise ValueError("Invalid rule status")
+            # 报错必须带 id：库里几百条判断时，「Invalid rule status」等于让人从头翻。
+            raise ValueError(
+                f"Invalid rule status: {rule['id']} 的 status 是 {rule.get('status')!r}，"
+                f"只认 {', '.join(STATUSES)}"
+            )
         event = {**rule, "status": "candidate"}
         event["supersedes"] = None
         validate_event(event)
         if rule["kind"] not in RULE_KINDS:
-            raise ValueError("Non-decision event cannot become a rule")
+            raise ValueError(f"Non-decision event cannot become a rule: {rule['id']}")
         if rule["status"] == "active" and rule["source"]["type"] != "explicit_user":
-            raise ValueError("Active rule lacks explicit user evidence")
+            raise ValueError(f"Active rule lacks explicit user evidence: {rule['id']}")
         if rule["scope"] == "project" and rule["project_id"] not in state["projects"]:
-            raise ValueError("Rule refers to unknown project")
+            raise ValueError(
+                f"Rule refers to unknown project: {rule['id']} → {rule['project_id']}"
+            )
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate rule ID")
     for rule in state["rules"]:
         if rule.get("superseded_by") and rule["superseded_by"] not in ids:
-            raise ValueError("Broken superseded_by reference")
+            raise ValueError(
+                f"Broken superseded_by reference: {rule['id']} → {rule['superseded_by']}"
+            )
     applied = state.get("applied_events")
     if not isinstance(applied, list) or len(applied) != len(set(applied)):
         raise ValueError("Invalid applied_events")
@@ -1450,8 +1458,13 @@ def integration_report(
     try:
         store = check(root, repair=repair)
     except (ValueError, OSError) as error:
+        # 库已经存在却报错时，"再 init 一次"是错的方向——那会让人以为要重建库。
+        if (root / "data/state.json").exists():
+            next_step = f"按上面的错修 data/state.json，或从 {root / 'data/backups'} 里最近一份覆盖回来"
+        else:
+            next_step = f"intent init --root {root}"
         rows.append(
-            {"step": "库", "ok": False, "detail": str(error), "next": f"intent init --root {root}"}
+            {"step": "库", "ok": False, "detail": str(error), "next": next_step}
         )
         return {"rows": rows, "verdict": f"不可用：库（{error}）"}
     rows.append(
@@ -1745,7 +1758,14 @@ def check(root: Path, repair: bool = False) -> dict:
             "Store is not initialized. Compare --root and INTENT_HOME with the "
             "client configuration before running init on a new store."
         )
-    state = load_state(root)
+    try:
+        state = load_state(root)
+    except ValueError as error:
+        # 校验就没过的库重放不了，--repair 也就无从下手；直接说清唯一出路。
+        raise ValueError(
+            f"{error}；data/state.json 本身读不过校验，重放核对做不了（--repair 也没法修）。"
+            "从 data/backups/ 里最近一份能读的 state-*.json 覆盖回来，或按上面点出的那条改回去"
+        ) from None
     catalog = read_capabilities(root, state)
     events = {}
     for path in safe_path(root, root / "data/inbox").glob("*.json"):
