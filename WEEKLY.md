@@ -197,3 +197,13 @@ draft 7723111282739642418），链接待审核通过后补。
 **探的时候撞到一个反直觉的点**：同义的「上游增量表里的空键直接过滤掉」反而**拦得住**，而更短的「业务键为空的行不参与入库」漏了。差别不在句子长短，在有没有留下「上游 / 增量表 / 过滤」这类原词。所以「换个说法就会漏」这句不准确——准确的是**换掉名词才会漏**。这条写进了 `testing/break-cases/README.md` 和 `gate-misses.json` 的 note 里。
 
 200 项测试全绿（昨天 186，含四个 PR 带进来的用例）。
+
+## 2026-12-26 · 发 0.7.13：把三个只在我机器上修好的东西送到用户手上
+
+判断依据很简单：`#57 #58 #59` 三个修复都已经在 main 上、测试全绿，但 PyPI 上还是 0.7.12——用户 `pipx install` 拿到的还是旧包。其中 #59（MCP 把报错报成「成功」、还把 Python 异常类名递出去）属于会让人误判的那类，多压一天就是多一天误导。
+
+- 版本同步：`pyproject.toml` / `version.json`（`version` 与 `skill_version` 一起）/ `server.json` / `docs/llms.txt` / `docs/facts.json`。
+- 流水线：`v0.7.13` tag → PyPI 上传成功、GitHub Release 自动生成、大版本指针 `v0` 指到本版、IndexNow 提交站点页。
+- 实测而不是看日志：干净 venv 里 `pip install intent-memory==0.7.13` → `intent --version` 打 `intent-memory 0.7.13`，`intent --help` 里每个子命令都带一句说明（#57 的效果），`review`、`install-skill` 都有。
+
+Release：https://github.com/leongaooo/intent-memory/releases/tag/v0.7.13
