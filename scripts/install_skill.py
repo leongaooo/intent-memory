@@ -301,6 +301,28 @@ def report(
             print("  确认是本技能留下的旧副本，就加 --remove-stale 让这次一并清掉，或手动删掉那个目录")
 
 
+def store_candidates() -> list[Path]:
+    """这个文件被 intent.py 调起来时，库只看两处：INTENT_HOME，其次 ~/.intent-memory。
+
+    不从源码跑就够用了；装完能不能立刻查，取决于这两处里有没有 data/state.json。
+    """
+    import os
+
+    env = os.environ.get("INTENT_HOME")
+    return [Path(env).expanduser()] if env else [Path.home() / ".intent-memory"]
+
+
+def next_step() -> None:
+    """装完说一句下一步：只有文档没有库时，第一条 brief 会直接报「这个库还没建」。"""
+    for candidate in store_candidates():
+        if (candidate / "data/state.json").exists():
+            return
+    target = store_candidates()[0]
+    print(f"下一步：intent init（库会建在 {target}）。")
+    print("  建完登记一个项目就能查：intent project --name 我的仓库 --workspace .")
+    print("  然后：intent brief --project <项目 id> --query \"<这次要做什么>\"")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -332,7 +354,10 @@ def main(argv: list[str] | None = None) -> int:
         archive = backup(target, target.name)
         if archive:
             print(f"data/ 已备份到 {archive}")
-    return install(target, changes, args.dry_run, args.force, stale=stale, remove_stale=args.remove_stale)
+    code = install(target, changes, args.dry_run, args.force, stale=stale, remove_stale=args.remove_stale)
+    if code == 0 and not args.dry_run:
+        next_step()
+    return code
 
 
 if __name__ == "__main__":
