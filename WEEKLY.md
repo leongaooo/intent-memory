@@ -207,3 +207,16 @@ draft 7723111282739642418），链接待审核通过后补。
 - 实测而不是看日志：干净 venv 里 `pip install intent-memory==0.7.13` → `intent --version` 打 `intent-memory 0.7.13`，`intent --help` 里每个子命令都带一句说明（#57 的效果），`review`、`install-skill` 都有。
 
 Release：https://github.com/leongaooo/intent-memory/releases/tag/v0.7.13
+
+## 2026-12-26 · 0.7.14 与关掉 #29
+
+发 0.7.13 之后顺手做了一次「装上去还能撞到什么」，撞到两个：
+
+1. **`intent --help` 在 ascii 管道下崩。** `LANG=C`、`PYTHONIOENCODING=ascii`、CI 日志、`intent --help | head` 都会把 stdout 变成 ascii，argparse 打第一句中文帮助就抛 1800 字节的 `UnicodeEncodeError`，退出码非 0。用户看到的不是「一条帮助」，是「这命令坏了」。
+2. **库还没建就 `brief` / `search` / `assets` / `index`**，回的是 `[Errno 2]` 加一个被 JSON 再转义一遍的路径（`D:\\\\…\\\\state.json`），看不出「先 init 一下」。
+
+两个都来自 #29 里没进主线的部分，今天用 `use_utf8_stdio()` 和 `require_state_path()` 补上，各带一条测试（`AsciiStdoutTest`、`test_read_commands_before_init_name_the_store_and_the_fix`），**在 0.7.14 的打包版上实测过**：ascii 下 `--help` 退出码 0，`brief` 打的是「这个库还没建：<root>（找的是 <path>）。先跑一次 intent init」。
+
+**关掉 #29**：29 提交、+1972/−234、13 个文件，开着三天，主线从 0.7.0 走到 0.7.14。逐条对完，八件已经被后续小 PR 和今天的补丁吸收，剩四件写成 [issue #60](https://github.com/leongaooo/intent-memory/issues/60)：`check --repair` 与逐条差异、`brief` 候选提示的反方向、`install-skill` 装完不能直接用、`looks_duplicate` 下限 0.25→0.20（这条要求单独发、单独量，不混在修 bug 里）。
+
+**顺带记一个分发事实**：0.7.14 发完，默认 pip 源（国内镜像）还查不到这个版本，要 `-i https://pypi.org/simple` 才装得上。这不是发版失败——PyPI 上两个文件都在——而是镜像同步有延迟。也就是说**走镜像的用户天然晚一两天拿到补丁版**，这解释了为什么 PyPI 下载量大半来自镜像却看不出真实使用。
