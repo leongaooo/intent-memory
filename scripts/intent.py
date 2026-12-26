@@ -734,7 +734,7 @@ def assess_feedback(
             continue
         # 用户短句常省略既有判断的页面限定；补充短句覆盖率，仍仅作为查重线索。
         scores = overlap_scores(needle, grams, rule["statement"])
-        if looks_duplicate(scores):
+        if looks_duplicate(scores, relaxed=True):
             candidates.append(
                 {
                     "similarity": round(scores["similarity"], 3),
