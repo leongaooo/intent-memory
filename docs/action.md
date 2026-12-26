@@ -14,7 +14,7 @@
     project: demo-orders   # 库里那条判断所属的项目 id
 ```
 
-`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.22` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
+`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.26` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
 
 ## 六十秒先试一次
 
@@ -54,7 +54,7 @@ intent gate --demo --text "订单列表每页 20 条，和系统默认保持一�
 | `text` | 空 | 一句话提案，action 现场拼成 proposal JSON |
 | `project` | `default` | `text` 模式下提案归属的项目 id；`root: demo` 时自动取 demo 库的 `demo-orders` |
 | `fail-on` | `review_existing` | `never` = 只报告不红；`strict` = 库缺失也红 |
-| `version` | 空 | 固定 PyPI 版本（如 `0.7.22`）；空 = 最新 |
+| `version` | 空 | 固定 PyPI 版本（如 `0.7.26`）；空 = 最新 |
 | `python` | 空 | 指定解释器；空 = 自动找 `python3` / `python` |
 
 ## 输出
