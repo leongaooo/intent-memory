@@ -764,6 +764,53 @@ class IntentTests(unittest.TestCase):
         receipt = intent.review(self.root, "synthetic-fixture", [result["event_id"]])
         self.assertEqual(receipt["receipts"][0]["status"], "candidate")
 
+    def test_search_takes_the_words_without_a_flag(self) -> None:
+        rule_id = self.save(feedback())
+        intent.apply(self.root, rule_id, 0)
+        out = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search", "复用"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        separate = json.loads(out.getvalue())
+        self.assertEqual(separate["matches"][0]["rule"]["id"], rule_id)
+        # --query 仍然可用，两种写法结果一致。
+        out = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search", "--query", "复用"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        self.assertEqual(json.loads(out.getvalue()), separate)
+
+    def test_search_points_at_the_project_that_holds_the_match(self) -> None:
+        self.project("alpha", 0)
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id="alpha",
+                kind="project-decision",
+                statement="金额一律用分做整数",
+            ),
+            1,
+        )
+        out = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search", "金额"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["matches"], [])
+        self.assertEqual(
+            result["note"], "全局没有，项目里有：alpha（alpha）1 条，加 --project alpha 看"
+        )
+
+    def test_search_says_what_to_search_for_when_asked_for_nothing(self) -> None:
+        err = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(
+            io.StringIO()
+        ), contextlib.redirect_stderr(err):
+            self.assertEqual(intent.main(), 1)
+        self.assertIn("要说找什么", json.loads(err.getvalue())["error"])
+
     def test_superseding_is_atomic_and_old_rule_excluded(self) -> None:
         old_id = self.save(feedback())
         intent.apply(self.root, old_id, 0)

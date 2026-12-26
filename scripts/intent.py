@@ -2635,6 +2635,7 @@ def main() -> int:
     link.add_argument("--client", default="cursor", choices=["cursor", "vscode"])
     link.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
     search = add_command("search", "在已生效的判断里按问题检索（只读）")
+    search.add_argument("words", nargs="?", default=None, help="要找的词，与 --query 等价")
     search.add_argument("--query", default="")
     search.add_argument("--project")
     search.add_argument("--limit", type=int, choices=range(1, 21), default=6)
@@ -2892,14 +2893,37 @@ def main() -> int:
         elif args.command == "project":
             result = register_project(root, args)
         elif args.command == "search":
+            query = args.query or args.words or ""
             state = load_state(root)
+            if not query.strip():
+                raise ValueError(
+                    "search 要说找什么：intent search <关键词>，或 intent search --query <关键词>"
+                )
             if args.project and args.project not in state["projects"]:
                 raise ValueError("Unknown project; confirm identity before consulting")
+            matches = search_state(state, query, args.project, args.limit)
             result = {
                 "revision": state["revision"],
                 "project": state["projects"].get(args.project),
-                "matches": search_state(state, args.query, args.project, args.limit),
+                "matches": matches,
             }
+            if not args.project and not matches:
+                # 项目内的判断不进全局检索；空手而归时说清它在哪个项目里，
+                # 否则人会以为没存进去。
+                held = [
+                    {
+                        "project": project_id,
+                        "name": state["projects"][project_id]["name"],
+                        "count": len(found),
+                    }
+                    for project_id in sorted(state["projects"])
+                    if (found := search_state(state, query, project_id, args.limit))
+                ]
+                if held:
+                    result["note"] = "全局没有，项目里有：" + "；".join(
+                        f"{item['project']}（{item['name']}）{item['count']} 条，加 --project {item['project']} 看"
+                        for item in held
+                    )
         elif args.command == "index":
             with write_lock(root):
                 state = load_state(root)
