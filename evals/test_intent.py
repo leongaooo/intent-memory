@@ -1172,6 +1172,14 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(result["next_action"], "review_existing")
         self.assertIn("自带 demo 库", intent.format_gate(result))
 
+    def test_console_switch_is_a_no_op_off_windows(self) -> None:
+        """Windows 控制台换成 UTF-8 才不乱码；别的平台不该被这条碰到。"""
+        self.assertTrue(callable(intent._console_speaks_utf8))
+        import os as _os
+
+        if _os.name != "nt":
+            self.assertIsNone(intent._console_speaks_utf8())
+
     def test_the_action_summary_points_at_the_local_command(self) -> None:
         """红的那一屏是唯一人人都会读的地方，得在那里告诉人本地怎么复现。"""
         text = (SKILL_ROOT / "action.yml").read_text(encoding="utf-8")
