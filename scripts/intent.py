@@ -437,6 +437,21 @@ def anchor_is_code(term: str) -> bool:
     return any(ch.isdigit() for ch in term)
 
 
+def rule_claim(rule: dict) -> str:
+    """这条判断主张什么：结论、理由、条件。
+
+    例外（exclusions）不在里面：例外说的是"什么情况下这条不适用"，
+    提案提到它，恰恰可能是落在例外里，拿它当"撞上了"的证据会反着判。
+    """
+    return " ".join(
+        [
+            rule["statement"],
+            rule.get("reason") or "",
+            *(rule.get("conditions") or []),
+        ]
+    )
+
+
 def anchor_hits(
     needle: set[str], rule: dict, frequency: dict[str, int], rare: int = 2
 ) -> tuple[int, int, list[str]]:
@@ -444,9 +459,9 @@ def anchor_hits(
 
     返回 (强锚点数, 中文双字命中数, 命中的词)。相似度衡量整句像不像，
     这一项衡量两句是不是在讲同一个具体东西——换过说法的提案往往只在
-    这里对得上。
+    这里对得上。只跟这条判断主张的部分比，不跟例外比（见 rule_claim）。
     """
-    shared = needle & terms(rule_searchable(rule))
+    shared = needle & terms(rule_claim(rule))
     distinctive = [term for term in shared if frequency.get(term, 0) <= rare]
     strong = sum(1 for term in distinctive if anchor_is_strong(term))
     soft = sum(1 for term in distinctive if not anchor_is_strong(term))

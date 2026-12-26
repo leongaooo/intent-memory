@@ -1167,6 +1167,60 @@ class IntentTests(unittest.TestCase):
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
 
+    def test_gate_anchor_order_does_not_lift_a_rule_on_exclusion_words(self) -> None:
+        """锚点只认这条判断主张的部分；只共享例外文字的不该被排到第一位。"""
+        project_id = self.register_demo_project()
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id=project_id,
+                statement="订单列表一页固定 50 条",
+                exclusions=["导出全量时"],
+            ),
+            intent.load_state(self.root)["revision"],
+        )
+        timeout_rule = feedback(
+            scope="project",
+            project_id=project_id,
+            statement="接口超时不能超过 8 秒",
+            exclusions=["离线批处理任务不受此限制"],
+        )
+        timeout_id = intent.learn(
+            self.root, timeout_rule, intent.load_state(self.root)["revision"]
+        )["event_id"]
+        result = intent.gate(self.root, "离线批处理任务超时放宽到 20 分钟", project_id)
+        self.assertEqual(result["next_action"], "review_existing")
+        self.assertEqual(
+            result["top"]["id"], timeout_id, "该指向超时那条，不是只共享例外文字的分页那条"
+        )
+
+    def test_gate_points_at_the_rule_that_actually_collides(self) -> None:
+        """锚点排序别把只共享例外文字的判断抬到第一位。"""
+        project_id = self.register_demo_project()
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id=project_id,
+                statement="订单列表一页固定 50 条",
+                exclusions=["导出全量时"],
+            ),
+            intent.load_state(self.root)["revision"],
+        )
+        export_rule = feedback(
+            scope="project",
+            project_id=project_id,
+            statement="导出功能不放在订单列表页",
+        )
+        export_id = intent.learn(
+            self.root, export_rule, intent.load_state(self.root)["revision"]
+        )["event_id"]
+        result = intent.gate(self.root, "导出按钮放到列表页右上角", project_id)
+        self.assertEqual(result["next_action"], "review_existing")
+        self.assertEqual(result["top"]["id"], export_id, "该指向「导出不放在列表页」那条")
+        self.assertIn("导出功能不放在订单列表页", intent.format_gate(result))
+
     def test_gate_can_run_on_the_bundled_demo_without_a_store(self) -> None:
         """README 首屏那句得能跑：没建库、不知道项目叫什么，也能试一句。"""
         result = intent.gate(intent.demo_root(), "订单列表每页改成 20 条", None, 3, demo=True)
