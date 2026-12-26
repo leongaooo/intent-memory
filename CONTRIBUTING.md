@@ -129,7 +129,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py"
 - 贴进 [break the gate 表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml)；
 - 或者按 [`testing/break-cases/TEMPLATE.md`](testing/break-cases/TEMPLATE.md) 写一份开 PR，H1 署你的名。
 
-被接受的每条都会变成 `evals/bench/` 的用例，跑在每次 CI 上——**你报的那句话以后不会再漏。**
+被接受的每条都会变成 `evals/bench/gate-misses.json` 的用例，由 `evals/gate_misses.py` 在每次 CI 上跑一遍——**你报的那句话以后不会再漏**；哪天修好了，CI 会红一次提醒把它升进 `roles/` 当正式用例。
 第一个例子是我自己抓的：[`2026-12-25-demo-store-paraphrase-leongaooo.md`](testing/break-cases/2026-12-25-demo-store-paraphrase-leongaooo.md)，
 「移除固定分页，改成无限滚动加载」在 demo 库上 `candidates=0`，绿。
 
