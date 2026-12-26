@@ -63,7 +63,7 @@ Every candidate carries `matched_in`: `statement`, `reason`, `condition`, or `ex
 
 The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results; the [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
 
-**Adding your own job takes one file.** Three of the eleven presets came from other people (testing, legal, AI product intern, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
+**Adding your own job takes one file.** Four of the eleven presets came from other people (QA, legal, AI product intern, data analyst, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
 
 ```bash
 python -X utf8 evals/new_preset.py --key nurse --role 护士 --sub 排班
@@ -146,7 +146,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.20（本机 0.7.20）
+技能  通过    ~/.agents/skills/intent-memory，0.7.21（本机 0.7.21）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -230,7 +230,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.20` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.21` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
@@ -337,6 +337,7 @@ What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md)
 - **wilsonccccc** — the TensorBlock index badge (#9).
 - **exitliqllm** — the QA preset (#8), including the reason its sixth task has to stay unpassed instead of being counted as passed.
 - **chenxiaokeng666-prog** — the legal preset (#5), including a scope question about the same build number that changed how `exclusions` is written.
+- **Thejas10042001** — the AI product intern (#10) and data analyst (#13) presets.
 
 Both preset PRs had to be fixed up on merge. The fixes are in [CONTRIBUTING.md](CONTRIBUTING.md) so the next one lands cleaner.
 
