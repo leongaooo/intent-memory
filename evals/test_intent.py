@@ -634,7 +634,7 @@ class IntentTests(unittest.TestCase):
 
     def test_init_preserves_data_and_new_install_is_disabled(self) -> None:
         self.authorize(False)
-        with self.assertRaisesRegex(ValueError, "disabled"):
+        with self.assertRaisesRegex(ValueError, "写入默认是关的"):
             self.save(feedback())
         intent.initialize(self.root)
         self.assertFalse(
@@ -713,7 +713,7 @@ class IntentTests(unittest.TestCase):
 
     def test_learn_preserves_authorization_and_lock_boundaries(self) -> None:
         self.authorize(False)
-        with self.assertRaisesRegex(ValueError, "disabled"):
+        with self.assertRaisesRegex(ValueError, "写入默认是关的"):
             intent.learn(self.root, feedback(), 0)
         self.authorize(True)
         with intent.write_lock(self.root):
@@ -1109,6 +1109,16 @@ class IntentTests(unittest.TestCase):
         self.assertIn("--quote", intent.INIT_WRITE_HINT)
         self.assertIn("关", intent.INIT_WRITE_HINT, "得说清是默认关，不是装坏了")
 
+    def test_writes_off_names_the_command_that_opens_it(self) -> None:
+        """写入关着时，被拦下来的那条命令得顺手给出开写入的命令，不能只丢一句英文墙。"""
+        self.authorize(False)
+        with self.assertRaises(ValueError) as caught:
+            intent.authorize(self.root)
+        message = str(caught.exception)
+        self.assertIn("intent authorize --source", message)
+        self.assertIn("写入默认是关的", message)
+        self.assertIn("--quote", message)
+
     def test_the_project_command_printed_to_new_users_actually_runs(self) -> None:
         """提示里那条命令要能原样跑通，不然就是把死路写在了脸上。
 
@@ -1442,6 +1452,32 @@ class IntentTests(unittest.TestCase):
              "verdict": "不可用：库（没初始化）"}
         )
         self.assertNotIn("intent-memory@v0", blocked, "没通之前先修这一行，别塞下一步")
+
+
+    def test_check_hands_out_authorize_first_when_writes_are_off(self) -> None:
+        """写入关着时，「登记项目」那条命令当场就死。
+
+        首跑第二天最常撞的就是这个：check 递了一条看着能跑的命令，跑下去报的是
+        一句英文「Learning disabled」，也没说他现在该做什么。这一步只该递一条
+        现在能跑的。
+        """
+        self.authorize(False)
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        row = next(r for r in report["rows"] if r["step"] == "项目")
+        self.assertFalse(row["ok"])
+        self.assertIn("intent authorize", row["next"], "先给人开写入那条")
+        self.assertIn("--quote", row["next"])
+        self.assertIn("写入授权还关着", row["detail"], "得说清为什么不是 project")
+
+    def test_check_hands_the_project_command_once_writes_are_on(self) -> None:
+        workspace = Path(self.temporary.name) / "repo"
+        workspace.mkdir()
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        row = next(r for r in report["rows"] if r["step"] == "项目")
+        self.assertIn("intent project", row["next"])
+        self.assertNotIn("intent authorize", row["next"], "授权开着就别啰嗦这一步")
 
 
 if __name__ == "__main__":

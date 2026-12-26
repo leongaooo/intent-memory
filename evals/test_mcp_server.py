@@ -240,7 +240,9 @@ class McpLearnTest(unittest.TestCase):
     def test_learn_is_refused_until_writes_are_enabled(self):
         with self.assertRaises(RuntimeError) as caught:
             self.learn()
-        self.assertIn("Learning disabled", str(caught.exception))
+        message = str(caught.exception)
+        self.assertIn("intent authorize --source", message, "只报不可用不够，得给出能跑的那条")
+        self.assertIn("写入", message, "中文界面别只丢一句英文就停")
 
     def test_learn_then_brief_finds_the_rule_it_just_wrote(self):
         self.authorize()

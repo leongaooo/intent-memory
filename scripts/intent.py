@@ -892,8 +892,9 @@ def load_state(root: Path) -> dict:
 
 
 WRITE_HINT = (
-    "Use the same CLI and store as init. Only with the user's consent, run "
-    'the authorize subcommand with --source <file-or-chat> --quote "their words".'
+    "写入默认是关的（这是产品设计，不是装坏了），没开之前什么都不替你写。\n"
+    "  要开就你本人给出两样东西：来源和原话——这两样代填等于替你拍板。\n"
+    "  init 用的是哪个库，这条也得在同一个库上跑。"
 )
 
 # 人在终端里第一次 init 时看到的那句：库建好了但写入是关着的，这一步不该靠猜。
@@ -907,7 +908,7 @@ INIT_WRITE_HINT = (
 def authorize(root: Path) -> None:
     authorization = read_json(safe_path(root, root / "data/authorization.json"))
     if authorization.get("enabled") is not True:
-        raise ValueError(f"Learning disabled. {WRITE_HINT}")
+        raise ValueError(f"{WRITE_HINT}\n  例如：\n  {authorize_command()}")
     require_text(authorization.get("source"), "authorization.source")
     require_text(authorization.get("quote"), "authorization.quote")
 
@@ -1022,6 +1023,23 @@ def project_command(name: str, here: Path | str) -> str:
         f'intent project --name "{name}" --id {slug} '
         f'--intent "这个仓库在做什么" --workspace "{here}"'
     )
+
+
+def writes_enabled(root: Path) -> bool:
+    """写入授权开没开。没开时「登记项目」那条命令当场就死，不该先递它。"""
+    path = root / "data/authorization.json"
+    if not path.exists():
+        return False
+    try:
+        return read_json(path).get("enabled") is True
+    except (OSError, ValueError):
+        # 授权文件坏了等同于关着：宁可多让人点一次头，也不替他开。
+        return False
+
+
+def authorize_command() -> str:
+    """开写入那条命令，同样逐字可跑，只留两处必须由人给的东西。"""
+    return 'intent authorize --source "<来源：哪次对话或哪份文件>" --quote "<你的原话>"'
 
 
 def first_run_hint(cwd: Path) -> str | None:
@@ -1640,6 +1658,14 @@ def integration_report(
                 ),
             }
         )
+
+    if not writes_enabled(root):
+        # 写入还关着时，项目行递出去的 project 命令跑下去只会报「Learning disabled」，
+        # 既不是中文，也没说他现在该做什么。先递 authorize；项目那行还留在 detail 里当下一步。
+        for row in rows:
+            if row["step"] == "项目" and row["ok"] is False:
+                row["detail"] += "；写入授权还关着，先开它再登记"
+                row["next"] = authorize_command()
 
     version = own_version()
     found = next(
