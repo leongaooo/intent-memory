@@ -16,7 +16,7 @@
     var nav = (navigator.language || 'zh').toLowerCase();
     var wantZh = pref ? pref === 'zh' : nav.indexOf('zh') === 0;
     var file = location.pathname.split('/').pop() || 'index.html';
-    if (!wantZh && file !== 'en.html') location.replace('./en.html' + (forced ? '?lang=en' : ''));
+    if (!wantZh && file !== 'en.html') location.replace('./en.html' + (forced ? '?lang=en' : '') + location.hash);
   } catch (e) {}
 })();
 </script>
