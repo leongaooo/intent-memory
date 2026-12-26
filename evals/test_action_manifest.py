@@ -77,6 +77,16 @@ class ActionManifestTest(unittest.TestCase):
                     self.assertEqual(found.group(0).split("@v")[1], version,
                                      f"{path.name} pins {found.group(0)} but the repo is on {version}")
         self.assertTrue(seen_major, "at least one doc should teach the @v<major> form users copy")
+        # 裸 `@vX.Y.Z`（前面不带 intent-memory）也是我们教用户去钉的写法：
+        # 《README》那句「要不可变就钉 @v0.7.13」漏在 0.7.16 上，就是因为这里只认
+        # `intent-memory@v…`。三段的版本号不会撞上 actions/checkout@v4 这类大版本指针。
+        for path in DOCS_WITH_REF:
+            for found in re.finditer(r"@v(\d+)\.(\d+)\.(\d+)", path.read_text(encoding="utf-8")):
+                self.assertEqual(
+                    found.group(0)[2:],
+                    version,
+                    f"{path.name} pins {found.group(0)} but the repo is on {version}",
+                )
 
     def test_the_release_job_moves_the_major_pointer(self):
         workflow = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
