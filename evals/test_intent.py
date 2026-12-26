@@ -841,6 +841,27 @@ class IntentTests(unittest.TestCase):
         intent.plan_event(state, {**feedback(), "event_id": "e-test"})
         self.assertEqual(state, before)
 
+    def test_export_works_on_a_store_that_only_init_made(self) -> None:
+        """用户库由 init 建出来只有 data/：白名单文件不在，也不能整包导不出来。"""
+        for mode in ("public", "private"):
+            output = self.root / f"exports/{mode}.zip"
+            result = intent.export_bundle(self.root, mode, output)
+            self.assertGreater(result["missing"], 0)
+            with zipfile.ZipFile(output) as archive:
+                manifest = json.loads(archive.read("intent-memory/manifest.json"))
+                self.assertIn("skill_version", manifest["version"])
+        relocated = self.root / "relocated-fresh"
+        with zipfile.ZipFile(self.root / "exports/private.zip") as archive:
+            archive.extractall(relocated)
+        self.assertTrue(intent.check(relocated / "intent-memory")["ok"])
+
+    def test_export_says_where_it_can_write(self) -> None:
+        """导出只认库里的 exports/：两种情况都要给出能直接抄的路径。"""
+        with self.assertRaisesRegex(ValueError, "exports/"):
+            intent.export_bundle(self.root, "public", self.root.parent / "outside.zip")
+        with self.assertRaisesRegex(ValueError, "exports/"):
+            intent.export_bundle(self.root, "public", self.root / "data/inside.zip")
+
     def test_public_export_excludes_personal_data_and_runs(self) -> None:
         self.prepare_public_files()
         marker = f"private-sentinel-{self.root.name}"

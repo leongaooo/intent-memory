@@ -1563,8 +1563,14 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
     }
 
 
-def export_files(root: Path, mode: str) -> dict[str, bytes]:
-    """从固定公开白名单构造包；私人包额外带本用户资料，排除锁与临时文件。"""
+def export_files(
+    root: Path, mode: str, skipped: list[str] | None = None
+) -> dict[str, bytes]:
+    """从固定公开白名单构造包；私人包额外带本用户资料，排除锁与临时文件。
+
+    `init` 建出来的用户库只有 version.json 和 data/，白名单里的说明与测试文件
+    通常不在；缺的就记进 skipped，不能因为缺一个 README 整包导不出来。
+    """
     paths = [root / name for name in sorted(PUBLIC_FILES)]
     for directory, suffix in PUBLIC_DIRS.items():
         folder = safe_path(root, root / directory)
@@ -1578,25 +1584,43 @@ def export_files(root: Path, mode: str) -> dict[str, bytes]:
     result = {}
     for path in paths:
         safe_path(root, path)
-        result[f"intent-memory/{path.relative_to(root).as_posix()}"] = (
-            path.read_bytes()
-        )
+        name = path.relative_to(root).as_posix()
+        if not path.is_file():
+            if skipped is not None:
+                skipped.append(name)
+            continue
+        result[f"intent-memory/{name}"] = path.read_bytes()
     return result
 
 
 def export_bundle(root: Path, mode: str, output: Path) -> dict:
-    output = safe_path(root, output if output.is_absolute() else root / output)
+    asked = output if output.is_absolute() else root / output
+    try:
+        output = safe_path(root, asked)
+    except ValueError as error:
+        if "subpath" not in str(error):
+            raise
+        # 裸 relative_to 的英文原始报错看不出该往哪写，这里直接给出能抄的路径。
+        raise ValueError(
+            f"导出只能写进库目录里的 exports/：{asked} 不在 {root} 里。"
+            f"换成 --output exports/{asked.name}，导完再把文件复制到别处"
+        ) from None
     relative = output.relative_to(root)
     if not relative.parts or relative.parts[0] != "exports":
-        raise ValueError("Write exports beneath this skill's exports/ directory")
+        raise ValueError(
+            f"导出只能写进库目录里的 exports/：{asked} 落在库里的 {relative.as_posix()}。"
+            f"换成 --output exports/{asked.name}"
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
     with write_lock(root):
         state = load_state(root)
-        files = export_files(root, mode)
+        skipped: list[str] = []
+        files = export_files(root, mode, skipped)
         manifest = {
             "mode": mode,
-            "version": read_json(root / "version.json"),
+            "version": version_record(root),
             "data_revision": state["revision"] if mode == "private" else None,
+            "missing": skipped,
             "files": {
                 name: hashlib.sha256(data).hexdigest() for name, data in files.items()
             },
@@ -1612,7 +1636,12 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
             os.link(temporary, output)
         finally:
             os.unlink(temporary)
-    return {"output": str(output), "mode": mode, "files": len(files)}
+    return {
+        "output": str(output),
+        "mode": mode,
+        "files": len(files),
+        "missing": len(skipped),
+    }
 
 
 def render_mcp_config(root: Path, client: str, python: str | None = None) -> str:
@@ -2193,6 +2222,14 @@ def gate(
             else None
         ),
     }
+
+
+def version_record(root: Path) -> dict:
+    """导出清单里的版本块：用户库由 init 建，通常没有 version.json，退回包内那份。"""
+    path = root / "version.json"
+    if path.is_file():
+        return read_json(path)
+    return {"skill_version": version_of_store(root)}
 
 
 def version_of_store(root: Path) -> str:
