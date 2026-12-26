@@ -40,7 +40,7 @@ pipx run --spec intent-memory intent demo
 
 CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新库默认禁止学习，经 `authorize --source … --quote …` 同意后开启；`authorize --off` 关闭写入并保留历史。
 
-照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.9 实测）。
+照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.12 实测）。
 
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
