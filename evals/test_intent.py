@@ -1165,6 +1165,14 @@ class IntentTests(unittest.TestCase):
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
 
+    def test_gate_report_names_the_running_version(self) -> None:
+        """报上说「用的哪一版」，装出来跑时也不能写成 unknown。"""
+        store = SKILL_ROOT / "scripts" / "demo-store"
+        self.assertEqual(
+            intent.version_of_store(store),
+            json.loads((SKILL_ROOT / "version.json").read_text(encoding="utf-8"))["version"],
+        )
+
     def test_gate_report_carries_the_fields_ci_checks(self) -> None:
         """报的格式必须和 testing/break-cases 的模板对齐，否则交了也进不来。"""
         root = SKILL_ROOT / "scripts" / "demo-store"

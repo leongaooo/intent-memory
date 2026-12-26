@@ -1973,12 +1973,18 @@ def gate(root: Path, text: str, project_id: str | None = None, limit: int = 3) -
 
 
 def version_of_store(root: Path) -> str:
+    """报里要写清是哪个版本跑出来的——装出来跑的时候仓库根没有 version.json。"""
     for path in (root / "version.json", Path(__file__).resolve().parents[1] / "version.json"):
         try:
             return str(read_json(path)["version"])
-        except (OSError, KeyError, ValueError):
+        except (OSError, KeyError, ValueError, TypeError):
             continue
-    return "unknown"
+    try:
+        from importlib.metadata import version as dist_version
+
+        return dist_version("intent-memory")
+    except Exception:  # 没装成包、只拷了脚本时,认不出就别乱写
+        return "unknown"
 
 
 def format_gate(result: dict) -> str:
