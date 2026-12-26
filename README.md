@@ -108,7 +108,7 @@ Review the location, quote, reason and exception before registering a project or
 
 **Only remember an old reason?** Run `brief --project checkout` without keywords to browse active decisions. Use `show` and follow `supersedes` to read the previous quote and reason. If you have an old ID, follow `superseded_by` forward. Withdrawing the last version does not restore earlier ones. [See the steps and limits](examples/claude-code/README.md#trace-a-decision).
 
-When something is left out, `brief` says why and never silently shortens: `truncated_by` is `"budget"` (the budget stopped it), `"limit"` (the `--limit` ceiling did), or `null` (nothing omitted). `deferred_count` counts the omitted rules, and `budget_exceeded` is reserved for the narrower case where even the global rules alone do not fit — read it together with `truncated_by`, never alone.
+When something is left out, `brief` says why and never silently shortens: `truncated_by` is `"budget"` (the budget stopped it), `"limit"` (the `--limit` ceiling did), or `null` (nothing omitted). `deferred_count` counts the omitted rules, and `budget_exceeded` is reserved for the narrower case where even the global rules alone do not fit — read it together with `truncated_by`, never alone. A candidate judgment that matches but is not confirmed yet never enters `rules`; it shows up as `candidate_hint` (count, up to three ids with scope, and how to read one), including global candidates in a `--project` brief.
 
 ## Three ways in, in this order
 
@@ -144,7 +144,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.13（本机 0.7.13）
+技能  通过    ~/.agents/skills/intent-memory，0.7.20（本机 0.7.20）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -228,7 +228,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.13` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.20` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
@@ -241,6 +241,7 @@ A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列�
 | `brief` | What already applies to this task, within budget? |
 | `show` | Why was this decided, by whom, with what evidence? |
 | `assess` | Is this new input a duplicate, a variant, or a conflict? |
+| `gate` | Will this one line go red in CI — and what did it hit? (read-only, same path as the action) |
 | `learn` | Commit a new judgment, atomically, under revision control |
 | `import` | Which of my old `CLAUDE.md` rules can become judgments — and what is still missing? |
 | `review` | Did this specific event actually get applied? |
@@ -325,7 +326,7 @@ Six steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIBU
 5. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
 6. **Patch the code or add a host.**
 
-One more that isn't in the table, two minutes: **report a miss** — a line that should have tripped a recorded judgment and the gate stayed green. Original wording, the judgment you expected, the actual `next-action`; every accepted report becomes a benchmark case. [Form](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) or [`testing/break-cases/`](testing/break-cases/README.md). The first one is mine: `移除固定分页，改成无限滚动加载` came back `candidates=0` — green.
+One more that isn't in the table, two minutes: **report a miss** — a line that should have tripped a recorded judgment and the gate stayed green. Run `intent gate --text "<the line>" --report break.md` first: it is read-only, answers red or green, and fills the version, the repro command and the verbatim summary into the template, so you only add why it should have gone red. Every accepted report becomes a benchmark case. [Form](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) or [`testing/break-cases/`](testing/break-cases/README.md). The first one is mine: `移除固定分页，改成无限滚动加载` came back `candidates=0` — green.
 
 What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md). Outside reports merged so far: 2 (Ubuntu 24.04, Windows 11) — the Ubuntu one found a real exit-code bug, fixed in 0.7.3.
 

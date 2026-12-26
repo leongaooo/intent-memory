@@ -594,6 +594,48 @@ def rule_card(rule: dict) -> dict:
     }
 
 
+def candidate_hint(state: dict, query: str, project_id: str | None) -> dict | None:
+    """候选判断不进要求，但「有一条还在等确认的相关判断」不能不说。
+
+    #29 那版只找「和查询同 scope 的候选」，于是带 `--project` 查时一条 global 候选
+    完全看不见：库里明明有，`brief` 回 `rules: []`，读的人以为什么都没记过。
+    反过来也一样，global 查询不该看见别的项目的候选。这里只放行对本查询可见的：
+    同项目的候选，以及任何项目都能看见的 global 候选。
+    """
+    query_terms = terms(query)
+    hints = []
+    for rule in state["rules"]:
+        if rule["status"] != "candidate":
+            continue
+        if rule["scope"] == "project" and rule["project_id"] != project_id:
+            continue
+        searchable = " ".join(
+            [rule["statement"], rule["reason"], *rule["conditions"], *rule["exclusions"]]
+        )
+        score = len(query_terms & terms(searchable))
+        if query_terms and score == 0:
+            continue
+        hints.append(
+            {
+                "id": rule["id"],
+                "scope": rule.get("project_id") or "global",
+                "statement": rule["statement"],
+                "score": score,
+            }
+        )
+    if not hints:
+        return None
+    hints.sort(key=lambda item: (-item["score"], item["id"]))
+    return {
+        "count": len(hints),
+        "candidates": hints[:3],
+        "note": (
+            f"另有 {len(hints)} 条候选判断与这次相关，还没确认成要求；"
+            "看内容：intent show <id>"
+        ),
+    }
+
+
 def build_brief(
     state: dict,
     events: list[dict],
@@ -662,6 +704,17 @@ def build_brief(
     # 预算还是因为 limit 少给了条目」。只读其中一个都会把「被截断」误判成「没有」。
     result["budget_exceeded"] = encoded_size(result) > budget
     result["truncated_by"] = "budget" if result["budget_exceeded"] else stop_reason
+    hint = candidate_hint(state, query, project_id)
+    if hint:
+        # 候选提示也要守预算：装不下完整条目就只留条数和入口，连条数都装不下就不放，
+        # 免得为了提醒一句话把「预算是否溢出」这件事本身说错。
+        full = {**result, "candidate_hint": hint}
+        if encoded_size(full) <= budget:
+            result = full
+        else:
+            short = {**result, "candidate_hint": {"count": hint["count"], "note": hint["note"]}}
+            if encoded_size(short) <= budget:
+                result = short
     return result
 
 
@@ -688,7 +741,7 @@ def assess_feedback(
             continue
         # 用户短句常省略既有判断的页面限定；补充短句覆盖率，仍仅作为查重线索。
         scores = overlap_scores(needle, grams, rule["statement"])
-        if looks_duplicate(scores):
+        if looks_duplicate(scores, relaxed=True):
             candidates.append(
                 {
                     "similarity": round(scores["similarity"], 3),
@@ -2004,6 +2057,152 @@ def star_hint(stream, marker: Path, interactive: bool) -> bool:
     return True
 
 
+def gate(root: Path, text: str, project_id: str | None = None, limit: int = 3) -> dict:
+    """一句话丢进来，回答「它在 CI 里会不会红」——不写任何东西，只读。
+
+    action 在真 runner 上做的事就是这套：把 `text` 拼成一个提议，交给 assess。
+    本地复现要人先照 action.yml 造一份 JSON，于是「报漏判」卡在建文件这一步；
+    这个函数就是那条捷径。
+    """
+    state = load_state(root)
+    events = read_events(root, state)
+    project = resolve_project(state, project_id, os.getcwd())
+    proposal = {
+        "kind": "project-decision" if project else "preference",
+        "operation": "upsert",
+        "scope": "project" if project else "global",
+        "statement": text,
+        "source": {"type": "explicit_user", "reference": "gate check", "quote": text},
+    }
+    if project:
+        proposal["project_id"] = project
+    result = assess_feedback(state, events, proposal, limit)
+    top = (result["candidates"] or [None])[0]
+    return {
+        "ok": True,
+        "store": version_of_store(root),
+        "project_id": project,
+        "text": text,
+        "next_action": result["next_action"],
+        "candidates": len(result["candidates"]),
+        "rows": [
+            {
+                "id": row["id"],
+                "statement": row["statement"],
+                "similarity": row["similarity"],
+                "scope": row["scope"],
+                "conditions": row.get("conditions") or [],
+                "exclusions": row.get("exclusions") or [],
+            }
+            for row in result["candidates"]
+        ],
+        "top": (
+            {
+                "id": top["id"],
+                "statement": top["statement"],
+                "similarity": top["similarity"],
+                "scope": top["scope"],
+                "conditions": top.get("conditions") or [],
+                "exclusions": top.get("exclusions") or [],
+            }
+            if top
+            else None
+        ),
+    }
+
+
+def version_of_store(root: Path) -> str:
+    """报里要写清是哪个版本跑出来的——装出来跑的时候仓库根没有 version.json。"""
+    for path in (root / "version.json", Path(__file__).resolve().parents[1] / "version.json"):
+        try:
+            return str(read_json(path)["version"])
+        except (OSError, KeyError, ValueError, TypeError):
+            continue
+    try:
+        from importlib.metadata import version as dist_version
+
+        return dist_version("intent-memory")
+    except Exception:  # 没装成包、只拷了脚本时,认不出就别乱写
+        return "unknown"
+
+
+def format_gate(result: dict) -> str:
+    where = f"项目 {result['project_id']}" if result["project_id"] else "global"
+    lines = [f"提议   「{result['text']}」（{where}）"]
+    top = result["top"]
+    if result["next_action"] == "review_existing" and top:
+        lines.append(
+            f"结论   会红：review_existing，撞上「{top['statement']}」（相似度 {top['similarity']}）"
+        )
+    else:
+        lines.append("结论   不会红：record_new_evidence，库里没有相近判断")
+        lines.append(
+            "       如果你认为它该红，这就是一条漏判："
+            f"intent gate --text \"{result['text']}\" --report break.md 生成报告，再按 CONTRIBUTING 第三节提交"
+        )
+    return "\n".join(lines)
+
+
+def gate_summary(result: dict) -> str:
+    """照 action.yml 里写进 ${GITHUB_STEP_SUMMARY} 的那几行拼，行情一字不差。"""
+    lines = [f"### intent-memory: `{result['next_action']}`", ""]
+    rows = result["rows"]
+    if rows:
+        lines += ["| similarity | scope | recorded judgment |", "|---|---|---|"]
+        for row in rows:
+            statement = (row["statement"] or "").replace("|", "\\|")
+            lines.append(f"| {row['similarity']} | {row['scope']} | {statement} |")
+        lines += [
+            "",
+            "Fix the code, or review the judgment with the owner — do not merge past it silently.",
+        ]
+    else:
+        lines.append("No recorded judgment collides with this proposal.")
+    return "\n".join(lines)
+
+
+def gate_report(result: dict) -> str:
+    """按 testing/break-cases/TEMPLATE.md 的字段写一份可提交的报告。"""
+    top = result["top"]
+    missed = result["next_action"] != "review_existing"
+    title = f"# [{'漏判' if missed else '已拦住'}] {result['text']}"
+    expected = (
+        "`<写上你认为它该撞上的那条判断>`"
+        if missed
+        else f"`{top['statement']}`（{top['scope']}，相似度 {top['similarity']}）"
+    )
+    repro = f'intent gate --text "{result["text"]}"' + (
+        f" --project {result['project_id']}" if result["project_id"] else ""
+    )
+    lines = [
+        title,
+        "",
+        f"- 用的哪一版：v{result['store']}",
+        f"- 复现方式：`{repro}`",
+        f"- 检查的那句话：`text: {result['text']}`",
+        f"- 预期撞上的判断：{expected}",
+        f"- 实际 next-action：`{result['next_action']}`",
+        f"- candidates：{result['candidates']}",
+        "",
+        "## 为什么我认为它该红",
+        "",
+        "一句话：这句话如果合进去，哪条已经定过的事就被改回去了，代价是什么。",
+        "",
+        "## summary 原样贴",
+        "",
+        "```",
+        gate_summary(result),
+        "```",
+    ]
+    if top and (top["conditions"] or top["exclusions"]):
+        lines += ["", "## 最像的那条判断带着什么限定", ""]
+        for item in top["exclusions"]:
+            lines.append(f"- 例外：{item}")
+        for item in top["conditions"]:
+            lines.append(f"- 条件：{item}")
+    return "\n".join(lines) + "\n"
+
+
 def run_demo() -> dict:
     """拿自带的三条合成判断跑一次 assess。只读，不建库、不写任何东西。"""
     bundled = Path(__file__).with_name("demo-store")
@@ -2167,7 +2366,14 @@ def main() -> int:
     assessor = add_command("assess", "评估一份反馈：该记成什么、和已有判断重不重")
     assessor.add_argument("--input", type=Path, required=True)
     assessor.add_argument("--limit", type=int, choices=range(1, 21), default=5)
-    add_command("demo", "用自带的三条合成判断跑一次 assess，不写任何东西")
+    demo = add_command("demo", "用自带的三条合成判断跑一次 assess，不写任何东西")
+    gate_parser = add_command("gate", "问一句话会不会让 CI 变红（只读，本地复现 action）")
+    gate_parser.add_argument("--text", required=True, help="要检查的那句话，照原样抄")
+    gate_parser.add_argument("--project", default=None)
+    gate_parser.add_argument("--limit", type=int, choices=range(1, 21), default=3)
+    gate_parser.add_argument(
+        "--report", default=None, help="按 testing/break-cases/TEMPLATE.md 写一份可提交的报告"
+    )
     outcome = add_command("outcome", "记一次应用结果，要 application 与 assessment 两部分")
     outcome.add_argument("--input", type=Path, required=True)
     outcome.add_argument("--expected-revision", required=True, type=int)
@@ -2325,6 +2531,13 @@ def main() -> int:
             result = learn(root, event, args.expected_revision)
         elif args.command == "demo":
             result = run_demo()
+        elif args.command == "gate":
+            result = gate(root, args.text, args.project, args.limit)
+            if args.report:
+                target = Path(args.report).expanduser()
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(gate_report(result), encoding="utf-8")
+                result["report"] = str(target)
         elif args.command in {"brief", "show", "assess"}:
             state = load_state(root)
             events = read_events(root, state)
@@ -2435,6 +2648,12 @@ def main() -> int:
             # 装完第一条命令就该看见东西，不该先读一段 JSON。
             print(format_demo(result))
             return 0
+        if args.command == "gate" and sys.stdout.isatty():
+            print(format_gate(result))
+            if result.get("report"):
+                print(f"报告   {result['report']}（按 CONTRIBUTING 第三节提交）")
+            # 会红返回 0、不会红返回 1：和 CI 里的语义一致，脚本里也能直接用。
+            return 0 if result["next_action"] == "review_existing" else 1
         if args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:

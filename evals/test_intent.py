@@ -994,6 +994,57 @@ class IntentTests(unittest.TestCase):
         self.assertNotIn("intent init", library["next"])
         self.assertIn("data", library["next"])
 
+    def test_brief_names_a_global_candidate_in_a_scoped_brief(self) -> None:
+        """带 --project 查时，一条 global 候选原来完全看不见：库里明明有，brief 回空。"""
+        self.project("alpha", 0)
+        candidate_id = intent.learn(
+            self.root,
+            feedback(status="candidate", statement="同类问题优先复用已确认判断（待确认）"),
+            1,
+        )["event_id"]
+        state = intent.load_state(self.root)
+        brief = intent.build_brief(state, [], "已确认判断", "alpha")
+        self.assertEqual(brief["rules"], [])
+        hint = brief["candidate_hint"]
+        self.assertEqual(hint["count"], 1)
+        self.assertEqual(hint["candidates"][0]["id"], candidate_id)
+        self.assertEqual(hint["candidates"][0]["scope"], "global")
+        self.assertIn("还没确认", hint["note"])
+
+    def test_brief_does_not_leak_another_projects_candidate(self) -> None:
+        """global 查询不该看见别的项目的候选；候选同样有项目边界。"""
+        self.project("alpha", 0)
+        self.project("beta", 1)
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id="beta",
+                kind="project-decision",
+                statement="beta 的金额列右对齐",
+                status="candidate",
+            ),
+            2,
+        )
+        state = intent.load_state(self.root)
+        self.assertNotIn("candidate_hint", intent.build_brief(state, [], "金额列", "alpha"))
+        self.assertNotIn("candidate_hint", intent.build_brief(state, [], "金额列", None))
+        self.assertIn("candidate_hint", intent.build_brief(state, [], "金额列", "beta"))
+
+    def test_brief_candidate_hint_stays_inside_the_budget(self) -> None:
+        """提示不能把「预算装得下」这件事说错：装不下就只留条数，再装不下就不放。"""
+        self.project("alpha", 0)
+        intent.learn(self.root, feedback(status="candidate"), 1)
+        state = intent.load_state(self.root)
+        tight = intent.build_brief(state, [], "已确认判断", "alpha", budget=1)
+        self.assertTrue(tight["budget_exceeded"])
+        self.assertNotIn("candidate_hint", tight)
+        roomy = intent.build_brief(state, [], "已确认判断", "alpha")
+        self.assertIn("candidate_hint", roomy)
+        self.assertLessEqual(
+            len(json.dumps(roomy, ensure_ascii=False, separators=(",", ":"))), 6000
+        )
+
     def test_non_decision_cannot_withdraw_rule(self) -> None:
         with self.assertRaisesRegex(ValueError, "Only decision events"):
             self.save(
@@ -1242,6 +1293,52 @@ class IntentTests(unittest.TestCase):
         fresh = intent.format_demo({"candidates": [], "next_action": "record_new_evidence"})
         self.assertIn("record_new_evidence", fresh)
         self.assertIn("不拦", fresh)
+
+    def test_gate_answers_the_ci_question_in_one_command(self) -> None:
+        """报漏判不该从「照 action.yml 造一份 JSON」开始。"""
+        root = SKILL_ROOT / "scripts" / "demo-store"
+        hit = intent.gate(root, "订单列表分页改成二十单", "demo-orders")
+        self.assertEqual(hit["next_action"], "review_existing")
+        self.assertIn("50", hit["top"]["statement"])
+        red = intent.format_gate(hit)
+        self.assertIn("会红", red)
+        self.assertIn("review_existing", red)
+        miss = intent.gate(root, "移除固定分页，改成无限滚动", "demo-orders")
+        self.assertEqual(miss["next_action"], "record_new_evidence")
+        self.assertIsNone(miss["top"])
+        fresh = intent.format_gate(miss)
+        self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
+        self.assertIn("--report", fresh, "并给出生成报告的下一步")
+
+    def test_gate_report_names_the_running_version(self) -> None:
+        """报上说「用的哪一版」，装出来跑时也不能写成 unknown。"""
+        store = SKILL_ROOT / "scripts" / "demo-store"
+        self.assertEqual(
+            intent.version_of_store(store),
+            json.loads((SKILL_ROOT / "version.json").read_text(encoding="utf-8"))["version"],
+        )
+
+    def test_gate_report_carries_the_fields_ci_checks(self) -> None:
+        """报的格式必须和 testing/break-cases 的模板对齐，否则交了也进不来。"""
+        root = SKILL_ROOT / "scripts" / "demo-store"
+        result = intent.gate(root, "移除固定分页，改成无限滚动", "demo-orders")
+        report = intent.gate_report(result)
+        for field in (
+            "用的哪一版",
+            "复现方式",
+            "检查的那句话",
+            "预期撞上的判断",
+            "实际 next-action",
+        ):
+            self.assertIn(f"- {field}：", report)
+        self.assertIn("v" + result["store"], report, "得写清跑的是哪一版")
+        self.assertIn("intent gate --text", report, "复现方式得是可跑的本地命令")
+        self.assertIn("## summary 原样贴", report)
+        self.assertIn("### intent-memory: `record_new_evidence`", report)
+        self.assertIn("No recorded judgment collides with this proposal.", report)
+        self.assertIn("<写上你认为它该撞上的那条判断>", report, "漏判那条留给报的人填")
+        hit = intent.gate(root, "订单列表分页改成二十单", "demo-orders")
+        self.assertIn("[已拦住]", intent.gate_report(hit), "撞上了就不该让人当漏判报")
 
     def test_the_workflow_we_print_is_a_complete_gate(self) -> None:
         """`check` 通了之后给的下一步，得是一份存下来就能跑的门禁，而不是半个片段。"""

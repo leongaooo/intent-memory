@@ -14,7 +14,7 @@
     project: demo-orders   # 库里那条判断所属的项目 id
 ```
 
-`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.13` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
+`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.20` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
 
 ## 六十秒先试一次
 
@@ -29,6 +29,14 @@
 ```
 
 这句和 demo 里的「订单列表默认每页 50 条」冲突，所以这一步会失败，summary 里会给出相似度、命中的判断原文和一句“要么改代码，要么找 owner 复盘”。
+
+同一句话想在本地先看一遍，不用推 CI：
+
+```bash
+intent gate --text "订单列表每页 20 条，和系统默认保持一致" --project demo-orders --report break.md
+```
+
+它和上面这步走同一条路（只读），红/绿、撞上哪条、相似度都会打出来；`--report` 还会按 `testing/break-cases/TEMPLATE.md` 填好一份可提交的报告。
 
 ## 真正接自己的库
 
@@ -46,7 +54,7 @@
 | `text` | 空 | 一句话提案，action 现场拼成 proposal JSON |
 | `project` | `default` | `text` 模式下提案归属的项目 id；`root: demo` 时自动取 demo 库的 `demo-orders` |
 | `fail-on` | `review_existing` | `never` = 只报告不红；`strict` = 库缺失也红 |
-| `version` | 空 | 固定 PyPI 版本（如 `0.7.13`）；空 = 最新 |
+| `version` | 空 | 固定 PyPI 版本（如 `0.7.20`）；空 = 最新 |
 | `python` | 空 | 指定解释器；空 = 自动找 `python3` / `python` |
 
 ## 输出

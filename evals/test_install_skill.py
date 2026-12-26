@@ -64,6 +64,29 @@ class InstallSkillTest(unittest.TestCase):
         self.mod.main(["--target", str(self.target), "--no-backup"])
         self.assertEqual(self.mod.main(["--target", str(self.target), "--check"]), 0)
 
+    def test_install_ends_with_the_next_step_when_no_store_exists(self):
+        """只有文档没有库时，第一条 brief 一定回「这个库还没建」——装完就该说这句。"""
+        import contextlib
+        import io
+        import os
+        from unittest.mock import patch
+
+        empty = Path(self.temporary.name) / "no-store"
+        empty.mkdir()
+        out = io.StringIO()
+        with patch.dict(os.environ, {"INTENT_HOME": str(empty)}), contextlib.redirect_stdout(out):
+            self.assertEqual(self.mod.main(["--target", str(self.target), "--no-backup"]), 0)
+        self.assertIn("intent init", out.getvalue())
+        self.assertIn("intent brief", out.getvalue())
+
+        store = Path(self.temporary.name) / "store"
+        (store / "data").mkdir(parents=True)
+        (store / "data" / "state.json").write_text("{}", encoding="utf-8")
+        out = io.StringIO()
+        with patch.dict(os.environ, {"INTENT_HOME": str(store)}), contextlib.redirect_stdout(out):
+            self.assertEqual(self.mod.main(["--target", str(self.target), "--no-backup"]), 0)
+        self.assertNotIn("intent init", out.getvalue(), "库已经有了就不该再劝 init")
+
     def test_refuses_a_directory_that_is_not_a_skill(self):
         other = Path(self.temporary.name) / "not-a-skill"
         other.mkdir()

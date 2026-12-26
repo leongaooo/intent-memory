@@ -40,7 +40,7 @@ pipx run --spec intent-memory intent demo
 
 CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新库默认禁止学习，经 `authorize --source … --quote …` 同意后开启；`authorize --off` 关闭写入并保留历史。
 
-照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.13 实测）。
+照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.20 实测）。
 
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
@@ -106,7 +106,7 @@ python -X utf8 evals/new_preset.py --check nurse
 
 **只记得旧理由，查不到怎么办？** 保留项目 ID，运行 `brief --project checkout`，从有效判断里找相关条目。用 `show` 展开后，沿 `supersedes` 查看前一版的原话和理由。手里已有旧 ID 时，沿 `superseded_by` 查后续版本。若最后一版已撤销，旧版不会自动恢复。[查看查询步骤和限制](examples/claude-code/README.md#trace-a-decision)
 
-少给了东西必须说明原因，不许静默变短：`truncated_by` 取 `"budget"`（预算不够）、`"limit"`（`--limit` 上限）或 `null`（没有省略）；`deferred_count` 是被推迟的条数；`budget_exceeded` 只表示更窄的一种情况——连 global 判断自身都装不下。这两个字段要一起读，单独读任何一个都会把「被截断」误判成「没有」。
+少给了东西必须说明原因，不许静默变短：`truncated_by` 取 `"budget"`（预算不够）、`"limit"`（`--limit` 上限）或 `null`（没有省略）；`deferred_count` 是被推迟的条数；`budget_exceeded` 只表示更窄的一种情况——连 global 判断自身都装不下。这两个字段要一起读，单独读任何一个都会把「被截断」误判成「没有」。有候选判断匹配上、但还没确认成要求时，它不会进 `rules`，而是单独出现在 `candidate_hint` 里（条数、最多三条带 scope 的 id、怎么翻开看）；带 `--project` 查询时，global 候选也在其中。
 
 ## 三条入口，按这个顺序
 
@@ -142,7 +142,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.13（本机 0.7.13）
+技能  通过    ~/.agents/skills/intent-memory，0.7.20（本机 0.7.20）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -224,7 +224,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
 
-`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.13` 或 commit SHA。
+`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.20` 或 commit SHA。
 
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
@@ -237,6 +237,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 | `brief` | 这次任务已经有哪些适用判断，预算内？ |
 | `show` | 当时为什么这么定，谁定的，依据是什么？ |
 | `assess` | 这条新输入是重复、变体，还是冲突？ |
+| `gate` | 这一句话在 CI 里会不会红、撞上了哪条？（只读，和 action 同一条路径） |
 | `learn` | 原子提交一条新判断，带 revision 校验 |
 | `import` | 我那些旧 `CLAUDE.md` 里的规矩，哪些能变成判断——还差什么？ |
 | `review` | 这个事件到底应用了没有？ |
@@ -298,7 +299,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 5. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
 6. **改代码 / 接新宿主**。
 
-另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。交原话、预期判断、实际 `next-action` 就够，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
+另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。先跑 `intent gate --text "<那句话>" --report break.md`，它只读地回答会红还是不会红，并把版本号、复现命令、summary 原文按模板填好，你只补一句「为什么它该红」；不想跑命令就交原话、预期判断、实际 `next-action`，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
 
 每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。目前合进来的外部报告 2 份（Ubuntu 24.04、Windows 11），其中 Ubuntu 那份抓到退出码的 bug，0.7.3 修掉了。
 

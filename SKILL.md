@@ -25,13 +25,14 @@ intent install-skill                                             # 把本技能�
 intent brief --project PROJECT_ID --query "页面 操作 当前目标"
 intent show  --project PROJECT_ID --id EVENT_ID
 intent assess --input feedback.json
+intent gate  --text "要检查的那句话" --project PROJECT_ID   # 只读：这句话会不会让 CI 变红
 intent learn  --input feedback.json --expected-revision REVISION
 intent outcome --input outcome.json --expected-revision REVISION
 intent import scan  --from CLAUDE.md --project PROJECT_ID --out import.json
 intent import apply --input import.json --expected-revision REVISION
 ```
 
-`brief` 默认 5 条项目判断、6000 字符软预算，延后条目会标出来；影响选择就缩小查询或提高预算再展开。search 是原始词匹配，brief 带条件和例外。项目未知不猜：按已登记 workspace 识别，未映射只查 global。
+`brief` 默认 5 条项目判断、6000 字符软预算，延后条目会标出来；影响选择就缩小查询或提高预算再展开。search 是原始词匹配，brief 带条件和例外。项目未知不猜：按已登记 workspace 识别，未映射只查 global。命令报「这个库还没建」时，先 `intent init` 建库、`intent project --workspace .` 登记仓库，再回来查——只有文档、没有库时，第一条 brief 一定是这句。
 
 ## 写入
 
