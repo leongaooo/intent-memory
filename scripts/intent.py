@@ -453,18 +453,6 @@ def anchor_hits(
     return strong, soft, sorted(distinctive)
 
 
-def anchor_says_same_thing(needle: set[str], rule: dict, frequency: dict[str, int]) -> bool:
-    """提案和这条判断共享的具体东西够多，就算在讲同一件事。
-
-    一条英文/数字专指词（`linkcheck`、`78`、`registry.db`），或两条中文专指词。
-    中文这边放宽到两条，是因为中文提案换说法时往往只剩双字碎片对得上；
-    这个代价在基准上量过：两条中文的召回多 0 条，误红多 0 条，纯属白给。
-    """
-    strong, soft, _ = anchor_hits(needle, rule, frequency)
-    return strong >= 1 or soft >= 2
-
-
-
 def search_state(state: dict, query: str, project_id: str | None, limit: int) -> list:
     query_terms = terms(query)
     results = []
@@ -855,11 +843,12 @@ def assess_feedback(
         if rule["id"] in known:
             continue
         strong, soft, hits = anchor_hits(needle, rule, frequency)
-        # 一条代码级锚点 + 一条中文专指词，或三条中文专指词：单靠一个词就开红，
-        # 在真库上换来的误红比它拦下的多（基准里量过）。
-        if not (strong >= 1 or soft >= 2):
-            continue
         scores = overlap_scores(needle, grams, rule["statement"])
+        # 英文/数字专指词对得上就够（`linkcheck`、`78`、`registry.db`）；中文双字要两条，
+        # 而且整句得沾一点边。中文双字撞车最凶：演示库里「数据 / 时间」「协议 / 模板」
+        # 这种同主题不同结论，曾经在相似度 0.03 上被单独开红，那是误红不是发现。
+        if strong < 1 and not (soft >= 2 and scores["similarity"] >= 0.12):
+            continue
         candidates.append(
             {
                 "similarity": round(scores["similarity"], 3),
