@@ -71,6 +71,9 @@ runs:
         fi
         spec="intent-memory"
         if [ -n "$INPUT_VERSION" ]; then spec="intent-memory==$INPUT_VERSION"; fi
+        # 在仓库里跑（`uses: ./`，也就是这个 action 的自测）就装工作副本：
+        # 自测要验的是这次提交的判定，不是 PyPI 上刚发出去、可能还没生效的那版。
+        if [ -f "$GITHUB_ACTION_PATH/pyproject.toml" ]; then spec="$GITHUB_ACTION_PATH"; fi
         "$bindir/python" -m pip install --quiet --disable-pip-version-check "$spec"
         demo="$("$bindir/python" -c 'import intent_memory,pathlib;print(pathlib.Path(intent_memory.__file__).parent/"demo-store")')"
         {
