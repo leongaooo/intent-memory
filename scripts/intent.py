@@ -1566,21 +1566,13 @@ def integration_report(
     if project_id:
         rows.append({"step": "项目", "ok": True, "detail": f"{project_id} → {here}"})
     else:
-        detail = project_error or f"{here} 没登记到任何项目"
-        # 写入还关着时先递 authorize：否则那条 project 跑下去只会报「Learning disabled」，
-        # 而那句话既不是中文，也没说他现在该做什么。
-        if writes_enabled(root):
-            nxt = project_command(Path(here).name or "this-repo", here)
-        else:
-            detail += "；写入授权还关着，先开它再登记"
-            nxt = authorize_command()
         rows.append(
             {
                 "step": "项目",
                 "ok": False,
-                "detail": detail,
+                "detail": project_error or f"{here} 没登记到任何项目",
                 # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
-                "next": nxt,
+                "next": project_command(Path(here).name or "this-repo", here),
             }
         )
 
@@ -1604,6 +1596,14 @@ def integration_report(
                 ),
             }
         )
+
+    if not writes_enabled(root):
+        # 写入还关着时，项目行递出去的 project 命令跑下去只会报「Learning disabled」，
+        # 既不是中文，也没说他现在该做什么。先递 authorize；项目那行还留在 detail 里当下一步。
+        for row in rows:
+            if row["step"] == "项目" and row["ok"] is False:
+                row["detail"] += "；写入授权还关着，先开它再登记"
+                row["next"] = authorize_command()
 
     version = own_version()
     found = next(
