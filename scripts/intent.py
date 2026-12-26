@@ -807,8 +807,24 @@ def publish_new(path: Path, content: bytes) -> None:
             os.unlink(temporary)
 
 
+def require_state_path(root: Path) -> Path:
+    """库还没建的时候，说人话，别把 Errno 2 和转义过的路径丢给人。
+
+    `brief` / `search` / `assets` / `index` 一装完就可能被先跑一遍，那时 `data/state.json`
+    还不存在。原来的输出是 `{"error": "[Errno 2] No such file or directory: 'D:\\\\…\\\\state.json'}"`，
+    两重转义加一个 errno，看不出「先 init 一下」这件事。
+    """
+    path = safe_path(root, root / "data/state.json")
+    if not path.exists():
+        raise ValueError(
+            f"这个库还没建：{root}（找的是 {path}）。\n"
+            "  先跑一次 intent init，再回来。"
+        )
+    return path
+
+
 def load_state(root: Path) -> dict:
-    state = read_json(safe_path(root, root / "data/state.json"))
+    state = read_json(require_state_path(root))
     validate_state(state)
     return state
 
@@ -1758,7 +1774,29 @@ def format_demo(result: dict) -> str:
     return "\n".join(lines)
 
 
+def use_utf8_stdio() -> None:
+    """终端不是 UTF-8 时先把输出换成 UTF-8。
+
+    `LANG=C`、`PYTHONIOENCODING=ascii`、CI 日志、`intent --help | head` 这些情况下，
+    stdout 是 ascii，argparse 打第一句中文帮助就抛 UnicodeEncodeError——用户看到的是
+    一段 1800 字节的 traceback，看起来像命令坏了。把输出流的编码换掉，比把所有文案
+    改成 ascii 便宜得多，也不改变终端里的显示。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        encoding = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
+        if encoding.startswith("utf8") or encoding.startswith("utf16"):
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            continue
+
+
 def main() -> int:
+    use_utf8_stdio()
     if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
         try:
             from .install_skill import main as install_main

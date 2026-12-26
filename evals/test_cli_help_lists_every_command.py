@@ -66,5 +66,38 @@ class HelpListsEveryCommandTest(unittest.TestCase):
                 self.assertIn(listed[name], shown)
 
 
+class AsciiStdoutTest(unittest.TestCase):
+    """终端不是 UTF-8 时（LANG=C、CI 日志、`| head`），帮助不能崩成 traceback。
+
+    0.7.13 实测：`PYTHONIOENCODING=ascii intent --help` 抛 1800 字节的
+    UnicodeEncodeError，退出码非 0。用户看到的不是「一条中文帮助」，是「这命令坏了」。
+    """
+
+    def run_ascii(self, args: list[str]) -> subprocess.CompletedProcess:
+        env = dict(os.environ)
+        env.pop("PYTHONUTF8", None)
+        env["PYTHONIOENCODING"] = "ascii"
+        env["LANG"] = "C"
+        return subprocess.run(
+            [sys.executable, "-X", "utf8", str(SCRIPT), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
+
+    def test_help_exits_zero_without_a_traceback(self) -> None:
+        done = self.run_ascii(["--help"])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("UnicodeEncodeError", done.stderr)
+        self.assertIn("usage:", done.stdout)
+
+    def test_version_under_ascii_stdout(self) -> None:
+        done = self.run_ascii(["--version"])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("intent-memory", done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

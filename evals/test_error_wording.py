@@ -64,6 +64,18 @@ class ErrorWordingTest(unittest.TestCase):
         self.assertNotIn("Errno", payload["error"])
         self.assertNotIn("\\\\", payload["error"])
 
+    def test_read_commands_before_init_name_the_store_and_the_fix(self) -> None:
+        """装完先跑 brief / search / assets / index 是常态，这四个不能只回 Errno 2。"""
+        for command in ("brief", "search", "assets", "index"):
+            with self.subTest(command=command):
+                done = run([command], self.home, self.work)
+                self.assertEqual(done.returncode, 1, done.stdout)
+                payload = json.loads(error_text(done))
+                message = payload["error"]
+                self.assertIn("intent init", message)
+                self.assertNotIn("Errno", message)
+                self.assertNotIn("\\\\", message)
+
 
 if __name__ == "__main__":
     unittest.main()
