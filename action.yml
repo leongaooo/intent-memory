@@ -179,6 +179,10 @@ runs:
             lines += ["", "Fix the code, or review the judgment with the owner — do not merge past it silently."]
         else:
             lines.append("No recorded judgment collides with this proposal.")
+        lines += [
+            "",
+            'Reproduce locally, read-only: `intent gate --text "<the line>" --project <project id>`',
+        ]
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             pathlib.Path(summary).write_text("\n".join(lines) + "\n", encoding="utf-8")
