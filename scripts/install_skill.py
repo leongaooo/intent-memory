@@ -168,15 +168,24 @@ def skill_name(directory: Path) -> str | None:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-    if not text.startswith("---"):
+    # 只认独占一行的分隔符和唯一的顶层 name，不能把正文、缩进的示例或
+    # metadata.name 当成删除另一个目录的依据。
+    lines = iter(text.splitlines())
+    if next(lines, "").rstrip() != "---":
         return None
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        return None
-    for line in parts[1].splitlines():
-        stripped = line.strip()
-        if stripped.startswith("name:"):
-            return stripped.split(":", 1)[1].strip().strip("\"'") or None
+    name = None
+    for line in lines:
+        if line.rstrip() == "---":
+            return name
+        key, separator, value = line.partition(":")
+        if separator and key.rstrip() == "name":
+            if name is not None:
+                return None
+            name = value.strip()
+            if len(name) >= 2 and name[0] in ("'", '"') and name[-1] == name[0]:
+                name = name[1:-1]
+            if not name:
+                return None
     return None
 
 
@@ -192,9 +201,15 @@ def stale_copies(target: Path) -> list[Path]:
     root = target.parent
     if not root.is_dir():
         return []
+    # 默认目标的上级目录也可能是软链接。不能删到当前安装或安装脚本本身。
+    active = target.resolve()
+    source = SOURCE.resolve()
     found = []
     for candidate in sorted(root.iterdir()):
-        if not candidate.is_dir() or candidate.resolve() == target:
+        if not candidate.is_dir():
+            continue
+        resolved = candidate.resolve()
+        if active.is_relative_to(resolved) or source.is_relative_to(resolved):
             continue
         if (candidate / "SKILL.md").exists() and skill_name(candidate) == name:
             found.append(candidate)
@@ -253,11 +268,18 @@ def install(
     report(changes, target, dry=False, stale=stale, remove_stale=remove_stale)
     if stale and remove_stale:
         for copy in stale:
-            # 旧副本里可能攒着判断，删之前先按它自己的名字打包一份。
-            archive = backup(copy, copy.name)
-            if archive:
-                print(f"data/ 已备份到 {archive}")
-            shutil.rmtree(copy, ignore_errors=True)
+            if copy.is_symlink():
+                print(f"未清理 {copy}：这是目录软链接，请手动确认。", file=sys.stderr)
+                return 2
+            try:
+                # 旧副本里可能攒着判断，删之前先按它自己的名字打包一份。
+                archive = backup(copy, copy.name)
+                if archive:
+                    print(f"data/ 已备份到 {archive}")
+                shutil.rmtree(copy)
+            except OSError as exc:
+                print(f"清理旧副本 {copy} 失败：{exc}", file=sys.stderr)
+                return 2
             print(f"已清掉旧副本 {copy}")
     return 0
 
@@ -296,7 +318,7 @@ def report(
             print(f"  - {copy}（{version_of(copy)}）")
         print("  AI 宿主按目录扫技能，可能先读到旧的那份、按旧说明办事。")
         if remove_stale:
-            print("  " + ("会删掉这些旧副本（各自的 data/ 先打包一份）" if dry else "这些旧副本已删掉，各自的 data/ 先打包了一份"))
+            print("  将尝试清理旧副本（各自的 data/ 先打包一份，目录软链接需手动确认）")
         else:
             print("  确认是本技能留下的旧副本，就加 --remove-stale 让这次一并清掉，或手动删掉那个目录")
 

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 
@@ -66,10 +69,7 @@ class InstallSkillTest(unittest.TestCase):
 
     def test_install_ends_with_the_next_step_when_no_store_exists(self):
         """只有文档没有库时，第一条 brief 一定回「这个库还没建」——装完就该说这句。"""
-        import contextlib
-        import io
         import os
-        from unittest.mock import patch
 
         empty = Path(self.temporary.name) / "no-store"
         empty.mkdir()
@@ -174,6 +174,79 @@ class InstallSkillTest(unittest.TestCase):
         other.mkdir()
         (other / "SKILL.md").write_text("---\nname: code-reviewer\n---\n", encoding="utf-8")
         self.assertEqual(self.mod.stale_copies(self.target), [])
+
+    def link_directory(self, link, directory):
+        try:
+            link.symlink_to(directory, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"当前环境不能创建目录软链接：{exc}")
+
+    def test_linked_skills_root_keeps_the_only_install(self):
+        home = Path(self.temporary.name) / "home"
+        (home / ".agents").mkdir(parents=True)
+        shared = home / "shared"
+        shared.mkdir()
+        self.link_directory(home / ".agents" / "skills", shared)
+        with patch.object(Path, "home", return_value=home):
+            self.assertEqual(self.mod.main([]), 0)
+            active = shared / "intent-memory"
+            (active / "data").mkdir(exist_ok=True)
+            marker = active / "data" / "current.txt"
+            marker.write_bytes(b"current")
+            self.assertEqual(self.mod.main(["--check"]), 0)
+            self.assertEqual(self.mod.main(["--remove-stale"]), 0)
+            self.assertTrue((active / "SKILL.md").is_file())
+            self.assertEqual(marker.read_bytes(), b"current")
+            self.assertEqual(self.mod.main(["--check"]), 0)
+
+    def test_only_an_unambiguous_top_level_name_identifies_a_copy(self):
+        other = self.target.parent / "other"
+        other.mkdir()
+        for fields in (
+            "metadata:\n  name: intent-memory\nname: another-skill",
+            "description: |\n  name: intent-memory",
+            "name: intent-memory\nname: another-skill",
+            "name: intent-memory---other",
+            "name: intent-memory\nname : another-skill",
+        ):
+            with self.subTest(fields=fields):
+                (other / "SKILL.md").write_text(f"---\n{fields}\n---\n", encoding="utf-8")
+                self.assertEqual(self.mod.stale_copies(self.target), [])
+
+    def test_source_beside_target_is_not_a_stale_copy(self):
+        source = self.target.parent / "checkout"
+        source.mkdir()
+        (source / "SKILL.md").write_text("---\nname: intent-memory\n---\n", encoding="utf-8")
+        with patch.object(self.mod, "SOURCE", source):
+            self.assertEqual(self.mod.stale_copies(self.target), [])
+
+    def assert_cleanup_failed(self, old):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = self.mod.main(["--target", str(self.target), "--no-backup", "--remove-stale"])
+        self.assertEqual(code, 2)
+        self.assertIn(str(old), err.getvalue())
+        self.assertNotIn("已清掉旧副本", out.getvalue())
+        self.assertNotIn("旧副本已删掉", out.getvalue())
+        self.assertTrue((old / "SKILL.md").exists())
+
+    def test_linked_copy_is_not_backed_up_or_removed(self):
+        external = self.target.parent / "outside" / "skill"
+        external.mkdir(parents=True)
+        (external / "SKILL.md").write_text("---\nname: intent-memory\n---\n", encoding="utf-8")
+        old = self.target.parent / "old"
+        self.link_directory(old, external)
+        with patch.object(self.mod, "backup") as backup:
+            self.assert_cleanup_failed(old)
+            backup.assert_not_called()
+        self.assertTrue(old.is_symlink())
+
+    def test_failed_removal_is_not_reported_as_success(self):
+        old = self.target.parent / "old"
+        old.mkdir()
+        (old / "SKILL.md").write_text("---\nname: 'intent-memory'\n---\n", encoding="utf-8")
+        with patch.object(self.mod.shutil, "rmtree", side_effect=PermissionError("denied")):
+            self.assert_cleanup_failed(old)
 
     def test_cli_subcommand_reaches_the_installer(self):
         """`intent install-skill` 得能从命令行走通，不然新用户只有 pip 没有技能目录。"""
