@@ -226,9 +226,12 @@ class McpLearnTest(unittest.TestCase):
         )
         result = json.loads(process.stdout)["result"]
         self.assertTrue(result["isError"], "error 载荷不能报成一次成功")
-        self.assertEqual(
-            result["content"][0]["text"], "Unknown project; confirm identity before consulting"
+        text = result["content"][0]["text"]
+        # CLI 的原话仍是第一行（客户端按它判断「项目没登记」），后面才补「该用哪个 id」。
+        self.assertTrue(
+            text.startswith("Unknown project; confirm identity before consulting"), text
         )
+        self.assertIn("库里还没有登记项目", text)
 
     def test_tools_list_carries_a_write_tool(self):
         names = [tool["name"] for tool in mcp.TOOLS]
@@ -368,6 +371,38 @@ class McpLearnTest(unittest.TestCase):
                 {"target": learned["event_id"], "reason": "改主意了", "quote": "  "},
             )
         self.assertIn("target, reason and quote", str(caught.exception))
+
+    def test_the_project_name_gets_the_real_id_in_the_same_error(self):
+        """模型常把用户嘴里的项目名当 id 发过来：那句英文之后得给出真 id。"""
+        self.authorize()
+        mcp.run_cli(
+            self.root,
+            ["project", "--id", "orders", "--name", "订单后台", "--intent", "订单后台的规矩"],
+        )
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(
+                self.root, "memory_brief", {"query": "列表 条数", "project": "订单后台"}
+            )
+        text = mcp.run_error_text(caught.exception)
+        self.assertTrue(text.startswith("Unknown project"), text)
+        self.assertIn("「订单后台」是项目名，id 是 orders；改用 project=orders", text)
+
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(
+                self.root,
+                "memory_learn",
+                {"statement": "金额用分", "reason": "避免浮点", "quote": "用分", "project": "nope"},
+            )
+        text = mcp.run_error_text(caught.exception)
+        self.assertIn("登记过的是：orders（订单后台）", text)
+
+    def test_show_that_misses_an_id_says_where_to_find_one(self):
+        self.authorize()
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(self.root, "memory_show", {"id": "e-nope"})
+        text = mcp.run_error_text(caught.exception)
+        self.assertTrue(text.startswith("Item missing or outside the selected project"), text)
+        self.assertIn("先 memory_brief 看有哪些 id", text)
 
     def test_project_scope_needs_a_registered_project(self):
         self.authorize()

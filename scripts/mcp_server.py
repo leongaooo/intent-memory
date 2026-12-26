@@ -236,6 +236,52 @@ def run_error_text(exc: Exception) -> str:
     return type(exc).__name__
 
 
+def registered_projects(root: Path) -> dict[str, str]:
+    """登记过的项目：id → 名字。库还没建或读坏了当作空，提示就落到「先登记」。"""
+    path = root / "data" / "state.json"
+    try:
+        state = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    projects = state.get("projects") or {}
+    return {
+        str(pid): str((project or {}).get("name") or pid)
+        for pid, project in projects.items()
+    }
+
+
+def project_hint(root: Path, wanted: str) -> str:
+    """客户端把中文项目名当 id 传进来时，告诉它真 id，别只说一句 Unknown project。
+
+    工具说明里写了「把用户登记过的项目 id 原样传进来」，可模型很容易把用户嘴里的
+    项目名（「订单后台」）当 id 发过来。只回一句英文，客户端没处知道 id 是什么。
+    """
+    known = registered_projects(root)
+    if not known:
+        return (
+            "库里还没有登记项目：先 intent project --id <id> --name <项目名> "
+            "--intent <一句话用途> 登记，再用 id 来查"
+        )
+    for pid, name in known.items():
+        if wanted == name:
+            return f"「{name}」是项目名，id 是 {pid}；改用 project={pid}"
+    listed = "、".join(f"{pid}（{name}）" for pid, name in sorted(known.items()))
+    return f"库里没有这个项目：{wanted}；登记过的是：{listed}"
+
+
+def with_project_hint(exc: Exception, root: Path, project: str) -> Exception:
+    """CLI 的原话照旧放前面，后面补一句「该用哪个 id」。
+
+    `run_cli` 的原话是契约（客户端按它判断「项目没登记」），所以只加不改。
+    """
+    if not project:
+        return exc
+    text = run_error_text(exc)
+    if "Unknown project" in text or "Register the project" in text:
+        return RuntimeError(f"{text}\n{project_hint(root, project)}")
+    return exc
+
+
 def run_cli(root: Path, argv: list[str]) -> dict:
     """Call the skill CLI and return its parsed JSON result."""
     # The store selects data only. Use the CLI shipped with this server even
@@ -267,13 +313,17 @@ def run_cli(root: Path, argv: list[str]) -> dict:
 def handle_call(root: Path, name: str, args: dict) -> str:
     if name == "memory_brief":
         argv = ["brief", "--query", str(args.get("query", ""))]
-        if args.get("project"):
-            argv += ["--project", str(args["project"])]
+        project = str(args["project"]) if args.get("project") else ""
+        if project:
+            argv += ["--project", project]
         if args.get("limit"):
             argv += ["--limit", str(int(args["limit"]))]
         if args.get("budget"):
             argv += ["--budget", str(int(args["budget"]))]
-        return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        try:
+            return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        except RuntimeError as exc:
+            raise with_project_hint(exc, root, project) from None
 
     if name == "memory_show":
         ids = args.get("id")
@@ -283,15 +333,29 @@ def handle_call(root: Path, name: str, args: dict) -> str:
         argv = ["show"]
         for event_id in ids:
             argv += ["--id", str(event_id)]
-        if args.get("project"):
-            argv += ["--project", str(args["project"])]
-        return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        project = str(args["project"]) if args.get("project") else ""
+        if project:
+            argv += ["--project", project]
+        try:
+            return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        except RuntimeError as exc:
+            text = run_error_text(exc)
+            if "Item missing or outside the selected project" in text:
+                raise RuntimeError(
+                    f"{text}\n没有这个判断：{'、'.join(ids)}。"
+                    "先 memory_brief 看有哪些 id，或用 intent search \"<关键词>\" 找到它"
+                ) from None
+            raise with_project_hint(exc, root, project) from None
 
     if name == "memory_check":
         return json.dumps(run_cli(root, ["check"]), ensure_ascii=False)
 
     if name == "memory_learn":
-        return json.dumps(learn_call(root, args), ensure_ascii=False)
+        project = str(args["project"]) if args.get("project") else ""
+        try:
+            return json.dumps(learn_call(root, args), ensure_ascii=False)
+        except RuntimeError as exc:
+            raise with_project_hint(exc, root, project) from None
 
     if name == "memory_withdraw":
         return json.dumps(withdraw_call(root, args), ensure_ascii=False)
