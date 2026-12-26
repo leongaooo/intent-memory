@@ -106,7 +106,7 @@ python -X utf8 evals/new_preset.py --check nurse
 
 **只记得旧理由，查不到怎么办？** 保留项目 ID，运行 `brief --project checkout`，从有效判断里找相关条目。用 `show` 展开后，沿 `supersedes` 查看前一版的原话和理由。手里已有旧 ID 时，沿 `superseded_by` 查后续版本。若最后一版已撤销，旧版不会自动恢复。[查看查询步骤和限制](examples/claude-code/README.md#trace-a-decision)
 
-少给了东西必须说明原因，不许静默变短：`truncated_by` 取 `"budget"`（预算不够）、`"limit"`（`--limit` 上限）或 `null`（没有省略）；`deferred_count` 是被推迟的条数；`budget_exceeded` 只表示更窄的一种情况——连 global 判断自身都装不下。这两个字段要一起读，单独读任何一个都会把「被截断」误判成「没有」。
+少给了东西必须说明原因，不许静默变短：`truncated_by` 取 `"budget"`（预算不够）、`"limit"`（`--limit` 上限）或 `null`（没有省略）；`deferred_count` 是被推迟的条数；`budget_exceeded` 只表示更窄的一种情况——连 global 判断自身都装不下。这两个字段要一起读，单独读任何一个都会把「被截断」误判成「没有」。有候选判断匹配上、但还没确认成要求时，它不会进 `rules`，而是单独出现在 `candidate_hint` 里（条数、最多三条带 scope 的 id、怎么翻开看）；带 `--project` 查询时，global 候选也在其中。
 
 ## 三条入口，按这个顺序
 

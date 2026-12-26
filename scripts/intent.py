@@ -587,6 +587,48 @@ def rule_card(rule: dict) -> dict:
     }
 
 
+def candidate_hint(state: dict, query: str, project_id: str | None) -> dict | None:
+    """候选判断不进要求，但「有一条还在等确认的相关判断」不能不说。
+
+    #29 那版只找「和查询同 scope 的候选」，于是带 `--project` 查时一条 global 候选
+    完全看不见：库里明明有，`brief` 回 `rules: []`，读的人以为什么都没记过。
+    反过来也一样，global 查询不该看见别的项目的候选。这里只放行对本查询可见的：
+    同项目的候选，以及任何项目都能看见的 global 候选。
+    """
+    query_terms = terms(query)
+    hints = []
+    for rule in state["rules"]:
+        if rule["status"] != "candidate":
+            continue
+        if rule["scope"] == "project" and rule["project_id"] != project_id:
+            continue
+        searchable = " ".join(
+            [rule["statement"], rule["reason"], *rule["conditions"], *rule["exclusions"]]
+        )
+        score = len(query_terms & terms(searchable))
+        if query_terms and score == 0:
+            continue
+        hints.append(
+            {
+                "id": rule["id"],
+                "scope": rule.get("project_id") or "global",
+                "statement": rule["statement"],
+                "score": score,
+            }
+        )
+    if not hints:
+        return None
+    hints.sort(key=lambda item: (-item["score"], item["id"]))
+    return {
+        "count": len(hints),
+        "candidates": hints[:3],
+        "note": (
+            f"另有 {len(hints)} 条候选判断与这次相关，还没确认成要求；"
+            "看内容：intent show <id>"
+        ),
+    }
+
+
 def build_brief(
     state: dict,
     events: list[dict],
@@ -655,6 +697,17 @@ def build_brief(
     # 预算还是因为 limit 少给了条目」。只读其中一个都会把「被截断」误判成「没有」。
     result["budget_exceeded"] = encoded_size(result) > budget
     result["truncated_by"] = "budget" if result["budget_exceeded"] else stop_reason
+    hint = candidate_hint(state, query, project_id)
+    if hint:
+        # 候选提示也要守预算：装不下完整条目就只留条数和入口，连条数都装不下就不放，
+        # 免得为了提醒一句话把「预算是否溢出」这件事本身说错。
+        full = {**result, "candidate_hint": hint}
+        if encoded_size(full) <= budget:
+            result = full
+        else:
+            short = {**result, "candidate_hint": {"count": hint["count"], "note": hint["note"]}}
+            if encoded_size(short) <= budget:
+                result = short
     return result
 
 

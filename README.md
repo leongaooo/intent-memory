@@ -108,7 +108,7 @@ Review the location, quote, reason and exception before registering a project or
 
 **Only remember an old reason?** Run `brief --project checkout` without keywords to browse active decisions. Use `show` and follow `supersedes` to read the previous quote and reason. If you have an old ID, follow `superseded_by` forward. Withdrawing the last version does not restore earlier ones. [See the steps and limits](examples/claude-code/README.md#trace-a-decision).
 
-When something is left out, `brief` says why and never silently shortens: `truncated_by` is `"budget"` (the budget stopped it), `"limit"` (the `--limit` ceiling did), or `null` (nothing omitted). `deferred_count` counts the omitted rules, and `budget_exceeded` is reserved for the narrower case where even the global rules alone do not fit — read it together with `truncated_by`, never alone.
+When something is left out, `brief` says why and never silently shortens: `truncated_by` is `"budget"` (the budget stopped it), `"limit"` (the `--limit` ceiling did), or `null` (nothing omitted). `deferred_count` counts the omitted rules, and `budget_exceeded` is reserved for the narrower case where even the global rules alone do not fit — read it together with `truncated_by`, never alone. A candidate judgment that matches but is not confirmed yet never enters `rules`; it shows up as `candidate_hint` (count, up to three ids with scope, and how to read one), including global candidates in a `--project` brief.
 
 ## Three ways in, in this order
 

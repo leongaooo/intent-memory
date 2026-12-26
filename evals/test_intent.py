@@ -968,6 +968,57 @@ class IntentTests(unittest.TestCase):
         self.assertNotIn("intent init", library["next"])
         self.assertIn("data", library["next"])
 
+    def test_brief_names_a_global_candidate_in_a_scoped_brief(self) -> None:
+        """带 --project 查时，一条 global 候选原来完全看不见：库里明明有，brief 回空。"""
+        self.project("alpha", 0)
+        candidate_id = intent.learn(
+            self.root,
+            feedback(status="candidate", statement="同类问题优先复用已确认判断（待确认）"),
+            1,
+        )["event_id"]
+        state = intent.load_state(self.root)
+        brief = intent.build_brief(state, [], "已确认判断", "alpha")
+        self.assertEqual(brief["rules"], [])
+        hint = brief["candidate_hint"]
+        self.assertEqual(hint["count"], 1)
+        self.assertEqual(hint["candidates"][0]["id"], candidate_id)
+        self.assertEqual(hint["candidates"][0]["scope"], "global")
+        self.assertIn("还没确认", hint["note"])
+
+    def test_brief_does_not_leak_another_projects_candidate(self) -> None:
+        """global 查询不该看见别的项目的候选；候选同样有项目边界。"""
+        self.project("alpha", 0)
+        self.project("beta", 1)
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id="beta",
+                kind="project-decision",
+                statement="beta 的金额列右对齐",
+                status="candidate",
+            ),
+            2,
+        )
+        state = intent.load_state(self.root)
+        self.assertNotIn("candidate_hint", intent.build_brief(state, [], "金额列", "alpha"))
+        self.assertNotIn("candidate_hint", intent.build_brief(state, [], "金额列", None))
+        self.assertIn("candidate_hint", intent.build_brief(state, [], "金额列", "beta"))
+
+    def test_brief_candidate_hint_stays_inside_the_budget(self) -> None:
+        """提示不能把「预算装得下」这件事说错：装不下就只留条数，再装不下就不放。"""
+        self.project("alpha", 0)
+        intent.learn(self.root, feedback(status="candidate"), 1)
+        state = intent.load_state(self.root)
+        tight = intent.build_brief(state, [], "已确认判断", "alpha", budget=1)
+        self.assertTrue(tight["budget_exceeded"])
+        self.assertNotIn("candidate_hint", tight)
+        roomy = intent.build_brief(state, [], "已确认判断", "alpha")
+        self.assertIn("candidate_hint", roomy)
+        self.assertLessEqual(
+            len(json.dumps(roomy, ensure_ascii=False, separators=(",", ":"))), 6000
+        )
+
     def test_non_decision_cannot_withdraw_rule(self) -> None:
         with self.assertRaisesRegex(ValueError, "Only decision events"):
             self.save(
