@@ -8,7 +8,7 @@
 
 **Your agent remembers your code. It forgets why you decided it.**
 
-intent-memory keeps the rule, its reason, the exception, and the person's own words in a local store the agent queries before it acts — or returns nothing, instead of a confident wrong answer. Standard library only, no network, ~2,100 lines of Python. [简体中文](README.zh-CN.md)
+intent-memory keeps the rule, its reason, the exception, and the person's own words in a local store the agent queries before it acts — or returns nothing, instead of a confident wrong answer. Standard library only, no network, ~4,200 lines of Python. [简体中文](README.zh-CN.md)
 
 The same store can fail a pull request. Below is a real run in a repo of its own ([actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)): one job hits a recorded judgment and goes red, the other has nothing to collide with and passes. No install, no service, no token.
 

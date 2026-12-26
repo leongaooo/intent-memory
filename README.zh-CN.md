@@ -6,7 +6,7 @@
 
 **它记得你的代码，却不记得你当初为什么这么定。**
 
-intent-memory 把规则、理由、例外和本人原话存进本地库，动手之前先查一遍——查不到就什么都不返回，而不是给一个自信的错误答案。只用标准库，不联网，约 2,100 行 Python。[English](README.md)
+intent-memory 把规则、理由、例外和本人原话存进本地库，动手之前先查一遍——查不到就什么都不返回，而不是给一个自信的错误答案。只用标准库，不联网，约 4,200 行 Python。[English](README.md)
 
 同一个库也能让 PR 变红。下面是它自己仓库里的一次真实运行（[actions/runs/51740775137](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51740775137)）：一个 job 撞上已记录的判断、红了；另一个没有可撞的、通过。不用安装、不用服务、不用 token。
 
