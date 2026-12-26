@@ -18,6 +18,8 @@ The same store can fail a pull request. Below is a real run in a repo of its own
 
 **Have a sentence you are about to change?** `pipx run --spec intent-memory intent gate --demo --text "订单列表每页 20 条"` answers in one line whether it would fail your PR, and which recorded judgment it hit — same path as the action, read-only, no store to build.
 
+<img src="https://leongaooo.github.io/intent-memory/gate-local-run.png" alt="Terminal output of intent gate: review_existing, hits 订单列表默认每页 50 条, similarity 0.455" width="700">
+
 ![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 Online checkout has an eight-second limit. What happens to a nightly reconciliation job that takes two minutes?
@@ -146,7 +148,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.22（本机 0.7.22）
+技能  通过    ~/.agents/skills/intent-memory，0.7.26（本机 0.7.26）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -230,7 +232,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.22` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.26` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
@@ -328,7 +330,7 @@ Six steps, from three minutes to a patch — table in [CONTRIBUTING.md](CONTRIBU
 5. **Take a [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**.
 6. **Patch the code or add a host.**
 
-One more that isn't in the table, two minutes: **report a miss** — a line that should have tripped a recorded judgment and the gate stayed green. Run `intent gate --text "<the line>" --report break.md` first: it is read-only, answers red or green, and fills the version, the repro command and the verbatim summary into the template, so you only add why it should have gone red. Every accepted report becomes a benchmark case. [Form](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) or [`testing/break-cases/`](testing/break-cases/README.md). The first one is mine: `移除固定分页，改成无限滚动加载` came back `candidates=0` — green.
+One more that isn't in the table, two minutes: **report a miss** — a line that should have tripped a recorded judgment and the gate stayed green. Run `intent gate --text "<the line>" --report .` first: it is read-only, answers red or green, and fills the version, the repro command and the verbatim summary into the template — named the way CI expects (date, the line, your name) — so you only add why it should have gone red. Every accepted report becomes a benchmark case. [Form](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) or [`testing/break-cases/`](testing/break-cases/README.md). The first one is mine: `移除固定分页，改成无限滚动加载` came back `candidates=0` — green.
 
 What actually happened each week, numbers included, is in [WEEKLY.md](WEEKLY.md). Outside reports merged so far: 2 (Ubuntu 24.04, Windows 11) — the Ubuntu one found a real exit-code bug, fixed in 0.7.3.
 

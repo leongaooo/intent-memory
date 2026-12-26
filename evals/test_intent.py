@@ -9,7 +9,9 @@ import io
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -1186,6 +1188,20 @@ class IntentTests(unittest.TestCase):
         self.assertIn("Reproduce locally, read-only:", text)
         self.assertIn("intent gate --text", text)
         self.assertIn('lines = [f"### intent-memory: `{next_action}`", ""]', text)
+        self.assertIn("--report .` writes a report we want", text, "红过的人最可能报漏判，得在那屏说")
+
+    def test_the_summary_asks_for_a_miss_report_in_both_places(self) -> None:
+        """action.yml 和本地 gate_summary 得说同一句话，否则线上和本地两套口径。"""
+        store = SKILL_ROOT / "scripts" / "demo-store"
+        summary = intent.gate_summary(intent.gate(store, "订单列表每页 20 条", "demo-orders"))
+        self.assertIn("Reproduce locally, read-only:", summary)
+        self.assertIn("--report .", summary)
+        self.assertIn("should have been red", summary)
+        action = (SKILL_ROOT / "action.yml").read_text(encoding="utf-8")
+        for line in summary.splitlines():
+            if line.startswith("Reproduce locally") or "should have been red" in line:
+                # action.yml 里项目 id 是占位符，只比对那句话的骨架
+                self.assertIn("--report ." if "--report ." in line else "Reproduce locally", action)
 
     def test_gate_report_names_the_running_version(self) -> None:
         """报上说「用的哪一版」，装出来跑时也不能写成 unknown。"""
@@ -1194,6 +1210,57 @@ class IntentTests(unittest.TestCase):
             intent.version_of_store(store),
             json.loads((SKILL_ROOT / "version.json").read_text(encoding="utf-8"))["version"],
         )
+
+    def test_check_report_matches_the_beta_template(self) -> None:
+        """内测收的是四行原样输出 + 五项环境；命令自己填好，别再让人抄两遍。"""
+        report = intent.integration_report(
+            SKILL_ROOT / "scripts" / "demo-store", cwd=str(SKILL_ROOT)
+        )
+        text = intent.check_report(report)
+        for field in ("版本", "系统", "Python", "安装", "宿主"):
+            self.assertIn(f"- {field}：", text, f"缺字段：{field}")
+        self.assertIn("## intent check 原样输出", text)
+        self.assertIn("```", text)
+        self.assertIn(intent.format_integration(report).splitlines()[0], text, "得是原样输出")
+        self.assertIn("结论", text)
+        self.assertRegex(text.splitlines()[0], r"^# \S")
+        name = intent.check_report_name("leongaooo")
+        self.assertRegex(name, r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+-[a-z0-9._-]+\.md$")
+        self.assertIn("-" + intent.platform_slug() + "-", name, "平台位得进文件名")
+        self.assertEqual(intent.platform_slug("Darwin"), "macos", "macos 不能写成 macosx 或 mac-os")
+
+    def test_install_hint_does_not_call_a_venv_wheel_a_source_run(self) -> None:
+        """装成 wheel 跑在 venv 里时，报告不能写「源码里跑」。"""
+        from unittest import mock
+
+        with mock.patch.object(intent.sys, "prefix", "/tmp/v/venv"), mock.patch.object(
+            intent.sys, "base_prefix", "/usr"
+        ), mock.patch.object(intent.sys, "executable", "/tmp/v/venv/bin/python"):
+            self.assertIn("pip install", intent.install_hint())
+            self.assertNotIn("源码", intent.install_hint())
+        with mock.patch.object(intent.sys, "prefix", "/usr"), mock.patch.object(
+            intent.sys, "base_prefix", "/usr"
+        ), mock.patch.object(intent.sys, "executable", "/repo/scripts/intent.py"):
+            self.assertIn("源码", intent.install_hint())
+
+    def test_report_into_a_directory_gets_the_name_ci_accepts(self) -> None:
+        """`--report break.md` 交上去第一件事就是被文件名卡住；给目录就替它起名。"""
+        pattern = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
+        made = intent.report_name("移除固定分页，改成无限滚动加载", "leongaooo")
+        self.assertRegex(made, pattern)
+        self.assertTrue(made.endswith("-leongaooo.md"), "署名得进文件名")
+        self.assertIn("case-", made, "中文句子没法转拉丁字母时用短哈希，别留空")
+        thin = intent.report_name("订单列表每页 20 条", "leongaooo")
+        self.assertRegex(thin, pattern)
+        self.assertIn("case-", thin, "只抓到个 20 的名字认不出是哪条，也得退到哈希")
+        ascii_made = intent.report_name("Drop fixed pagination for infinite scroll", "Ann Lee")
+        self.assertRegex(ascii_made, pattern)
+        self.assertIn("drop-fixed-pagination", ascii_made)
+        self.assertTrue(ascii_made.endswith("-annlee.md"), "署名里不能有空格和大写")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = intent.report_target(tmp + os.sep, "移除固定分页")
+            self.assertEqual(target.parent, Path(tmp), "给目录就落在目录里")
+            self.assertRegex(target.name, pattern)
 
     def test_gate_report_carries_the_fields_ci_checks(self) -> None:
         """报的格式必须和 testing/break-cases 的模板对齐，否则交了也进不来。"""
