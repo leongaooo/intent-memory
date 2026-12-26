@@ -392,6 +392,43 @@ class IntentTests(unittest.TestCase):
                 state, intent.read_events(self.root, state), [local_id], None
             )
 
+    def test_showing_a_project_judgment_without_the_project_names_it(self) -> None:
+        self.project("alpha", 0)
+        local_id = intent.learn(
+            self.root, feedback(scope="project", project_id="alpha"), 1
+        )["event_id"]
+        state = intent.load_state(self.root)
+        with self.assertRaises(ValueError) as caught:
+            intent.show_items(
+                state, intent.read_events(self.root, state), [local_id], None
+            )
+        message = str(caught.exception)
+        self.assertIn("属于项目「alpha」", message)
+        self.assertIn("--project alpha", message)
+
+    def test_showing_a_missing_id_points_at_brief_and_search(self) -> None:
+        state = intent.load_state(self.root)
+        with self.assertRaises(ValueError) as caught:
+            intent.show_items(
+                state, intent.read_events(self.root, state), ["e-missing"], None
+            )
+        message = str(caught.exception)
+        self.assertIn("没有这个 ID", message)
+        self.assertIn("intent brief", message)
+        self.assertIn("intent search", message)
+
+    def test_showing_an_unknown_project_lists_the_registered_ones(self) -> None:
+        self.project("alpha", 0)
+        rule_id = intent.learn(self.root, feedback(), 1)["event_id"]
+        state = intent.load_state(self.root)
+        with self.assertRaises(ValueError) as caught:
+            intent.show_items(
+                state, intent.read_events(self.root, state), [rule_id], "beta"
+            )
+        message = str(caught.exception)
+        self.assertIn("没有这个项目", message)
+        self.assertIn("alpha", message)
+
     def test_outcome_requires_evidence_and_existing_rule(self) -> None:
         rule_id = intent.learn(self.root, feedback(), 0)["event_id"]
         with self.assertRaises(ValueError):

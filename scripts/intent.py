@@ -794,17 +794,32 @@ def show_items(
 ) -> dict:
     """按 ID 展开来源；历史规则返回当前状态，避免误将旧原文视为有效判断。"""
     if project_id and project_id not in state["projects"]:
-        raise ValueError("Unknown project")
+        raise ValueError(
+            f"库里没有这个项目：{project_id}；登记过的是："
+            f"{'、'.join(sorted(state['projects'])) or '（还没有登记任何项目）'}"
+        )
     items = {event["event_id"]: event for event in events}
     items.update({rule["id"]: rule for rule in state["rules"]})
     selected = []
     for item_id in ids:
         require_id(item_id, "item ID")
         item = items.get(item_id)
-        if item is None or (
-            item["scope"] == "project" and item.get("project_id") != project_id
-        ):
-            raise ValueError("Item missing or outside the selected project")
+        if item is None:
+            raise ValueError(
+                f"没有这个 ID：{item_id}。先 intent brief 看全部判断，"
+                f'或用 intent search "<关键词>" 找到它的 id'
+            )
+        owner = item.get("project_id") if item["scope"] == "project" else None
+        if item["scope"] == "project" and owner != project_id:
+            if project_id is None:
+                raise ValueError(
+                    f"这条判断属于项目「{owner}」，加 --project {owner} 再看；"
+                    f"库里登记的项目：{'、'.join(sorted(state['projects']))}"
+                )
+            raise ValueError(
+                f"这条判断属于项目「{owner}」，不是「{project_id}」；"
+                f"按 --project {owner} 再看"
+            )
         selected.append(deepcopy(item))
     return {"revision": state["revision"], "items": selected}
 
