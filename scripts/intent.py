@@ -17,6 +17,7 @@ import io
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import stat
 import sys
@@ -2108,6 +2109,68 @@ def git_user_name() -> str:
         return ""
 
 
+def platform_slug(system: str = "") -> str:
+    """文件名里的平台位：CI 只认 [a-z0-9]+，所以 macos 不能写成 mac-os。"""
+    name = (system or platform.system()).lower()
+    if name.startswith("darwin") or name == "mac":
+        return "macos"
+    return re.sub(r"[^a-z0-9]+", "", name) or "unknown"
+
+
+def check_report_name(who: str = "", when: str = "", system: str = "") -> str:
+    """testing/reports 的命名规矩：日期-平台-署名，CI 按这两项查。"""
+    day = when or datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    owner = re.sub(r"[^a-z0-9._-]+", "", (who or "").lower()).strip(".-") or "you"
+    return f"{day}-{platform_slug(system)}-{owner}.md"
+
+
+def install_hint() -> str:
+    """报告里「安装」那一栏：按真实解释器位置猜，猜错人来改。"""
+    exe = str(Path(sys.executable)).lower()
+    if "pipx" in exe:
+        return "pipx install intent-memory"
+    if "site-packages" in exe or "dist-packages" in exe:
+        return "pip install intent-memory"
+    return "源码里跑（python scripts/intent.py …）"
+
+
+def check_report(result: dict) -> str:
+    """按 testing/reports/TEMPLATE.md 落一份能直接交的内测报告。
+
+    内测那边收的就是四行原样输出 + 版本/系统/Python/安装/宿主五项；让人自己
+    抄两遍、再自己起名，等于把一件五分钟的事做成十分钟。这里一次填好。
+    """
+    system = f"{platform.system()} {platform.release()} ({platform.machine()})"
+    day = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    version = own_version()
+    verdict = result.get("verdict", "")
+    lines = [
+        f"# {system} · {install_hint()} · {day}",
+        "",
+        f"- 版本：{version}",
+        f"- 系统：{system}",
+        f"- Python：{platform.python_version()}",
+        f"- 安装：{install_hint()}",
+        "- 宿主：未接",
+        "- 耗时：（填一下，例 4 分钟）",
+        "",
+        "## intent check 原样输出",
+        "",
+        "```",
+        format_integration(result),
+        "```",
+        "",
+        "## 结论",
+        "",
+        verdict or "（没拿到结论，把上面的错贴上来）",
+        "",
+        "## 卡住的地方",
+        "",
+        "无" if verdict.startswith("可用") else "（照上面失败那行的「下一步」试一次，把报错贴这里）",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def report_target(path_text: str, text: str) -> Path:
     """--report 既可以给文件，也可以给目录：给目录就按规矩起名。"""
     target = Path(path_text).expanduser()
@@ -2270,6 +2333,12 @@ def main() -> int:
         help="连着四行表，再打一份可直接存成 .github/workflows/intent-gate.yml 的片段",
     )
     checker.add_argument("--cwd", default=None, help="按哪个目录判定项目与钩子，默认当前目录")
+    checker.add_argument(
+        "--report",
+        default=None,
+        metavar="PATH",
+        help="按 testing/reports/TEMPLATE.md 落一份内测报告；给目录就按日期-平台-署名起名",
+    )
     hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
     hook.add_argument("rest", nargs=argparse.REMAINDER)
     install_skill = commands.add_parser(
@@ -2545,8 +2614,20 @@ def main() -> int:
         elif args.command == "check":
             report = integration_report(root, args.cwd, repair=args.repair)
             usable = report["verdict"].startswith("可用")
-            if args.text or args.workflow:
+            if args.text or args.workflow or args.report:
                 print(format_integration(report))
+                if args.report:
+                    target = Path(args.report).expanduser()
+                    as_dir = args.report.endswith(("/", os.sep)) or target.is_dir()
+                    if as_dir:
+                        target.mkdir(parents=True, exist_ok=True)
+                        target = target / check_report_name(git_user_name())
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(check_report(report), encoding="utf-8")
+                    print(f"\n报告   {target}（按 testing/README.md 提交；宿主没接就留「未接」）")
+                    if not re.match(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+-[a-z0-9._-]+\.md$", target.name):
+                        print(f"改名   {check_report_name(git_user_name())}（CI 按文件名查日期和平台）")
                 if args.workflow:
                     if usable:
                         print("\n存到 .github/workflows/intent-gate.yml：\n")

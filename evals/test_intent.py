@@ -1197,6 +1197,24 @@ class IntentTests(unittest.TestCase):
             json.loads((SKILL_ROOT / "version.json").read_text(encoding="utf-8"))["version"],
         )
 
+    def test_check_report_matches_the_beta_template(self) -> None:
+        """内测收的是四行原样输出 + 五项环境；命令自己填好，别再让人抄两遍。"""
+        report = intent.integration_report(
+            SKILL_ROOT / "scripts" / "demo-store", cwd=str(SKILL_ROOT)
+        )
+        text = intent.check_report(report)
+        for field in ("版本", "系统", "Python", "安装", "宿主"):
+            self.assertIn(f"- {field}：", text, f"缺字段：{field}")
+        self.assertIn("## intent check 原样输出", text)
+        self.assertIn("```", text)
+        self.assertIn(intent.format_integration(report).splitlines()[0], text, "得是原样输出")
+        self.assertIn("结论", text)
+        self.assertRegex(text.splitlines()[0], r"^# \S")
+        name = intent.check_report_name("leongaooo")
+        self.assertRegex(name, r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+-[a-z0-9._-]+\.md$")
+        self.assertIn("-" + intent.platform_slug() + "-", name, "平台位得进文件名")
+        self.assertEqual(intent.platform_slug("Darwin"), "macos", "macos 不能写成 macosx 或 mac-os")
+
     def test_report_into_a_directory_gets_the_name_ci_accepts(self) -> None:
         """`--report break.md` 交上去第一件事就是被文件名卡住；给目录就替它起名。"""
         pattern = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
