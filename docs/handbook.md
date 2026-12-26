@@ -46,7 +46,9 @@ python -X utf8 scripts/intent.py check
 python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 ```
 
-资料一致性与工具测试不证明主观判断准确；公开行为场景参见 `evals/evals.json`。本机如有 `evals/validation.md`，其中记录实际执行与限制；公共包不携带私人运行证据。对其他平台的支持以实际接入验证为准。
+`check` 会按应用顺序重放 `data/inbox` 里的事件，和 `data/state.json` 的规则逐条逐字段比对。不一致时它列出规则 id、字段名和两边各自的值（只在一边存在的规则也会点出来），只读不写。确认历史才是准的时候加 `--repair`：先把原状态备份到 `data/backups/state-<时间>.json`，再按重放结果改回来，并在输出里说明改了几处、去掉几条、补回几条。
+
+公开行为场景参见 `evals/evals.json`。本机如有 `evals/validation.md`，其中记录实际执行与限制；公共包不携带私人运行证据。对其他平台的支持以实际接入验证为准。
 
 ## 纠正记录与核验
 

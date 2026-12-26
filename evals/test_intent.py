@@ -899,6 +899,50 @@ class IntentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disagree with applied source history"):
             intent.check(self.root)
 
+    def test_drift_report_names_the_rule_and_the_field(self) -> None:
+        """只说一句 disagree，用户没法定位；要说清哪条判断的哪个字段、两边各是什么。"""
+        event_id = self.save(feedback(status="candidate"))
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        rule_id = state["rules"][0]["id"]
+        state["rules"][0]["status"] = "active"
+        intent.commit_state(self.root, state)
+        with self.assertRaises(ValueError) as caught:
+            intent.check(self.root)
+        message = str(caught.exception)
+        self.assertIn(rule_id, message)
+        self.assertIn("status", message)
+        self.assertIn("库里", message)
+        self.assertIn("重放", message)
+        self.assertIn("intent check --repair", message)
+
+    def test_repair_restores_rules_and_keeps_a_backup(self) -> None:
+        event_id = self.save(feedback(status="candidate"))
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        state["rules"][0]["status"] = "active"
+        intent.commit_state(self.root, state)
+        repaired = intent.check(self.root, repair=True)["repaired"]
+        self.assertIsNotNone(repaired)
+        backup = Path(repaired["backup"])
+        self.assertTrue(backup.exists(), "修之前要留原件，否则用户没法回退")
+        self.assertEqual(json.loads(backup.read_text(encoding="utf-8"))["rules"][0]["status"], "active")
+        self.assertEqual(intent.load_state(self.root)["rules"][0]["status"], "candidate")
+        # 修完之后再核一次必须是绿的，而且不该再报 repaired。
+        self.assertIsNone(intent.check(self.root)["repaired"])
+
+    def test_repair_reports_rules_only_seen_on_one_side(self) -> None:
+        event_id = self.save(feedback(status="candidate"))
+        intent.apply(self.root, event_id, 0)
+        state = intent.load_state(self.root)
+        extra = dict(state["rules"][0], id="g-invented-by-hand", statement="手工塞进来的判断")
+        state["rules"].append(extra)
+        intent.commit_state(self.root, state)
+        repaired = intent.check(self.root, repair=True)["repaired"]
+        self.assertEqual(repaired["removed"], ["g-invented-by-hand"])
+        self.assertEqual(repaired["restored"], [])
+        self.assertEqual([rule["id"] for rule in intent.load_state(self.root)["rules"]], [event_id])
+
     def test_non_decision_cannot_withdraw_rule(self) -> None:
         with self.assertRaisesRegex(ValueError, "Only decision events"):
             self.save(

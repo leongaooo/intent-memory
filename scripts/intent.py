@@ -1438,7 +1438,7 @@ def install_link(root: Path, client: str, python: str | None = None) -> str:
 
 
 def integration_report(
-    root: Path, cwd: str | None = None, dirs: list[Path] | None = None
+    root: Path, cwd: str | None = None, dirs: list[Path] | None = None, repair: bool = False
 ) -> dict:
     """四行验收：一条命令回答"这个宿主到底装通了没有"。
 
@@ -1448,7 +1448,7 @@ def integration_report(
     here = Path(cwd or os.getcwd())
     rows: list[dict] = []
     try:
-        store = check(root)
+        store = check(root, repair=repair)
     except (ValueError, OSError) as error:
         rows.append(
             {"step": "库", "ok": False, "detail": str(error), "next": f"intent init --root {root}"}
@@ -1457,6 +1457,20 @@ def integration_report(
     rows.append(
         {"step": "库", "ok": True, "detail": f"{store['rules']} 条，revision {store['revision']}"}
     )
+    if store.get("repaired"):
+        # 修过就要说清改了什么、原件在哪，否则用户没法回退也没法判断该不该信。
+        fixed = store["repaired"]
+        rows.append(
+            {
+                "step": "修复",
+                "ok": True,
+                "detail": (
+                    f"按事件重放改回 {fixed['rules']} 条规则"
+                    f"（去掉 {len(fixed['removed'])} 条、补回 {len(fixed['restored'])} 条），"
+                    f"原文件备份在 {fixed['backup']}"
+                ),
+            }
+        )
 
     state = load_state(root)
     try:
@@ -1648,7 +1662,84 @@ def format_integration(report: dict) -> str:
     return "\n".join(lines)
 
 
-def check(root: Path) -> dict:
+def rule_disagreements(stored: list[dict], replayed: list[dict]) -> list[dict]:
+    """把「库里的规则」和「事件重放出来的规则」逐条、逐字段对一遍。
+
+    只报一句 `Rules disagree with applied source history` 等于什么都没说：真实撞到过的
+    情况是 211 条判断的库里有一条例外被别的项目的 upsert 并进去了，定位只能手工重放
+    整条历史。这里给出 rule id、字段名、两边各自的值，以及只有一边存在的 rule。
+    """
+    by_id = {rule["id"]: rule for rule in stored}
+    replay_by_id = {rule["id"]: rule for rule in replayed}
+    found: list[dict] = []
+    for rule_id in sorted(set(by_id) | set(replay_by_id)):
+        stored_rule = by_id.get(rule_id)
+        replay_rule = replay_by_id.get(rule_id)
+        if stored_rule is None:
+            found.append({"id": rule_id, "field": None, "stored": None, "replay": replay_rule})
+            continue
+        if replay_rule is None:
+            found.append({"id": rule_id, "field": None, "stored": stored_rule, "replay": None})
+            continue
+        for field in sorted(set(stored_rule) | set(replay_rule)):
+            if stored_rule.get(field) != replay_rule.get(field):
+                found.append(
+                    {
+                        "id": rule_id,
+                        "field": field,
+                        "stored": stored_rule.get(field),
+                        "replay": replay_rule.get(field),
+                    }
+                )
+    return found
+
+
+def describe_disagreements(disagreements: list[dict], stored: int, replayed: int) -> str:
+    lines = [
+        f"Rules disagree with applied source history: "
+        f"{len(disagreements)} 处不同（库里 {stored} 条，重放 {replayed} 条）"
+    ]
+    for item in disagreements[:8]:
+        if item["field"] is None:
+            side = "只在库里" if item["replay"] is None else "只在重放里"
+            statement = (item["stored"] or item["replay"] or {}).get("statement", "")
+            lines.append(f"  - {item['id']}：{side}（{statement}）")
+            continue
+        lines.append(f"  - {item['id']}: {item['field']}")
+        lines.append(f"      库里：{json.dumps(item['stored'], ensure_ascii=False)}")
+        lines.append(f"      重放：{json.dumps(item['replay'], ensure_ascii=False)}")
+    if len(disagreements) > 8:
+        lines.append(f"  …还有 {len(disagreements) - 8} 处")
+    lines.append(
+        "  这通常意味着库被旧版本写过或被手工编辑过。"
+        "先备份再修：intent check --repair（会写到 data/backups/ 下）"
+    )
+    return "\n".join(lines)
+
+
+def repair_rules(root: Path, replayed: list[dict]) -> dict:
+    """按重放结果替换规则，替换前把原文件留一份。"""
+    state_path = safe_path(root, root / "data/state.json")
+    backup_dir = safe_path(root, root / "data/backups")
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = timestamp().replace(":", "").replace("-", "")
+    backup = backup_dir / f"state-{stamp}.json"
+    backup.write_bytes(state_path.read_bytes())
+    state = load_state(root)
+    removed = sorted({rule["id"] for rule in state["rules"]} - {rule["id"] for rule in replayed})
+    restored = sorted({rule["id"] for rule in replayed} - {rule["id"] for rule in state["rules"]})
+    state["rules"] = deepcopy(replayed)
+    commit_state(root, state)
+    save_index(root, state)
+    return {
+        "backup": str(backup),
+        "rules": len(replayed),
+        "removed": removed,
+        "restored": restored,
+    }
+
+
+def check(root: Path, repair: bool = False) -> dict:
     if not safe_path(root, root / "data/state.json").exists():
         raise ValueError(
             "Store is not initialized. Compare --root and INTENT_HOME with the "
@@ -1665,16 +1756,37 @@ def check(root: Path) -> dict:
             raise ValueError("Event filename and ID disagree")
         events[event["event_id"]] = event
     if not set(state["applied_events"]).issubset(events):
-        raise ValueError("Applied event history is missing")
-    if not {rule["id"] for rule in state["rules"]}.issubset(events):
-        raise ValueError("Rule source event is missing")
+        missing = sorted(set(state["applied_events"]) - set(events))
+        # 这条修不了：重放要靠事件本身，事件没了就无从核对，只能说清缺哪几个。
+        raise ValueError(
+            f"Applied event history is missing: {', '.join(missing[:5])}"
+            + (f" 等 {len(missing)} 个" if len(missing) > 5 else "")
+            + "（data/inbox 里找不到这些事件，无法重放核对；从备份恢复 inbox 再试）"
+        )
+    orphan_rules = sorted({rule["id"] for rule in state["rules"]} - set(events))
+    if orphan_rules and not repair:
+        raise ValueError(
+            f"Rule source event is missing: {', '.join(orphan_rules[:5])}"
+            + (f" 等 {len(orphan_rules)} 条" if len(orphan_rules) > 5 else "")
+            + "（这些判断引用的原始事件已不在 data/inbox；确认可以丢掉再：intent check --repair）"
+        )
     # 按应用顺序重放事件，核对规则内容及生效/退出状态，防止只核验 ID 漏掉漂移。
     replayed = {**empty_state(), "projects": deepcopy(state["projects"])}
     for event_id in state["applied_events"]:
         validate_feedback_sources(root, events[event_id])
         replayed = plan_event(replayed, events[event_id])
     if replayed["rules"] != state["rules"]:
-        raise ValueError("Rules disagree with applied source history")
+        disagreements = rule_disagreements(state["rules"], replayed["rules"])
+        if not repair:
+            raise ValueError(
+                describe_disagreements(disagreements, len(state["rules"]), len(replayed["rules"]))
+            )
+        repaired = repair_rules(root, replayed["rules"])
+        repaired["fields_changed"] = len([item for item in disagreements if item["field"]])
+        state = load_state(root)
+        catalog = read_capabilities(root, state)
+    else:
+        repaired = None
     if state["revision"] < replayed["revision"]:
         raise ValueError("Revision predates applied source history")
     index = safe_path(root, root / "data/index.md").read_text(encoding="utf-8")
@@ -1691,6 +1803,7 @@ def check(root: Path) -> dict:
         "asset_revision": catalog["revision"],
         "assets": len(catalog["assets"]),
         "asset_uses": len(catalog["uses"]),
+        "repaired": repaired,
     }
 
 
@@ -1849,6 +1962,11 @@ def main() -> int:
         "check", "核验库与当前宿主：库/项目/钩子/技能四行，给一句结论"
     )
     checker.add_argument("--text", action="store_true", help="打成四行表给人看")
+    checker.add_argument(
+        "--repair",
+        action="store_true",
+        help="库存和事件重放对不上时，先备份到 data/backups/ 再按重放结果修规则",
+    )
     checker.add_argument(
         "--workflow",
         action="store_true",
@@ -2100,7 +2218,7 @@ def main() -> int:
                 from install_skill import main as install_main
             return install_main(args.rest)
         elif args.command == "check":
-            report = integration_report(root, args.cwd)
+            report = integration_report(root, args.cwd, repair=args.repair)
             usable = report["verdict"].startswith("可用")
             if args.text or args.workflow:
                 print(format_integration(report))
