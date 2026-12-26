@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-26 · 报漏判从「填表」变成「一条命令」（0.7.19 → 0.7.20）
+
+- 现象：`#60` 清完债之后，最后一个外部贡献入口还是网页表单——想报「这句话本该红」的人，先得照 `action.yml` 手工造一份 proposal JSON。门槛不在写那句话，在建文件。
+- 做法：`intent gate --text "<那句话>" [--project ID] [--report break.md]`。走 action 在 runner 上的同一条路（拼 proposal → `assess_feedback`），只读；会红就说撞上哪条、相似度多少，不会红就点明「这就是一条漏判」。退出码跟着红绿走（红 0、绿 1）。
+- `--report` 按 `testing/break-cases/TEMPLATE.md` 落报告：版本号、复现命令、summary 原文都填好（summary 照 `action.yml` 写进 `GITHUB_STEP_SUMMARY` 的那几行拼），只剩「为什么它该红」由报的人写。撞上了的会标 `[已拦住]`，不让人拿错东西去报。
+- 自测时抓到的真事：0.7.19 从 pip 装上跑，报告第一行是「用的哪一版：vunknown」——wheel 里没有仓库根的 `version.json`，只有克隆里跑才读得到。0.7.20 改成库根 → 包根 → `importlib.metadata` 三级回退，装出来跑实测写 `v0.7.20`。
+- 顺带把 `evals/test_gate_reports.py` 的本地复现白名单加上 `intent gate`：不然用新命令写的报告会被自己的 CI 判不合格。
+- 文档：CONTRIBUTING 第三节改成先跑这条命令，中英 README 的报漏判入口与命令表同步。
+- 测试 212 → 215。仍未解决：五个内测位无人认领、`testing/gate-reports/` 与 `testing/break-cases/` 至今只有我自己那一份。
+
 ## 2026-12-25 · MCP registry 停更：根因与根治
 
 - 现象：官方 registry 最新 `isLatest` 还是 0.7.3，0.7.4–0.7.9 未收录；PyPI 与站点徽章已到 0.7.9。

@@ -30,6 +30,14 @@
 
 这句和 demo 里的「订单列表默认每页 50 条」冲突，所以这一步会失败，summary 里会给出相似度、命中的判断原文和一句“要么改代码，要么找 owner 复盘”。
 
+同一句话想在本地先看一遍，不用推 CI：
+
+```bash
+intent gate --text "订单列表每页 20 条，和系统默认保持一致" --project demo-orders --report break.md
+```
+
+它和上面这步走同一条路（只读），红/绿、撞上哪条、相似度都会打出来；`--report` 还会按 `testing/break-cases/TEMPLATE.md` 填好一份可提交的报告。
+
 ## 真正接自己的库
 
 库就是一个目录，含 `data/state.json`。两种放法：
