@@ -78,6 +78,15 @@ class ActionManifestTest(unittest.TestCase):
                                      f"{path.name} pins {found.group(0)} but the repo is on {version}")
         self.assertTrue(seen_major, "at least one doc should teach the @v<major> form users copy")
 
+    def test_bare_pins_in_docs_match_the_current_version(self):
+        """README 教用户「要不可变就钉」时写的是裸 `@vX.Y.Z`（不带仓库名），上一条恰好看不见这种写法。"""
+        version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+        for path in DOCS_WITH_REF:
+            # 只认三段版本号；@v1 / @v1.2 是移动指针，不在此列（CI 里 actions/checkout@v4 这类也不误伤）
+            for found in re.finditer(r"@v(\d+)\.(\d+)\.(\d+)", path.read_text(encoding="utf-8")):
+                self.assertEqual(found.group(0)[1:], f"v{version}",
+                                 f"{path.name} 让人钉 {found.group(0)}，但仓库已经是 {version}")
+
     def test_the_release_job_moves_the_major_pointer(self):
         workflow = (ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         self.assertIn("Move the major version pointer", workflow)
