@@ -220,3 +220,17 @@ Release：https://github.com/leongaooo/intent-memory/releases/tag/v0.7.13
 **关掉 #29**：29 提交、+1972/−234、13 个文件，开着三天，主线从 0.7.0 走到 0.7.14。逐条对完，八件已经被后续小 PR 和今天的补丁吸收，剩四件写成 [issue #60](https://github.com/leongaooo/intent-memory/issues/60)：`check --repair` 与逐条差异、`brief` 候选提示的反方向、`install-skill` 装完不能直接用、`looks_duplicate` 下限 0.25→0.20（这条要求单独发、单独量，不混在修 bug 里）。
 
 **顺带记一个分发事实**：0.7.14 发完，默认 pip 源（国内镜像）还查不到这个版本，要 `-i https://pypi.org/simple` 才装得上。这不是发版失败——PyPI 上两个文件都在——而是镜像同步有延迟。也就是说**走镜像的用户天然晚一两天拿到补丁版**，这解释了为什么 PyPI 下载量大半来自镜像却看不出真实使用。
+
+## 2026-12-26 · 库存漂移：说清是哪一条，并给一条能回退的修法（0.7.15 / 0.7.16）
+
+`check` 一直在重放事件核对规则，但「对不上」时只打一句 `Rules disagree with applied source history`。真实撞到的场景是 211 条判断的库里某个字段被别的写路径并歪了，定位只能手工重放整条历史。
+
+**0.7.15**：逐条逐字段报差异——规则 id、字段名、两边各自的值，只在一边存在的规则也会点出来（带上 statement）；超过 8 处只列前 8 处。新增 `intent check --repair`：先把 `data/state.json` 原样备份到 `data/backups/state-<utc>.json`，再按重放结果改回并重建 index，报告 `fields_changed` / `removed` / `restored`；不带 `--repair` 仍然只读。规则引用的原始事件丢了也点名（以前只回 `Rule source event is missing`）。
+
+**0.7.16**：修「漂移修完之后还有一层」。`Invalid rule status` 这类规则级校验错同样不说是哪条——现在全带上 rule id，状态错还带上它当前的值和允许值（按字母序，不跟 set 迭代序走）。`state.json` 读不过校验时，`check` 直接说清「重放核对做不了，`--repair` 也修不了」，四行里「库」失败的下一步不再劝 `intent init`（带这个文件的 init 会以同一个错失败，是死路），改成按错修或从 `data/backups` 覆盖回来。
+
+**一个必须写下来的边界**：`--repair` 只能修「能读、但和历史对不上」的库。`state.json` 连校验都过不去（手改坏了枚举、少个逗号）时重放无从进行，唯一出路是备份覆盖或手工改回——这条已经写进错误信息，没假装能自动修。
+
+**打包版实测**（0.7.16，`-i https://pypi.org/simple` 装到干净 venv）：改一条 statement → `check` 报 `1 处不同` 并列出两边原话 → `check --repair --text` 多一行「修复 通过…原文件备份在 …state-20261226T015807…json」→ 再 `check` 绿。把 status 改成 `retired` → 报 `Invalid rule status: e-240ceed2… 的 status 是 'retired'，只认 active, candidate, superseded, withdrawn`，并说明 `--repair` 修不了这种。
+
+测试 208 项 OK（新增 `test_drift_report_names_the_rule_and_the_field`、`test_repair_restores_rules_and_keeps_a_backup`、`test_repair_reports_rules_only_seen_on_one_side`、`test_invalid_rule_status_names_the_rule`、`test_broken_store_does_not_advise_init_again`）。
