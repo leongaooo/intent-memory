@@ -9,7 +9,9 @@ import io
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -1194,6 +1196,25 @@ class IntentTests(unittest.TestCase):
             intent.version_of_store(store),
             json.loads((SKILL_ROOT / "version.json").read_text(encoding="utf-8"))["version"],
         )
+
+    def test_report_into_a_directory_gets_the_name_ci_accepts(self) -> None:
+        """`--report break.md` 交上去第一件事就是被文件名卡住；给目录就替它起名。"""
+        pattern = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
+        made = intent.report_name("移除固定分页，改成无限滚动加载", "leongaooo")
+        self.assertRegex(made, pattern)
+        self.assertTrue(made.endswith("-leongaooo.md"), "署名得进文件名")
+        self.assertIn("case-", made, "中文句子没法转拉丁字母时用短哈希，别留空")
+        thin = intent.report_name("订单列表每页 20 条", "leongaooo")
+        self.assertRegex(thin, pattern)
+        self.assertIn("case-", thin, "只抓到个 20 的名字认不出是哪条，也得退到哈希")
+        ascii_made = intent.report_name("Drop fixed pagination for infinite scroll", "Ann Lee")
+        self.assertRegex(ascii_made, pattern)
+        self.assertIn("drop-fixed-pagination", ascii_made)
+        self.assertTrue(ascii_made.endswith("-annlee.md"), "署名里不能有空格和大写")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = intent.report_target(tmp + os.sep, "移除固定分页")
+            self.assertEqual(target.parent, Path(tmp), "给目录就落在目录里")
+            self.assertRegex(target.name, pattern)
 
     def test_gate_report_carries_the_fields_ci_checks(self) -> None:
         """报的格式必须和 testing/break-cases 的模板对齐，否则交了也进不来。"""

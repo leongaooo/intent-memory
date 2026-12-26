@@ -2076,6 +2076,49 @@ def gate_report(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+REPORT_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[a-z0-9._-]+\.md$")
+
+
+def report_name(text: str, who: str = "", when: str = "") -> str:
+    """按 testing/break-cases 的规矩起名：日期-那句话-署名。
+
+    CI 是按文件名查日期和署名的（evals/test_gate_reports.py 的 NAME_PATTERN），
+    随手写 break.md 交上去第一件事就是红。所以 --report 给目录时自己起名。
+    中文句子没法转拉丁字母，就用 case-<短哈希>，只要求能对上号、不重名。
+    """
+    day = when or datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    # 中文里夹个「20 条」时只抓得到 "20"，叫 2026-12-26-20-you.md 谁也认不出是哪条。
+    slug = "-".join(words[:6]) if len("".join(words)) >= 6 else ""
+    slug = slug or f"case-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:8]}"
+    owner = re.sub(r"[^a-z0-9._-]+", "", (who or "").lower()).strip(".-") or "you"
+    return f"{day}-{slug}-{owner}.md"
+
+
+def git_user_name() -> str:
+    """署名优先用 git 配的名字；没配就当 you，别为这个卡住提交。"""
+    try:
+        import subprocess
+
+        out = subprocess.run(
+            ["git", "config", "user.name"], capture_output=True, text=True, timeout=5
+        )
+        return out.stdout.strip() if out.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def report_target(path_text: str, text: str) -> Path:
+    """--report 既可以给文件，也可以给目录：给目录就按规矩起名。"""
+    target = Path(path_text).expanduser()
+    as_dir = path_text.endswith(("/", os.sep)) or target.is_dir()
+    if as_dir:
+        target.mkdir(parents=True, exist_ok=True)
+        return target / report_name(text, git_user_name())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    return target
+
+
 def demo_root() -> Path:
     """自带的三条合成判断在哪：装成包时在旁边，从克隆里跑时在 examples/ 下。"""
     bundled = Path(__file__).with_name("demo-store")
@@ -2431,10 +2474,12 @@ def main() -> int:
                 demo=args.demo,
             )
             if args.report:
-                target = Path(args.report).expanduser()
-                target.parent.mkdir(parents=True, exist_ok=True)
+                target = report_target(args.report, args.text)
                 target.write_text(gate_report(result), encoding="utf-8")
                 result["report"] = str(target)
+                # 名字不是 CI 认的那种时，把该用的名字直接给出来，别让人交了才红。
+                if not REPORT_NAME.match(target.name):
+                    result["report_rename"] = report_name(args.text, git_user_name())
         elif args.command in {"brief", "show", "assess"}:
             state = load_state(root)
             events = read_events(root, state)
@@ -2531,6 +2576,8 @@ def main() -> int:
             print(format_gate(result))
             if result.get("report"):
                 print(f"报告   {result['report']}（按 CONTRIBUTING 第三节提交）")
+                if result.get("report_rename"):
+                    print(f"改名   {result['report_rename']}（CI 按文件名查日期和署名）")
             # 会红返回 0、不会红返回 1：和 CI 里的语义一致，脚本里也能直接用。
             return 0 if result["next_action"] == "review_existing" else 1
         if args.command == "brief":
