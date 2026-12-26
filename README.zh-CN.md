@@ -44,7 +44,7 @@ pipx run --spec intent-memory intent demo
 
 CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新库默认禁止学习，经 `authorize --source … --quote …` 同意后开启；`authorize --off` 关闭写入并保留历史。
 
-照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.26 实测）。
+照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.27 实测）。
 
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
@@ -146,7 +146,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.26（本机 0.7.26）
+技能  通过    ~/.agents/skills/intent-memory，0.7.27（本机 0.7.27）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -212,6 +212,18 @@ intent import apply --input import.json --expected-revision 12
 
 别因为"现在理由很明显"就跳过。半年后它不明显了，那条规矩就会被套到从来不成立的地方。
 
+**只有一条、不想碰 JSON？** 一行就够：
+
+```bash
+intent learn --statement "订单列表默认每页 50 条" \
+  --reason "运营按 50 条核对过导出模板" \
+  --when "列表页与导出一次性全量共用同一分页" \
+  --except "导出一次性全量" \
+  --reference "2026-12-25 的对话" --quote "以后订单列表就按 50 条"
+```
+
+`--when` / `--except` 可重复。理由、条件、例外、原话，少哪样它都点名说缺哪个然后停下，不代填——替人补条件等于替人做决定。灌完它把下一条命令直接打给你（带库里的项目 id），照着跑就能看见它红。
+
 ## 在 CI 里拦住“悄悄改回去”的 PR
 
 同一个库也能守 PR。一个 step，不用服务，提案撞上你定过的判断就红：
@@ -229,6 +241,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
 
 `v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.28` 或 commit SHA。
+
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
 **三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑六个 job：一个真撞红、一个通过、一个走 `@v0` 指针、一个是“仓库里还没有库”的第一次运行（通过并说清缺什么）、一个把 `check --workflow` 打出来的整份门禁原样存下来、还有一个跑在**别人交的判断**上（PR #13 的数据分析师套）也必须红。[现成一份 run 可以直接读](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51780739958)。

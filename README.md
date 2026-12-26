@@ -148,7 +148,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.26（本机 0.7.26）
+技能  通过    ~/.agents/skills/intent-memory，0.7.27（本机 0.7.27）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -216,6 +216,18 @@ intent import apply --input import.json --expected-revision 12
 
 Do not skip the reason because it is obvious today. In six months it will not be, and the rule will get applied where it never held.
 
+**Just one rule, and no appetite for JSON?** One line:
+
+```bash
+intent learn --statement "The order list shows 50 rows per page" \
+  --reason "ops checked the export template against 50" \
+  --when "the list page and the one-shot export share one page size" \
+  --except "the one-shot full export" \
+  --reference "2026-12-25 conversation" --quote "keep the order list at 50"
+```
+
+`--when` and `--except` repeat. Leave out the reason, a condition, an exception or the quote and it names the missing piece and stops — filling those in for you would be making the decision for you. When it lands, it prints the next command, with the project id already in it.
+
 ## In CI: stop the PR that quietly reverts a settled call
 
 The same store can gate a pull request. One step, no service, and it fails the job when the proposed line collides with a judgment you already recorded:
@@ -233,6 +245,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
 `v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.28` or a commit SHA where the check guards something you cannot re-review.
+
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
 **Thirty seconds, no files to write:** [use the demo template](https://github.com/leongaooo/intent-memory-gate-demo) — your copy runs six jobs on its first commit: one red on a real collision, one green on a fresh line, one on the `@v0` pointer, one on a repo with no store yet (passes, says what is missing), one that is `check --workflow`'s output stored verbatim, and one that runs on **someone else's judgments** (the data-analyst preset from PR #13) and must go red too. [A run you can read](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51780739958).
