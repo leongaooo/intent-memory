@@ -1167,6 +1167,43 @@ class IntentTests(unittest.TestCase):
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
 
+    def test_gate_exit_code_matches_the_action(self) -> None:
+        """gate 的退出码得和 action 同进退：撞上看 1，没撞上看 0。
+
+        它自称「本地复现 action」，那就不能只在 tty 里给退出码，也不能把红绿说反——
+        脚本拿它当预检时，看得到的只有退出码。
+        """
+        root = SKILL_ROOT / "scripts" / "demo-store"
+        hit = intent.gate(root, "订单列表分页改成二十单", "demo-orders")
+        self.assertEqual(intent.gate_exit_code(hit), 1, "会红就得是 1，和 action 的 fail-on 一致")
+        miss = intent.gate(root, "移除固定分页，改成无限滚动", "demo-orders")
+        self.assertEqual(intent.gate_exit_code(miss), 0, "没撞上就是 0")
+
+    def test_gate_exit_code_survives_a_pipe(self) -> None:
+        """管道里（没有 tty）也要给退出码，否则脚本里永远看到 0。"""
+        import os
+        import subprocess
+        import sys
+
+        env = dict(os.environ)
+        env["INTENT_HOME"] = str(Path(self.temporary.name) / "fresh-home")
+        done = subprocess.run(
+            [
+                sys.executable,
+                str(SKILL_ROOT / "scripts" / "intent.py"),
+                "gate",
+                "--demo",
+                "--text",
+                "订单列表每页改成 20 条",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=env,
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("review_existing", done.stdout)
+
     def test_gate_can_run_on_the_bundled_demo_without_a_store(self) -> None:
         """README 首屏那句得能跑：没建库、不知道项目叫什么，也能试一句。"""
         result = intent.gate(intent.demo_root(), "订单列表每页改成 20 条", None, 3, demo=True)

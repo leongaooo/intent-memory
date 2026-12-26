@@ -2013,6 +2013,15 @@ def format_gate(result: dict) -> str:
     return "\n".join(lines)
 
 
+def gate_exit_code(result: dict) -> int:
+    """gate 的退出码，语义与 action 在 `fail-on: review_existing`（默认）下一致：
+
+    会红（review_existing）返回 1，不会红返回 0。这样 `intent gate ... || 先改` 这种
+    预检脚本按退出码判就对了；只在终端里调格式、管道里给 JSON，退出码两种情况都一样。
+    """
+    return 1 if result["next_action"] == "review_existing" else 0
+
+
 def gate_summary(result: dict) -> str:
     """照 action.yml 里写进 ${GITHUB_STEP_SUMMARY} 的那几行拼，行情一字不差。"""
     lines = [f"### intent-memory: `{result['next_action']}`", ""]
@@ -2385,7 +2394,9 @@ def main() -> int:
     assessor.add_argument("--input", type=Path, required=True)
     assessor.add_argument("--limit", type=int, choices=range(1, 21), default=5)
     demo = add_command("demo", "用自带的三条合成判断跑一次 assess，不写任何东西")
-    gate_parser = add_command("gate", "问一句话会不会让 CI 变红（只读，本地复现 action）")
+    gate_parser = add_command(
+        "gate", "问一句话会不会让 CI 变红（只读，本地复现 action；会红时退出码 1）"
+    )
     gate_parser.add_argument("--text", required=True, help="要检查的那句话，照原样抄")
     gate_parser.add_argument("--project", default=None)
     gate_parser.add_argument("--limit", type=int, choices=range(1, 21), default=3)
@@ -2664,14 +2675,18 @@ def main() -> int:
             # 装完第一条命令就该看见东西，不该先读一段 JSON。
             print(format_demo(result))
             return 0
-        if args.command == "gate" and sys.stdout.isatty():
-            print(format_gate(result))
-            if result.get("report"):
-                print(f"报告   {result['report']}（按 CONTRIBUTING 第三节提交）")
-                if result.get("report_rename"):
-                    print(f"改名   {result['report_rename']}（CI 按文件名查日期和署名）")
-            # 会红返回 0、不会红返回 1：和 CI 里的语义一致，脚本里也能直接用。
-            return 0 if result["next_action"] == "review_existing" else 1
+        if args.command == "gate":
+            # 退出码跟 action.yml 同进退：撞上 review_existing 就是 1，没撞上 0。
+            # 管道里（没有 tty）更要给：脚本拿 gate 当预检时只看得到退出码。
+            if sys.stdout.isatty():
+                print(format_gate(result))
+                if result.get("report"):
+                    print(f"报告   {result['report']}（按 CONTRIBUTING 第三节提交）")
+                    if result.get("report_rename"):
+                        print(f"改名   {result['report_rename']}（CI 按文件名查日期和署名）")
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return gate_exit_code(result)
         if args.command == "brief":
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
         else:
