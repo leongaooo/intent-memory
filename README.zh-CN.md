@@ -228,7 +228,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
 
-`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.27` 或 commit SHA。
+`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.28` 或 commit SHA。
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
 **三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑六个 job：一个真撞红、一个通过、一个走 `@v0` 指针、一个是“仓库里还没有库”的第一次运行（通过并说清缺什么）、一个把 `check --workflow` 打出来的整份门禁原样存下来、还有一个跑在**别人交的判断**上（PR #13 的数据分析师套）也必须红。[现成一份 run 可以直接读](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51780739958)。

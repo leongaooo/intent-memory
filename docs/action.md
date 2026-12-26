@@ -14,7 +14,7 @@
     project: demo-orders   # 库里那条判断所属的项目 id
 ```
 
-`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.27` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
+`v0` 是大版本指针，每次发版跟着移动（`publish.yml` 里那步 `Move the major version pointer` 干的）。要不可变就钉死 `@v0.7.28` 或 commit SHA——安全要求高的仓库应该钉 SHA，这是 GitHub 对自己的建议，也是这里的建议。
 ## 六十秒先试一次
 
 `root: demo` 会用包自带的小库（三条 demo 判断），不用先整理自己的库。项目 id 自动取 demo 库里的 `demo-orders`，不用写：
