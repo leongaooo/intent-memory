@@ -1259,10 +1259,7 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         if expected is None:
             expected = state["revision"]
         if state["revision"] != expected:
-            raise ValueError(
-                f"Revision conflict：库里现在是 revision {state['revision']}，你按 {expected} 写的。"
-                "先 intent check 抄当前号，再重跑这条"
-            )
+            raise ValueError("Revision conflict; reload before updating project")
         state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
