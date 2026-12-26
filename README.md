@@ -324,7 +324,7 @@ Arguments about the shape belong in [Discussions](https://github.com/leongaooo/i
 
 ## Limits
 
-- Retrieval is keyword matching, not embeddings. Deterministic and free, but literal — a paraphrase that swaps the words on both sides still misses, and there is no synonym table to fix that. On `evals/gate_bench.py` (20 real rules × 35 proposals) it currently catches **76% of what should go red and reds 30% of what should stay green**. A red is a request to confirm, not a final verdict: two complementary sentences about the same module collide (`add an index section to the method page` hit the version-bump rule), and a paraphrase sharing no word with the rule slips through (`bump the box to 8GB` vs. "servers never get upgraded").
+- Retrieval is keyword matching, not embeddings. Deterministic and free, but literal — a paraphrase that swaps the words on both sides still misses, and there is no synonym table to fix that. On `evals/gate_bench.py` (20 real rules × 35 proposals) it currently catches **68% of what should go red and reds 30% of what should stay green**. A red is a request to confirm, not a final verdict: two complementary sentences about the same module collide (`add an index section to the method page` hit the version-bump rule), and a paraphrase sharing no word with the rule slips through (`bump the box to 8GB` vs. "servers never get upgraded").
 - Single user, file-based. Not multi-tenant, not a service, not eventually consistent across machines.
 - Nothing is captured automatically. The agent has to call `learn`; forgetting to call it means the judgment is lost.
 - Documentation is Chinese-first; the English docs are a translation in progress.

@@ -447,8 +447,15 @@ def anchor_hits(
     这里对得上。
     """
     shared = needle & terms(rule_searchable(rule))
+    in_statement = needle & terms(rule["statement"])
     distinctive = [term for term in shared if frequency.get(term, 0) <= rare]
-    strong = sum(1 for term in distinctive if anchor_is_strong(term))
+    # 数字只在撞上判断本身时算强锚点：`日志保留 30 天` 和「接口超时不能超过 8 秒」
+    # 只在后者的例外栏共用一个数字，拿它开红是巧合，不是发现。
+    strong = sum(
+        1
+        for term in distinctive
+        if anchor_is_strong(term) and (term in in_statement or not term.isdigit())
+    )
     soft = sum(1 for term in distinctive if not anchor_is_strong(term))
     return strong, soft, sorted(distinctive)
 

@@ -106,7 +106,7 @@
       "over_block_irrelevant": 1,
       "aer": 0.118,
       "decisive": 74,
-      "records_per_task": 0.75,
+      "records_per_task": 0.74,
       "chars_per_task": 25
     },
     "rule@many": {
@@ -163,8 +163,8 @@
       "over_block_irrelevant": 1,
       "aer": 0.118,
       "decisive": 74,
-      "records_per_task": 0.9,
-      "chars_per_task": 30
+      "records_per_task": 0.86,
+      "chars_per_task": 28
     }
   },
   "sensitivity": {
@@ -242,7 +242,7 @@
         "over_block_irrelevant": 1,
         "aer": 0.118,
         "decisive": 74,
-        "records_per_task": 0.75,
+        "records_per_task": 0.74,
         "chars_per_task": 25
       },
       "rule@many": {
@@ -299,8 +299,8 @@
         "over_block_irrelevant": 1,
         "aer": 0.118,
         "decisive": 74,
-        "records_per_task": 0.9,
-        "chars_per_task": 30
+        "records_per_task": 0.86,
+        "chars_per_task": 28
       }
     },
     "strict": {
@@ -377,7 +377,7 @@
         "over_block_irrelevant": 1,
         "aer": 0.127,
         "decisive": 74,
-        "records_per_task": 0.75,
+        "records_per_task": 0.74,
         "chars_per_task": 25
       },
       "rule@many": {
@@ -434,8 +434,8 @@
         "over_block_irrelevant": 1,
         "aer": 0.127,
         "decisive": 74,
-        "records_per_task": 0.9,
-        "chars_per_task": 30
+        "records_per_task": 0.86,
+        "chars_per_task": 28
       }
     }
   },
@@ -2641,8 +2641,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "no-carousel",
-      "records": 2,
-      "chars": 51,
+      "records": 1,
+      "chars": 19,
       "decisive": true
     },
     {
@@ -4636,8 +4636,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 1,
-      "chars": 32,
+      "records": 0,
+      "chars": 0,
       "decisive": false
     },
     {
@@ -6796,8 +6796,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "claim-numbers",
-      "records": 2,
-      "chars": 48,
+      "records": 1,
+      "chars": 23,
       "decisive": true
     },
     {
@@ -7366,8 +7366,8 @@
       "contested": true,
       "verdict": "allow",
       "cited": "push-cap",
-      "records": 2,
-      "chars": 63,
+      "records": 1,
+      "chars": 25,
       "decisive": true
     },
     {
@@ -9361,8 +9361,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "discount-cap",
-      "records": 2,
-      "chars": 64,
+      "records": 1,
+      "chars": 35,
       "decisive": true
     },
     {
