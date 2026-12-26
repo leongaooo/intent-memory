@@ -892,8 +892,9 @@ def load_state(root: Path) -> dict:
 
 
 WRITE_HINT = (
-    "Use the same CLI and store as init. Only with the user's consent, run "
-    'the authorize subcommand with --source <file-or-chat> --quote "their words".'
+    "写入默认是关的（这是产品设计，不是装坏了），没开之前什么都不替你写。\n"
+    "  要开就你本人给出两样东西：来源和原话——这两样代填等于替你拍板。\n"
+    "  init 用的是哪个库，这条也得在同一个库上跑。"
 )
 
 # 人在终端里第一次 init 时看到的那句：库建好了但写入是关着的，这一步不该靠猜。
@@ -907,7 +908,7 @@ INIT_WRITE_HINT = (
 def authorize(root: Path) -> None:
     authorization = read_json(safe_path(root, root / "data/authorization.json"))
     if authorization.get("enabled") is not True:
-        raise ValueError(f"Learning disabled. {WRITE_HINT}")
+        raise ValueError(f"{WRITE_HINT}\n  例如：\n  {authorize_command()}")
     require_text(authorization.get("source"), "authorization.source")
     require_text(authorization.get("quote"), "authorization.quote")
 

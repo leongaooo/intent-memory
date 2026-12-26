@@ -634,7 +634,7 @@ class IntentTests(unittest.TestCase):
 
     def test_init_preserves_data_and_new_install_is_disabled(self) -> None:
         self.authorize(False)
-        with self.assertRaisesRegex(ValueError, "disabled"):
+        with self.assertRaisesRegex(ValueError, "写入默认是关的"):
             self.save(feedback())
         intent.initialize(self.root)
         self.assertFalse(
@@ -713,7 +713,7 @@ class IntentTests(unittest.TestCase):
 
     def test_learn_preserves_authorization_and_lock_boundaries(self) -> None:
         self.authorize(False)
-        with self.assertRaisesRegex(ValueError, "disabled"):
+        with self.assertRaisesRegex(ValueError, "写入默认是关的"):
             intent.learn(self.root, feedback(), 0)
         self.authorize(True)
         with intent.write_lock(self.root):
@@ -1108,6 +1108,16 @@ class IntentTests(unittest.TestCase):
         self.assertIn("intent authorize --source", intent.INIT_WRITE_HINT)
         self.assertIn("--quote", intent.INIT_WRITE_HINT)
         self.assertIn("关", intent.INIT_WRITE_HINT, "得说清是默认关，不是装坏了")
+
+    def test_writes_off_names_the_command_that_opens_it(self) -> None:
+        """写入关着时，被拦下来的那条命令得顺手给出开写入的命令，不能只丢一句英文墙。"""
+        self.authorize(False)
+        with self.assertRaises(ValueError) as caught:
+            intent.authorize(self.root)
+        message = str(caught.exception)
+        self.assertIn("intent authorize --source", message)
+        self.assertIn("写入默认是关的", message)
+        self.assertIn("--quote", message)
 
     def test_the_project_command_printed_to_new_users_actually_runs(self) -> None:
         """提示里那条命令要能原样跑通，不然就是把死路写在了脸上。
