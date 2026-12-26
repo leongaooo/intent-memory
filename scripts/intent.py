@@ -154,7 +154,10 @@ def validate_event(event: dict) -> None:
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
-        raise ValueError("Global event cannot carry project_id")
+        raise ValueError(
+            "全局判断（scope=global）不能带 project_id：去掉 --project；"
+            "要绑到某个项目，就写 --scope project"
+        )
     if event["kind"] == "project-decision" and event["scope"] != "project":
         raise ValueError("Project decision must stay project-scoped")
     for name in ("statement", "reason"):
@@ -207,7 +210,10 @@ def validate_query(event: dict) -> None:
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
-        raise ValueError("Global event cannot carry project_id")
+        raise ValueError(
+            "全局判断（scope=global）不能带 project_id：去掉 --project；"
+            "要绑到某个项目，就写 --scope project"
+        )
     if event["kind"] == "project-decision" and event["scope"] != "project":
         raise ValueError("Project decision must stay project-scoped")
     require_text(event.get("statement"), "statement")
@@ -906,17 +912,32 @@ def show_items(
 ) -> dict:
     """按 ID 展开来源；历史规则返回当前状态，避免误将旧原文视为有效判断。"""
     if project_id and project_id not in state["projects"]:
-        raise ValueError("Unknown project")
+        raise ValueError(
+            f"库里没有这个项目：{project_id}；登记过的是："
+            f"{'、'.join(sorted(state['projects'])) or '（还没有登记任何项目）'}"
+        )
     items = {event["event_id"]: event for event in events}
     items.update({rule["id"]: rule for rule in state["rules"]})
     selected = []
     for item_id in ids:
         require_id(item_id, "item ID")
         item = items.get(item_id)
-        if item is None or (
-            item["scope"] == "project" and item.get("project_id") != project_id
-        ):
-            raise ValueError("Item missing or outside the selected project")
+        if item is None:
+            raise ValueError(
+                f"没有这个 ID：{item_id}。先 intent brief 看全部判断，"
+                f'或用 intent search "<关键词>" 找到它的 id'
+            )
+        owner = item.get("project_id") if item["scope"] == "project" else None
+        if item["scope"] == "project" and owner != project_id:
+            if project_id is None:
+                raise ValueError(
+                    f"这条判断属于项目「{owner}」，加 --project {owner} 再看；"
+                    f"库里登记的项目：{'、'.join(sorted(state['projects']))}"
+                )
+            raise ValueError(
+                f"这条判断属于项目「{owner}」，不是「{project_id}」；"
+                f"按 --project {owner} 再看"
+            )
         selected.append(deepcopy(item))
     return {"revision": state["revision"], "items": selected}
 
@@ -1193,7 +1214,10 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event_id in state["applied_events"]:
             return {"revision": state["revision"], "already_applied": True}
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before applying")
+            raise ValueError(
+                f"Revision conflict：库里现在是 revision {state['revision']}，你按 {expected_revision} 写的。"
+                "先 intent check 抄当前号，再重跑这条"
+            )
         event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
         if event.get("event_id") != event_id:
             raise ValueError("Event filename and ID disagree")
@@ -1503,7 +1527,10 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
                 "already_applied": True,
             }
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before learning")
+            raise ValueError(
+                f"Revision conflict：库里现在是 revision {state['revision']}，你按 {expected_revision} 写的。"
+                "先 intent check 抄当前号，再重跑这条（init 是 0、登记项目是 1、每学一条加 1）"
+            )
         is_new = saved is None
         if is_new:
             saved = {

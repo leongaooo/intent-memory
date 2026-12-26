@@ -356,7 +356,7 @@ class McpLearnTest(unittest.TestCase):
         self.assertEqual(event["source"]["quote"], quote)
         for event_id in (original_id, middle_id, current_id, withdrawal["event_id"]):
             with self.subTest(event_id=event_id):
-                with self.assertRaisesRegex(RuntimeError, "outside the selected project"):
+                with self.assertRaisesRegex(RuntimeError, "属于项目「checkout」"):
                     show(event_id, project="unrelated")
 
     def test_withdraw_refuses_unknown_target_and_missing_quote(self):
@@ -401,8 +401,9 @@ class McpLearnTest(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             mcp.handle_call(self.root, "memory_show", {"id": "e-nope"})
         text = mcp.run_error_text(caught.exception)
-        self.assertTrue(text.startswith("Item missing or outside the selected project"), text)
-        self.assertIn("先 memory_brief 看有哪些 id", text)
+        self.assertIn("e-nope", text)
+        self.assertIn("先 intent brief", text)
+        self.assertEqual(text.count("先 intent brief"), 1, text)
 
     def test_project_scope_needs_a_registered_project(self):
         self.authorize()

@@ -340,7 +340,8 @@ def handle_call(root: Path, name: str, args: dict) -> str:
             return json.dumps(run_cli(root, argv), ensure_ascii=False)
         except RuntimeError as exc:
             text = run_error_text(exc)
-            if "Item missing or outside the selected project" in text:
+            missed = "Item missing or outside the selected project" in text or "没有这个 ID" in text
+            if missed and "先 intent brief" not in text:
                 raise RuntimeError(
                     f"{text}\n没有这个判断：{'、'.join(ids)}。"
                     "先 memory_brief 看有哪些 id，或用 intent search \"<关键词>\" 找到它"
