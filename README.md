@@ -16,6 +16,8 @@ The same store can fail a pull request. Below is a real run in a repo of its own
 
 `pipx run --spec intent-memory intent demo` runs four commands, read-only. The recording above is 12 seconds.
 
+**Have a sentence you are about to change?** `pipx run --spec intent-memory intent gate --demo --text "订单列表每页 20 条"` answers in one line whether it would fail your PR, and which recorded judgment it hit — same path as the action, read-only, no store to build.
+
 ![Four commands in a terminal: a fresh store refuses to write, one command authorizes writing with the person's own words, one stores the 8-second limit with its offline exception, and the last question returns that exception](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 Online checkout has an eight-second limit. What happens to a nightly reconciliation job that takes two minutes?

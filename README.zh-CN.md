@@ -14,6 +14,8 @@ intent-memory 把规则、理由、例外和本人原话存进本地库，动手
 
 `pipx run --spec intent-memory intent demo`：四条命令，只读。上面那段录了 12 秒。
 
+**手上正有一句话要改？** `pipx run --spec intent-memory intent gate --demo --text "订单列表每页 20 条"` 一行告诉你它会不会让你的 PR 变红、撞上哪条已经定过的事——和 CI 走同一条路，只读，不用先建库。
+
 ![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 在线下单最多等 8 秒。夜间对账要跑两分钟，也得停吗？
