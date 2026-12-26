@@ -169,6 +169,67 @@ class McpLearnTest(unittest.TestCase):
                 self.assertEqual(rule["id"], learned["event_id"])
                 self.assertEqual(rule["exclusions"], ["夜间对账不受 8 秒限制"])
 
+    def test_store_error_is_an_error_and_carries_the_cli_sentence_only(self):
+        """CLI 的报错也走 stdout。别把它当成一次成功、也别把 `RuntimeError:` 带出去。"""
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.run_cli(self.root, ["brief", "--query", "订单", "--project", "not-registered"])
+        text = mcp.run_error_text(caught.exception)
+        self.assertEqual(text, "Unknown project; confirm identity before consulting")
+        self.assertNotIn("RuntimeError", text)
+
+    def test_an_unusable_store_still_returns_its_report(self):
+        """`check` 在"不可用"时也退 1，但打的是报告本体——那份要照常交给客户端。"""
+        report = mcp.run_cli(self.root, ["check"])
+        self.assertIn("integration", report)
+        self.assertIn("verdict", report["integration"])
+
+    def test_unknown_tool_name_gets_a_protocol_error_not_a_key_error(self):
+        request = {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {"name": "intent_brief", "arguments": {"query": "订单"}},
+        }
+        process = subprocess.run(
+            [sys.executable, str(SKILL_ROOT / "scripts/mcp_server.py")],
+            input=json.dumps(request, ensure_ascii=False) + "\n",
+            env=dict(os.environ, INTENT_HOME=str(self.root), PYTHONIOENCODING="utf-8"),
+            encoding="utf-8",
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+        reply_doc = json.loads(process.stdout)
+        self.assertEqual(reply_doc["error"]["code"], -32602)
+        self.assertIn("unknown tool: intent_brief", reply_doc["error"]["message"])
+        self.assertIn("memory_brief", reply_doc["error"]["message"], "得把真的工具名列出来")
+        self.assertNotIn("KeyError", process.stdout)
+
+    def test_a_store_error_reaches_the_client_as_iserror(self):
+        request = {
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {
+                "name": "memory_brief",
+                "arguments": {"query": "订单", "project": "not-registered"},
+            },
+        }
+        process = subprocess.run(
+            [sys.executable, str(SKILL_ROOT / "scripts/mcp_server.py")],
+            input=json.dumps(request, ensure_ascii=False) + "\n",
+            env=dict(os.environ, INTENT_HOME=str(self.root), PYTHONIOENCODING="utf-8"),
+            encoding="utf-8",
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+        result = json.loads(process.stdout)["result"]
+        self.assertTrue(result["isError"], "error 载荷不能报成一次成功")
+        self.assertEqual(
+            result["content"][0]["text"], "Unknown project; confirm identity before consulting"
+        )
+
     def test_tools_list_carries_a_write_tool(self):
         names = [tool["name"] for tool in mcp.TOOLS]
         self.assertEqual(
