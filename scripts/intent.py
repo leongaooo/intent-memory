@@ -1225,15 +1225,10 @@ def import_scan(
     给了 --out 才落一个候选文件——人在上面改 accept/reason，再 apply 进库。
     """
     tools = importer_tools()
-    try:
-        state = load_state(root)
-    except (OSError, ValueError):
-        # 空库时的原始 errno 会把 Windows 路径再转义一遍，读起来像程序坏了；
-        # 这里说清缺的是什么、下一步做什么。
-        raise ValueError(
-            f"import scan needs an existing store at {root} — run `intent init` "
-            "first, or point --root at the store you already have."
-        ) from None
+    # 空库时那句英文曾是全仓唯一一处英文提示，和 brief / export 的中文说法对不上；
+    # 统一走 require_state_path，库在但读坏了仍由 load_state 自己说清坏在哪。
+    require_state_path(root)
+    state = load_state(root)
     project_id = resolve_project(state, project, None)
     scope = "project" if project_id else "global"
     result = tools.scan_paths(sources or [Path.cwd()], Path.cwd())
@@ -1362,6 +1357,7 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
     require_text(args.name, "project name")
     require_text(args.intent, "project intent")
     with write_lock(root):
+        require_state_path(root)  # 没建就先说「跑一次 intent init」，别抛 authorization.json 的 Errno
         authorize(root)
         state = load_state(root)
         expected = args.expected_revision
@@ -2017,11 +2013,9 @@ def repair_rules(root: Path, replayed: list[dict]) -> dict:
 
 
 def check(root: Path, repair: bool = False) -> dict:
-    if not safe_path(root, root / "data/state.json").exists():
-        raise ValueError(
-            "Store is not initialized. Compare --root and INTENT_HOME with the "
-            "client configuration before running init on a new store."
-        )
+    # 库没建时别的只读命令都说中文（require_state_path），这里原来是一句英文，
+    # 同一个人连着敲 `intent brief` 和 `intent check` 会以为撞了两个工具。
+    require_state_path(root)
     try:
         state = load_state(root)
     except ValueError as error:
@@ -2617,8 +2611,15 @@ def main() -> int:
         metavar="PATH",
         help="按 testing/reports/TEMPLATE.md 落一份内测报告；给目录就按日期-平台-署名起名",
     )
-    hook = commands.add_parser("hook", help="打印当前目录的项目判断（只读，给会话钩子用）")
-    hook.add_argument("rest", nargs=argparse.REMAINDER)
+    hook = add_command("hook", "打印当前目录的项目判断（只读，给会话钩子用）")
+    # 参数得逐个认下来：写成 REMAINDER 时 `intent --root <库> hook --json`
+    # 会被 argparse 判成 unrecognized arguments（宿主配置里 --root 在前很常见）。
+    hook.add_argument("--cwd", default=os.getcwd())
+    hook.add_argument("--json", action="store_true")
+    hook.add_argument("--debug", action="store_true")
+    hook.add_argument("--limit", type=int, default=6)
+    hook.add_argument("--global", dest="global_limit", type=int, default=3)
+    hook.add_argument("--max-chars", type=int, default=1200)
     install_skill = commands.add_parser(
         "install-skill", help="把技能文档装进宿主目录（不动 data/）"
     )
@@ -2918,6 +2919,28 @@ def main() -> int:
             except ImportError:
                 from install_skill import main as install_main
             return install_main(args.rest)
+        elif args.command == "hook":
+            # 原来只有「hook 是 argv[1]」那条捷径会真跑钩子；写成
+            # `intent --root <库> hook`（宿主配置里很常见）就会掉到最后的
+            # else 分支跑一次 check，钩子什么都不输出。这里接回 hook_context。
+            try:
+                from .hook_context import main as hook_main
+            except ImportError:
+                from hook_context import main as hook_main
+            forwarded = ["--root", str(root), "--cwd", args.cwd]
+            if args.json:
+                forwarded.append("--json")
+            if args.debug:
+                forwarded.append("--debug")
+            forwarded += [
+                "--limit",
+                str(args.limit),
+                "--global",
+                str(args.global_limit),
+                "--max-chars",
+                str(args.max_chars),
+            ]
+            return hook_main(forwarded)
         elif args.command == "check":
             report = integration_report(root, args.cwd, repair=args.repair)
             usable = report["verdict"].startswith("可用")

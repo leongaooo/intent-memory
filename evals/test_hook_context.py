@@ -103,6 +103,23 @@ class HookContextTest(unittest.TestCase):
         self.assertIn('"project_id": "demo"', out)
         self.assertIn("project_rules", out)
 
+    def test_cli_runs_the_hook_when_a_global_flag_comes_first(self):
+        """`intent --root <库> hook` 要真跑钩子：原来会掉到 check，钩子一句都不出。"""
+        import os
+        import subprocess
+
+        env = dict(os.environ, INTENT_HOME=str(self.home))
+        script = str(HERE.parent / "scripts" / "intent.py")
+        for extra, expect in (([], "snake_case"), (["--json"], '"project_id": "demo"')):
+            result = subprocess.run(
+                [sys.executable, "-X", "utf8", script, "--root", str(self.home), "hook",
+                 "--cwd", str(self.workspace), *extra],
+                capture_output=True,
+                env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+            self.assertIn(expect, result.stdout.decode("utf-8"), (extra, result.stderr))
+
     def test_budget_hides_extra_project_rules(self):
         revision = intent.load_state(self.home)["revision"]
         intent.learn(self.home, feedback("第二条项目判断，用来验证预算裁剪" * 3), revision)

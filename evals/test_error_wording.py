@@ -64,6 +64,17 @@ class ErrorWordingTest(unittest.TestCase):
         self.assertNotIn("Errno", payload["error"])
         self.assertNotIn("\\\\", payload["error"])
 
+    def test_check_and_project_before_init_speak_the_same_chinese(self) -> None:
+        """check / project 原来一个说英文、一个直接抛 authorization.json 的 Errno。"""
+        for args in (["check"], ["project", "--name", "alpha", "--intent", "用途"]):
+            with self.subTest(args=args):
+                done = run(args, self.home, self.work)
+                self.assertEqual(done.returncode, 1, done.stdout)
+                text = error_text(done)
+                self.assertIn("intent init", text)
+                self.assertNotIn("Store is not initialized", text)
+                self.assertNotIn("Errno", text)
+
     def test_read_commands_before_init_name_the_store_and_the_fix(self) -> None:
         """装完先跑 brief / search / assets / index 是常态，这四个不能只回 Errno 2。"""
         for command in ("brief", "search", "assets", "index"):
