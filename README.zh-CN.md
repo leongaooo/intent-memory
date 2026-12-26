@@ -16,6 +16,8 @@ intent-memory 把规则、理由、例外和本人原话存进本地库，动手
 
 **手上正有一句话要改？** `pipx run --spec intent-memory intent gate --demo --text "订单列表每页 20 条"` 一行告诉你它会不会让你的 PR 变红、撞上哪条已经定过的事——和 CI 走同一条路，只读，不用先建库。
 
+<img src="https://leongaooo.github.io/intent-memory/gate-local-run.png" alt="intent gate 的终端输出：review_existing，撞上 订单列表默认每页 50 条，相似度 0.455" width="700">
+
 ![终端里的四条命令：新库拒绝写入，本人用自己的话授权，写进 8 秒上限和离线例外，最后一次提问带回了那条例外](https://leongaooo.github.io/intent-memory/demo-after-install.gif)
 
 在线下单最多等 8 秒。夜间对账要跑两分钟，也得停吗？
@@ -42,7 +44,7 @@ pipx run --spec intent-memory intent demo
 
 CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新库默认禁止学习，经 `authorize --source … --quote …` 同意后开启；`authorize --off` 关闭写入并保留历史。
 
-照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.22 实测）。
+照抄五分钟：[`docs/quickstart-5min.md`](docs/quickstart-5min.md) —— 从空库到 `结论 可用`，命令块和 `learn` 用的模板 JSON 都在同一页，能原样抽出来跑（0.7.26 实测）。
 
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
@@ -144,7 +146,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.22（本机 0.7.22）
+技能  通过    ~/.agents/skills/intent-memory，0.7.26（本机 0.7.26）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -226,8 +228,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 还没提交过库的仓库不算失败：这种情况 step 报 `no_store` 并成功退出，所以把一个新仓库接进来零成本。想让缺库也红，写 `fail-on: strict`。
 
-`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.23` 或 commit SHA。
-
+`v0` 是个会动的指针，每次发版由发布流程挪过去。守着不能重审的东西，就钉 `@v0.7.27` 或 commit SHA。
 最快的演示就是故意撞一次：`root: demo` + `text: 订单列表每页 20 条，和系统默认保持一致`，会撞上 demo 里「每页 50 条」那条而失败——demo 的项目 id 自动从库里取，两个输入就够。细节和它的真实边界：[docs/action.md](docs/action.md)。
 
 **三十秒、不用写文件**：[点这个模板仓库](https://github.com/leongaooo/intent-memory-gate-demo)，你的副本在第一次提交就自己跑六个 job：一个真撞红、一个通过、一个走 `@v0` 指针、一个是“仓库里还没有库”的第一次运行（通过并说清缺什么）、一个把 `check --workflow` 打出来的整份门禁原样存下来、还有一个跑在**别人交的判断**上（PR #13 的数据分析师套）也必须红。[现成一份 run 可以直接读](https://github.com/leongaooo/intent-memory-gate-demo/actions/runs/51780739958)。
@@ -301,7 +302,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 5. **接一条 [good first issue](https://github.com/leongaooo/intent-memory/labels/good%20first%20issue)**。
 6. **改代码 / 接新宿主**。
 
-另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。先跑 `intent gate --text "<那句话>" --report break.md`，它只读地回答会红还是不会红，并把版本号、复现命令、summary 原文按模板填好，你只补一句「为什么它该红」；不想跑命令就交原话、预期判断、实际 `next-action`，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
+另有一条表外的路，两分钟：**报一个漏判**——一句话本该被某条判断拦住，门禁却放它过去了。先跑 `intent gate --text "<那句话>" --report .`，它只读地回答会红还是不会红，并把版本号、复现命令、summary 原文按模板填好——文件名也按 CI 认的规矩起（日期-那句话-你的署名），你只补一句「为什么它该红」；不想跑命令就交原话、预期判断、实际 `next-action`，收进来的每条都会变成 benchmark 用例，[表单](https://github.com/leongaooo/intent-memory/issues/new?template=break-the-gate.yml) 或 [`testing/break-cases/`](testing/break-cases/README.md)。第一份是我自己撞的：`移除固定分页，改成无限滚动加载` 在 demo 库上 `candidates=0`，绿。
 
 每周真实数字、修了什么、缺什么，记在 [WEEKLY.md](WEEKLY.md)。目前合进来的外部报告 2 份（Ubuntu 24.04、Windows 11），其中 Ubuntu 那份抓到退出码的 bug，0.7.3 修掉了。
 
