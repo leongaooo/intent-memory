@@ -255,7 +255,7 @@ def validate_state(state: dict) -> None:
             # 报错必须带 id：库里几百条判断时，「Invalid rule status」等于让人从头翻。
             raise ValueError(
                 f"Invalid rule status: {rule['id']} 的 status 是 {rule.get('status')!r}，"
-                f"只认 {', '.join(STATUSES)}"
+                f"只认 {', '.join(sorted(STATUSES))}"
             )
         event = {**rule, "status": "candidate"}
         event["supersedes"] = None
@@ -1466,7 +1466,9 @@ def integration_report(
         rows.append(
             {"step": "库", "ok": False, "detail": str(error), "next": next_step}
         )
-        return {"rows": rows, "verdict": f"不可用：库（{error}）"}
+        # 结论只留第一句：错误面本身可能有三四层，全塞进结论就没人读得完。
+        brief = str(error).splitlines()[0].split("；")[0]
+        return {"rows": rows, "verdict": f"不可用：库（{brief}）"}
     rows.append(
         {"step": "库", "ok": True, "detail": f"{store['rules']} 条，revision {store['revision']}"}
     )
@@ -1763,8 +1765,7 @@ def check(root: Path, repair: bool = False) -> dict:
     except ValueError as error:
         # 校验就没过的库重放不了，--repair 也就无从下手；直接说清唯一出路。
         raise ValueError(
-            f"{error}；data/state.json 本身读不过校验，重放核对做不了（--repair 也没法修）。"
-            "从 data/backups/ 里最近一份能读的 state-*.json 覆盖回来，或按上面点出的那条改回去"
+            f"{error}；data/state.json 读不过校验，重放核对做不了（--repair 也修不了）"
         ) from None
     catalog = read_capabilities(root, state)
     events = {}
