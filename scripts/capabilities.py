@@ -110,15 +110,21 @@ def validate_use(usage: dict, catalog: dict, projects: dict | None = None) -> No
     assets = _asset_map(catalog)
     for field in ("retrieved_asset_ids", "used_asset_ids"):
         _texts(usage.get(field), field, allow_empty=True)
+        missing = [item for item in usage[field] if item not in assets]
+        if missing:
+            raise ValueError(_unknown_assets_message(missing))
         for asset_id in usage[field]:
-            if asset_id not in assets:
-                raise ValueError("Capability use refers to unknown asset")
             asset = assets[asset_id]
             if asset["scope"] == "project" and (
                 usage["scope"] != "project"
                 or asset["project_id"] != usage.get("project_id")
             ):
-                raise ValueError("Capability use crosses project scope")
+                owner = asset.get("project_id") or "全局"
+                raise ValueError(
+                    f"资产 {asset_id} 属于项目「{owner}」，这次使用记在"
+                    f"{'全局' if usage['scope'] == 'global' else '项目「' + str(usage.get('project_id')) + '」'}，"
+                    "两边的范围对不上：把使用记到它所属的项目，或者换成这个项目自己的资产"
+                )
 
 
 def validate_catalog(catalog: dict, projects: dict | None = None) -> None:
@@ -161,6 +167,15 @@ def load_catalog(root: Path, projects: dict | None = None) -> dict:
     return catalog
 
 
+def _unknown_assets_message(ids: list[str]) -> str:
+    """资产 id 不存在时的中文说法；和 asset-show 那句保持同一个口径。"""
+    listed = "、".join(ids)
+    return (
+        f"没有这些资产：{listed}。先 intent assets --query \"<关键词>\" 看有哪些，"
+        "不带词就看全部（候选资产要加 --include-candidates）"
+    )
+
+
 def _check_revision(catalog: dict, expected_revision: int) -> None:
     if type(expected_revision) is not int or expected_revision != catalog["revision"]:
         raise ValueError(
@@ -190,7 +205,8 @@ def upsert_plan(
         identity = ("kind", "scope", "project_id")
         if any(existing.get(field) != asset.get(field) for field in identity):
             raise ValueError(
-                "Capability identity/scope change requires a separate asset"
+                "改资产的 kind 或范围（全局/项目）不能原地改：旧 id 留着不动，"
+                "换一个新的 id 再存一份"
             )
         previous = {
             key: value for key, value in existing.items() if key != "recorded_at"
@@ -294,6 +310,18 @@ def record_use_plan(
 ) -> dict:
     """纯规划：使用记录追加且可重试；重复 ID 的内容差异不可覆盖历史。"""
     validate_catalog(catalog, projects)
+    # 先认资产、再看 revision：资产压根没存在过时，说「revision 变了、按 0 重存」
+    # 是把人往死路上带——按 0 重存还是找不到它。
+    assets = _asset_map(catalog)
+    if isinstance(usage, dict):
+        for field in ("retrieved_asset_ids", "used_asset_ids"):
+            missing = [
+                item
+                for item in usage.get(field) or []
+                if isinstance(item, str) and item not in assets
+            ]
+            if missing:
+                raise ValueError(_unknown_assets_message(missing))
     _check_revision(catalog, expected_revision)
     validate_use(usage, catalog, projects)
     _text(recorded_at, "recorded_at")
@@ -307,12 +335,18 @@ def record_use_plan(
     if existing:
         prior = {key: value for key, value in existing.items() if key != "recorded_at"}
         if prior != payload:
-            raise ValueError("Capability use ID already has different content")
+            raise ValueError(
+                f"这次用的 id {usage['id']} 库里已经有了，内容还不一样："
+                "要么换成新的 id，要么把这次的内容改回原来那条"
+            )
         return result
     assets = _asset_map(catalog)
     for asset_id in usage["used_asset_ids"]:
         if assets[asset_id]["status"] != "active":
-            raise ValueError("Only active capabilities can be recorded as used")
+            raise ValueError(
+                f"资产 {asset_id} 现在是 {assets[asset_id]['status']}，还不能记成「用上了」："
+                "先给它补证据（asset-save），状态变成 active 再记"
+            )
     result["uses"].append({**payload, "recorded_at": recorded_at})
     result["revision"] += 1
     validate_catalog(result, projects)

@@ -360,6 +360,28 @@ class CapabilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             capabilities.record_use_plan(candidate, usage(), PROJECTS, 1, NOW)
 
+    def test_asset_errors_name_the_problem_not_the_revision(self) -> None:
+        """资产不存在时别说「revision 变了」：按它给的号重存照样找不到。"""
+        catalog = self.add()
+        with self.assertRaisesRegex(ValueError, "没有这些资产：missing") as broken:
+            capabilities.record_use_plan(
+                catalog, usage(used_asset_ids=["missing"]), PROJECTS, 999, NOW
+            )
+        self.assertNotIn("revision 变了", str(broken.exception))
+        with self.assertRaisesRegex(ValueError, "没有这些资产：missing"):
+            capabilities.record_use_plan(
+                catalog, usage(used_asset_ids=["missing"]), PROJECTS, 1, NOW
+            )
+        with self.assertRaisesRegex(ValueError, "属于项目「alpha」"):
+            capabilities.record_use_plan(
+                catalog, usage(scope="global", project_id=None), PROJECTS, 1, NOW
+            )
+        candidate = self.add(status="candidate", evidence=[])
+        with self.assertRaisesRegex(ValueError, "现在是 candidate", ):
+            capabilities.record_use_plan(candidate, usage(), PROJECTS, 1, NOW)
+        with self.assertRaisesRegex(ValueError, "不能原地改"):
+            self.add(catalog, scope="global", project_id=None)
+
     def test_use_is_retry_safe_and_retiring_asset_preserves_old_use(self) -> None:
         catalog = self.add()
         result = capabilities.record_use_plan(
