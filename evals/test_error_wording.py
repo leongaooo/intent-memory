@@ -904,3 +904,135 @@ class OutcomeWordingTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         payload = json.loads(done.stdout)
         self.assertTrue(payload.get("event_id") or payload.get("event"))
+
+
+class IdentifierWordingTest(unittest.TestCase):
+    """id 与文本这两类通用字段：原来只说 `Invalid event ID` / `Missing non-empty text`。
+
+    手写 JSON 或命令行少给一格时，人只看到内部字段名，既不知道是哪一格，也不知道要
+    写成什么样。这个类钉住四件事：中文、点名是哪一格、说出格式、给一个能照抄的样子。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+
+    def init_store(self) -> None:
+        for args in (
+            ["init"],
+            ["authorize", "--source", "2026-12-28 本机", "--quote", "先按这个来"],
+        ):
+            done = run(args, self.home, self.work)
+            self.assertEqual(done.returncode, 0, done.stderr)
+
+    def failed(self, args: list[str]) -> str:
+        done = run(args, self.home, self.work)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        text = error_text(done)
+        self.assertNotIn("Invalid ", text)
+        self.assertNotIn("Missing non-empty text", text)
+        self.assertNotIn("use lowercase letters", text)
+        return text
+
+    def test_apply_with_a_bad_event_id_names_the_flag_and_the_format(self) -> None:
+        self.init_store()
+        text = self.failed(
+            ["apply", "--event", "BAD_ID", "--expected-revision", "0"]
+        )
+        self.assertIn("--event", text)
+        self.assertIn("BAD_ID", text)
+        self.assertIn("连字符", text)
+
+    def test_project_with_a_bad_id_names_the_id_rule(self) -> None:
+        self.init_store()
+        text = self.failed(
+            ["project", "--id", "Orders_API", "--name", "订单", "--intent", "对账"]
+        )
+        self.assertIn("--id", text)
+        self.assertIn("Orders_API", text)
+
+    def test_project_with_a_blank_name_says_that_field_is_empty(self) -> None:
+        self.init_store()
+        text = self.failed(
+            ["project", "--id", "orders", "--name", "   ", "--intent", "对账"]
+        )
+        self.assertIn("--name", text)
+        self.assertIn("空的", text)
+
+    def test_review_with_a_bad_event_id_says_which_feedback_it_wants(self) -> None:
+        self.init_store()
+        text = self.failed(
+            ["review", "--reference", "2026-12-28 本机", "--event", "NOPE"]
+        )
+        self.assertIn("--event", text)
+        self.assertIn("反馈", text)
+
+    def test_show_with_a_bad_id_does_not_report_it_as_missing(self) -> None:
+        self.init_store()
+        text = self.failed(["show", "--id", "A-B"])
+        self.assertIn("写错了", text)
+        self.assertIn("A-B", text)
+
+    def test_event_json_with_a_bad_project_id_names_the_key(self) -> None:
+        self.init_store()
+        event = self.work / "event.json"
+        event.write_text(
+            json.dumps(
+                {
+                    "kind": "preference",
+                    "scope": "project",
+                    "project_id": "Bad_ID",
+                    "statement": "订单列表默认每页 50 条",
+                    "reason": "运营按 50 条核对过导出模板",
+                    "conditions": ["列表页与导出共用同一分页"],
+                    "exclusions": ["导出一次性全量"],
+                    "source": {
+                        "type": "explicit_user",
+                        "reference": "2026-12-28 的对话",
+                        "quote": "以后订单列表就按 50 条",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        text = self.failed(["record", "--input", "event.json"])
+        self.assertIn("project_id", text)
+        self.assertIn("Bad_ID", text)
+
+    def test_authorization_with_a_blank_quote_says_which_word_is_missing(self) -> None:
+        self.init_store()
+        path = self.home / "data" / "authorization.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["quote"] = "  "
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        event = self.work / "event.json"
+        event.write_text(
+            json.dumps(
+                {
+                    "kind": "preference",
+                    "scope": "global",
+                    "statement": "订单列表默认每页 50 条",
+                    "reason": "运营按 50 条核对过导出模板",
+                    "conditions": ["列表页与导出共用同一分页"],
+                    "exclusions": ["导出一次性全量"],
+                    "source": {
+                        "type": "explicit_user",
+                        "reference": "2026-12-28 的对话",
+                        "quote": "以后订单列表就按 50 条",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        text = self.failed(["record", "--input", "event.json"])
+        self.assertIn("--quote", text)
+        self.assertIn("空的", text)
+
+    def test_a_well_formed_id_still_works(self) -> None:
+        self.init_store()
+        done = run(
+            ["project", "--id", "orders-api", "--name", "订单", "--intent", "对账"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)

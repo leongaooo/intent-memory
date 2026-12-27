@@ -1012,7 +1012,8 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_malicious_event_id_cannot_escape_inbox(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Invalid event ID"):
+        # 文案换成中文后仍钉住「这是 event 那一格、且写错了」，别放宽成泛泛的 ValueError。
+        with self.assertRaisesRegex(ValueError, r"「--event（判断 id）」写错了"):
             intent.apply(self.root, "../../state", 0)
         with self.assertRaises(ValueError):
             intent.safe_path(self.root, self.root / "../outside.json")

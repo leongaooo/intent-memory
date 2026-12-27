@@ -173,16 +173,74 @@ def json_bytes(value: dict) -> bytes:
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
+# 手写 JSON 或命令行少给一格时，报错只说 `Missing non-empty text: project_id` /
+# `Invalid event ID` 等于让人去翻源码：既不知道这是哪一格，也不知道要写成什么样。
+# 这张表把内部字段名换成「人怎么称呼它 + 这一格该写什么」，报错才有下一步。
+TEXT_WORDS = {
+    "authorization.source": ("--source（这句话是哪来的）", "写清是哪次对话、哪个文件、哪天的会"),
+    "authorization.quote": ("--quote（本人原话）", "照抄原话，别改写、别替他总结"),
+    "statement": ("statement（这条判断怎么说）", "一句能照着做的话，别只写「优化一下」"),
+    "reference": ("--reference（这批反馈来自哪里）", "写这批反馈的来源，比如「2026-12-28 本机对话」"),
+    "project name": ("--name（项目名）", "写给人看的名字"),
+    "project intent": ("--intent（项目要做成什么）", "一句话说清这个项目要解决什么"),
+    "project.name": ("库里的项目名", "填 state.json 里登记的项目名"),
+    "project.intent": ("库里的项目用途", "填 state.json 里登记的用途"),
+}
+
+ID_WORDS = {
+    "event ID": ("--event（判断 id）", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+    "event_id": ("事件 JSON 里的 event_id", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+    "item ID": ("--id（库里那条的 id）", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+    "project_id": ("事件 JSON 里的 project_id", "orders"),
+    "project ID": ("--id（项目 id）", "orders"),
+    "rule.id": ("库里的判断 id", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+    "target": ("事件 JSON 里的 target", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+    "applied event ID": ("已入库的那条事件 id", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+    "required event ID": ("--event（这条反馈指的是哪条事件）", "e-3f2a91b0-6c4d-4e0f-9a1b-2c3d4e5f6a7b"),
+}
+
+ID_PATTERN = r"[a-z0-9][a-z0-9-]{0,95}"
+
+
+def text_words(name: str) -> tuple[str, str]:
+    return TEXT_WORDS.get(name, (name, ""))
+
+
+def id_words(name: str) -> tuple[str, str]:
+    return ID_WORDS.get(name, (name, ""))
+
+
 def require_text(value: object, name: str) -> None:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Missing non-empty text: {name}")
+    """缺、类型不对、只剩空格是三件事：改法不同（补一格 / 改成字符串 / 填点字）。"""
+    label, meaning = text_words(name)
+    tail = f"\n  这一格要{meaning}。" if meaning else ""
+    if value is None:
+        raise ValueError(f"缺「{label}」（字段名 {name}）{tail}")
+    if not isinstance(value, str):
+        raise ValueError(
+            f"「{label}」（字段名 {name}）要的是一段文字，读到的是 {type(value).__name__}。{tail}"
+        )
+    if not value.strip():
+        raise ValueError(
+            f"「{label}」（字段名 {name}）是空的（只有空格也算空）。{tail}"
+        )
 
 
 def require_id(value: object, name: str) -> None:
-    if not isinstance(value, str) or not re.fullmatch(
-        r"[a-z0-9][a-z0-9-]{0,95}", value
-    ):
-        raise ValueError(f"Invalid {name}; use lowercase letters, numbers and hyphens")
+    label, example = id_words(name)
+    if value is None:
+        raise ValueError(f"缺「{label}」（字段名 {name}）。要写成 {example} 这种。")
+    if not isinstance(value, str):
+        raise ValueError(
+            f"「{label}」（字段名 {name}）要的是一段 id 文字，读到的是 {type(value).__name__}。"
+            f"要写成 {example} 这种。"
+        )
+    if not re.fullmatch(ID_PATTERN, value):
+        raise ValueError(
+            f"「{label}」写错了：{value!r}（字段名 {name}）。"
+            "只能用 0-9、a-z 和连字符，且以字母或数字开头；"
+            f"像 {example} 这种。"
+        )
 
 
 def kind_message(value: object) -> str:
