@@ -163,7 +163,11 @@ def load_catalog(root: Path, projects: dict | None = None) -> dict:
 
 def _check_revision(catalog: dict, expected_revision: int) -> None:
     if type(expected_revision) is not int or expected_revision != catalog["revision"]:
-        raise ValueError("Capability revision conflict; reload and reassess")
+        raise ValueError(
+            f"资产的 revision 变了：按 {expected_revision!r} 存，库里现在是 "
+            f"{catalog['revision']}。先 intent assets 看一眼，"
+            f"再用 --expected-revision {catalog['revision']} 重存"
+        )
 
 
 def upsert_plan(
@@ -262,7 +266,9 @@ def select_assets(
             chars += cost
     deferred = len(matches) - len(cards)
     return {
-        "revision": catalog["revision"],
+        # 资产的 revision 与判断库的 revision 是两本账，名字要分开，
+        # 否则用户会拿 intent check 的 revision 去存资产，被拒还不知道该填几。
+        "asset_revision": catalog["revision"],
         "assets": cards,
         "matched_count": len(matches),
         "deferred_count": deferred,

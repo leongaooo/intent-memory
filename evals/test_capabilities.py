@@ -110,6 +110,87 @@ class CapabilityTemplateCliTests(unittest.TestCase):
             self.assertEqual(catalog["revision"], 3)
             self.assertEqual(len(catalog["assets"]), 3)
 
+    def test_asset_revision_is_not_the_store_revision(self) -> None:
+        """资产的 revision 与判断库的 revision 是两本账：名字要分开，被拒时给出该填的数。"""
+        skill = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def run(*arguments: str) -> subprocess.CompletedProcess:
+                return subprocess.run(
+                    [
+                        sys.executable,
+                        "-B",
+                        "-X",
+                        "utf8",
+                        str(skill / "scripts/intent.py"),
+                        "--root",
+                        str(root),
+                        *arguments,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                )
+
+            def payload(name: str) -> dict:
+                return json.loads(
+                    (skill / "templates" / name).read_text(encoding="utf-8")
+                )
+
+            self.assertEqual(run("init").returncode, 0)
+            (root / "data/authorization.json").write_text(
+                json.dumps(
+                    {
+                        "enabled": True,
+                        "source": "synthetic test",
+                        "quote": "仅授权隔离测试资料写入",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            registered = run(
+                "project",
+                "--id", "example-product",
+                "--name", "合成项目",
+                "--intent", "资产 revision 契约",
+            )
+            self.assertEqual(registered.returncode, 0, registered.stderr)
+            asset_input = root / "capability.json"
+            asset_input.write_text(
+                json.dumps(payload("capability-module.json"), ensure_ascii=False),
+                encoding="utf-8",
+            )
+            saved = run("asset-save", "--input", str(asset_input), "--expected-revision", "0")
+            self.assertEqual(saved.returncode, 0, saved.stderr)
+            asset_id = json.loads(saved.stdout)["id"]
+
+            listing = run("assets", "--include-candidates", "--project", "example-product")
+            self.assertEqual(listing.returncode, 0, listing.stderr)
+            listed = json.loads(listing.stdout)
+            self.assertEqual(listed["revision"], 1)          # 判断库的 revision
+            self.assertEqual(listed["asset_revision"], 1)     # 资产的 revision
+
+            outlined = run("asset-show", "--id", asset_id)
+            self.assertNotEqual(outlined.returncode, 0)
+            self.assertIn("这个资产属于项目「example-product」", outlined.stderr)
+            self.assertIn("--project example-product", outlined.stderr)
+
+            shown = run("asset-show", "--id", asset_id, "--project", "example-product")
+            self.assertEqual(shown.returncode, 0, shown.stderr)
+            inspected = json.loads(shown.stdout)
+            self.assertEqual(inspected["asset_revision"], 1)
+
+            missing = run("asset-show", "--id", "not-an-asset")
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("没有这个资产：not-an-asset", missing.stderr)
+            self.assertIn("intent assets", missing.stderr)
+
+            stale = run("asset-save", "--input", str(asset_input), "--expected-revision", "9")
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("库里现在是 1", stale.stderr)
+            self.assertIn("--expected-revision 1", stale.stderr)
+
 
 def asset(**changes) -> dict:
     return {

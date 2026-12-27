@@ -2615,8 +2615,8 @@ def main() -> int:
     asset_show.add_argument("--id", required=True)
     asset_show.add_argument("--project")
     for command, line in (
-        ("asset-save", "存一份资产，要 --input 与当前 revision"),
-        ("asset-use", "记一次资产被用上，要 --input 与当前 revision"),
+        ("asset-save", "存一份资产，要 --input 与资产的 revision"),
+        ("asset-use", "记一次资产被用上，要 --input 与资产的 revision"),
     ):
         asset_writer = add_command(command, line)
         asset_writer.add_argument("--input", type=Path, required=True)
@@ -2828,14 +2828,17 @@ def main() -> int:
                 state, args.project, getattr(args, "workspace", None)
             )
             if args.command == "assets":
-                result = capability_tools().select_assets(
-                    catalog,
-                    args.query,
-                    project_id,
-                    args.limit,
-                    args.budget,
-                    args.include_candidates,
-                )
+                result = {
+                    "revision": state["revision"],
+                    **capability_tools().select_assets(
+                        catalog,
+                        args.query,
+                        project_id,
+                        args.limit,
+                        args.budget,
+                        args.include_candidates,
+                    ),
+                }
             else:
                 matches = [
                     asset
@@ -2847,8 +2850,24 @@ def main() -> int:
                     )
                 ]
                 if not matches:
-                    raise ValueError("Unknown asset in current scope")
-                result = {"revision": catalog["revision"], "asset": matches[0]}
+                    elsewhere = [
+                        asset for asset in catalog["assets"] if asset["id"] == args.id
+                    ]
+                    if elsewhere:
+                        owner = elsewhere[0].get("project_id")
+                        raise ValueError(
+                            f"这个资产属于项目「{owner}」，加 --project {owner} 再看；"
+                            f"库里登记的项目：{'、'.join(sorted(state['projects']))}"
+                        )
+                    raise ValueError(
+                        f"没有这个资产：{args.id}。先 intent assets --query \"<关键词>\" "
+                        f"看有哪些，不带词就看全部"
+                    )
+                result = {
+                    "revision": state["revision"],
+                    "asset_revision": catalog["revision"],
+                    "asset": matches[0],
+                }
         elif args.command == "record":
             result = record(root, read_json(args.input))
         elif args.command == "import":
