@@ -682,3 +682,225 @@ class EventJsonWordingTest(unittest.TestCase):
         payload = json.loads(done.stdout)
         self.assertTrue(payload.get("event_id") or payload.get("event"))
 
+
+
+class OutcomeWordingTest(unittest.TestCase):
+    """记一次「这条判断用上以后结果怎样」时，报错别只说半个契约。
+
+    0.7.32 空库逐条撞到：`intent outcome` 不带 assessment、kind 写成别的，回同一句
+    `outcome requires application with assessment`；必填的 `retrieved_rule_ids` 没写回
+    `assessment.retrieved_rule_ids must be a unique list`（读起来像「格式不对」，其实这个
+    键必须有、可以空）；`failure_stage` 写错回 `Unknown failure_stage`（八个取值一个没给）；
+    `feedback_event_ids` 指向还没存过的反馈事件，直接摊 `[Errno 2] … inbox/e-notmade.json`。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        self.assertEqual(run(["init"], self.home, self.work).returncode, 0)
+        done = run(
+            ["authorize", "--source", "本人原话", "--quote", "都按这个来"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rule = self.record(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单列表默认每页 50 条",
+                "reason": "运营按 50 条核对过导出模板",
+                "conditions": ["列表页与导出共用同一分页"],
+                "exclusions": ["导出一次性全量"],
+                "source": {
+                    "type": "explicit_user",
+                    "reference": "2026-12-25 的对话",
+                    "quote": "以后订单列表就按 50 条",
+                },
+            }
+        )
+        self.assertEqual(rule.returncode, 0, rule.stderr)
+        self.rule_id = json.loads(rule.stdout)["event_id"]
+        done = run(
+            ["apply", "--event", self.rule_id, "--expected-revision", "0"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def record(self, event: dict) -> subprocess.CompletedProcess:
+        path = self.work / "ev.json"
+        path.write_text(json.dumps(event, ensure_ascii=False), encoding="utf-8")
+        return run(["record", "--input", str(path)], self.home, self.work)
+
+    def assessment(self, **changes) -> dict:
+        value = {
+            "result": "verified",
+            "failure_stage": "none",
+            "retrieved_rule_ids": [self.rule_id],
+            "used_rule_ids": [self.rule_id],
+            "feedback_event_ids": [],
+            "evidence": ["synthetic-recheck"],
+        }
+        value.update(changes)
+        return value
+
+    def outcome(self, *args, **kwargs) -> subprocess.CompletedProcess:
+        event = {
+            "kind": "application",
+            "scope": "global",
+            "statement": "照「订单列表默认每页 50 条」做了一次，结果一致",
+            "reason": "按判断做了，结果对",
+            "conditions": ["列表分页接口"],
+            "exclusions": ["导出一次性全量"],
+            "source": {
+                "type": "explicit_user",
+                "reference": "2026-12-25 的对话",
+                "quote": "对上了",
+            },
+            "assessment": self.assessment(*args, **kwargs),
+        }
+        path = self.work / "outcome.json"
+        path.write_text(json.dumps(event, ensure_ascii=False), encoding="utf-8")
+        return run(
+            ["outcome", "--input", str(path), "--expected-revision", "1"],
+            self.home,
+            self.work,
+        )
+
+    def failed(self, *args, **kwargs) -> str:
+        done = self.outcome(*args, **kwargs)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        return error_text(done)
+
+    def test_outcome_on_another_kind_points_to_learn(self) -> None:
+        event = {
+            "kind": "preference",
+            "scope": "global",
+            "statement": "订单后台先拆一层",
+            "reason": "耦合太重",
+            "conditions": ["改接口前"],
+            "exclusions": ["导出一次性全量"],
+            "source": {
+                "type": "explicit_user",
+                "reference": "2026-12-25 的对话",
+                "quote": "先拆一层",
+            },
+            "assessment": self.assessment(),
+        }
+        path = self.work / "wrong-kind.json"
+        path.write_text(json.dumps(event, ensure_ascii=False), encoding="utf-8")
+        done = run(
+            ["outcome", "--input", str(path), "--expected-revision", "1"],
+            self.home,
+            self.work,
+        )
+        text = error_text(done)
+        self.assertIn("kind 要写 application", text)
+        self.assertIn("intent learn", text)
+        self.assertNotIn("outcome requires", text)
+
+    def test_event_without_assessment_names_the_key_and_template(self) -> None:
+        event = {
+            "kind": "application",
+            "scope": "global",
+            "statement": "照「订单列表默认每页 50 条」做了一次",
+            "reason": "按判断做了",
+            "conditions": ["列表分页接口"],
+            "exclusions": ["导出一次性全量"],
+            "source": {
+                "type": "explicit_user",
+                "reference": "2026-12-25 的对话",
+                "quote": "对上了",
+            },
+        }
+        path = self.work / "no-assessment.json"
+        path.write_text(json.dumps(event, ensure_ascii=False), encoding="utf-8")
+        done = run(
+            ["outcome", "--input", str(path), "--expected-revision", "1"],
+            self.home,
+            self.work,
+        )
+        text = error_text(done)
+        self.assertIn("要带 assessment", text)
+        self.assertIn("templates/outcome.json", text)
+        self.assertIn("retrieved_rule_ids", text)
+        self.assertNotIn("outcome requires", text)
+
+    def test_missing_required_list_says_it_must_be_there_and_empty_is_fine(self) -> None:
+        text = self.failed(retrieved_rule_ids=None)
+        self.assertIn("缺 retrieved_rule_ids", text)
+        self.assertIn("空数组", text)
+        self.assertNotIn("must be a unique list", text)
+
+    def test_unknown_rule_id_names_the_id_and_what_the_store_has(self) -> None:
+        text = self.failed(used_rule_ids=["e-missing"])
+        self.assertIn("e-missing", text)
+        self.assertIn("库里现在有", text)
+        self.assertIn(self.rule_id, text)
+        self.assertNotIn("belongs to another project", text)
+
+    def test_duplicate_item_names_the_value(self) -> None:
+        text = self.failed(evidence=["同一句", "同一句"])
+        self.assertIn("重复", text)
+        self.assertIn("同一句", text)
+        self.assertNotIn("unique list", text)
+
+    def test_unknown_feedback_event_is_not_a_bare_errno(self) -> None:
+        text = self.failed(
+            result="corrected",
+            failure_stage="execution",
+            feedback_event_ids=["e-notmade"],
+        )
+        self.assertIn("没有这个反馈事件", text)
+        self.assertIn("intent record", text)
+        self.assertNotIn("[Errno", text)
+
+    def test_missing_result_lists_the_three_values_in_chinese(self) -> None:
+        text = self.failed(result=None)
+        self.assertIn("没写 result", text)
+        self.assertIn("verified", text)
+        self.assertIn("corrected", text)
+        self.assertIn("unknown", text)
+        self.assertNotIn("must be verified", text)
+
+    def test_bad_failure_stage_lists_all_stages(self) -> None:
+        text = self.failed(failure_stage="bogus")
+        self.assertIn("failure_stage 不认识", text)
+        self.assertIn("execution", text)
+        self.assertIn("verification", text)
+        self.assertNotIn("Unknown failure_stage", text)
+
+    def test_stage_on_a_verified_result_says_use_none(self) -> None:
+        text = self.failed(failure_stage="execution")
+        self.assertIn("只在 result 是 corrected", text)
+        self.assertIn("none", text)
+        self.assertNotIn("Only corrected results", text)
+
+    def test_corrected_with_none_says_to_name_the_stage(self) -> None:
+        text = self.failed(result="corrected", failure_stage="none")
+        self.assertIn("定位不到就写 unknown", text)
+        self.assertNotIn("Correction requires a stage", text)
+
+    def test_verified_without_evidence_offers_unknown(self) -> None:
+        text = self.failed(evidence=[])
+        self.assertIn("至少写一条", text)
+        self.assertIn("unknown", text)
+        self.assertNotIn("evidence references", text)
+
+    def test_decimal_context_chars_says_integer(self) -> None:
+        text = self.failed(context_chars=12.5)
+        self.assertIn("整数", text)
+        self.assertNotIn("must be an integer", text)
+
+    def test_negative_rework_names_the_field_meaning(self) -> None:
+        text = self.failed(rework_minutes=-1)
+        self.assertIn("rework_minutes", text)
+        self.assertIn("多花", text)
+        self.assertNotIn("finite non-negative", text)
+
+    def test_a_well_formed_outcome_still_records(self) -> None:
+        done = self.outcome()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        payload = json.loads(done.stdout)
+        self.assertTrue(payload.get("event_id") or payload.get("event"))

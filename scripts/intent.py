@@ -219,6 +219,75 @@ def scope_message(value: object) -> str:
     )
 
 
+RESULT_WORDS = {
+    "verified": "照这条判断做了，结果和它说的一样",
+    "corrected": "照它做了但结果不对，得纠正",
+    "unknown": "做了但还说不准对没对",
+}
+
+STAGE_WORDS = {
+    "entry": "根本没想到要查这条判断",
+    "retrieval": "想查了，但没检索出来",
+    "understanding": "检索出来了，但理解偏了",
+    "scope": "理解没问题，但用错了场景",
+    "execution": "该怎么做清楚了，执行那一步做错",
+    "verification": "做完了，但没验证出来",
+    "unknown": "知道不对，但定位不到哪一环",
+    "none": "没有失败：结果是对的",
+}
+
+ASSESSMENT_FIELDS = {
+    "retrieved_rule_ids": "这次检索到的判断 id，没有就写 []",
+    "used_rule_ids": "这次真照着做的判断 id，没有就写 []",
+    "feedback_event_ids": "这次纠正对应的反馈事件 id，先用 intent record 存过才有",
+    "evidence": "结果对没对的证据：一次复跑、一段输出、一个文件名都行",
+    "affected_rule_ids": "被这次结果牵连、可能得改的判断 id，可以不带",
+    "context_chars": "这次带进上下文的字数，估算即可",
+    "rework_minutes": "因为这条判断多花的分钟数",
+}
+
+
+def result_message(value: object) -> str:
+    """result 没写和写错分开说：一个是漏了键，一个是把词拼错。"""
+    options = "；".join(f"{key}（{text}）" for key, text in RESULT_WORDS.items())
+    if value is None:
+        return f"assessment 里没写 result（这次结果算哪一种）：{options}。"
+    return f"result 不认识：{value}。只能是 {options}。"
+
+
+def stage_message(value: object) -> str:
+    """failure_stage 的八个取值都带一句中文，省得对着英文猜自己撞的是哪一环。"""
+    options = "；".join(f"{key}（{text}）" for key, text in STAGE_WORDS.items())
+    if value is None:
+        return f"assessment 里没写 failure_stage（坏了的话坏在哪一环）：{options}。"
+    return f"failure_stage 不认识：{value}。能用的是 {options}。"
+
+
+def stage_rule_message(result: str, stage: str) -> str:
+    """两条交叉规矩各自的下一步不一样：对结果写多了，和对失败写少了。"""
+    if result != "corrected":
+        return (
+            "failure_stage 只在 result 是 corrected（结果不对）时才写："
+            f"现在 result 是 {result}，failure_stage 要写 none（结果对了就是没错）。"
+        )
+    stages = "、".join(key for key in STAGE_WORDS if key != "none")
+    return (
+        "result 是 corrected（结果不对），failure_stage 却写了 none（等于说没错）："
+        f"把坏在哪一环写清楚（{stages}）；定位不到就写 unknown。"
+    )
+
+
+def assessment_list_message(name: str, value: object) -> str:
+    """必填的列表缺了，别只说「要是个列表」——先说这个键必须有，可以空。"""
+    why = ASSESSMENT_FIELDS[name]
+    if value is None:
+        return (
+            f"assessment 缺 {name}：{why}。没有内容也要把这个键写上，写成空数组 "
+            f"\"{name}\": []。"
+        )
+    return f"assessment.{name} 要写成数组：{why}。\"{name}\": [\"…\"]。"
+
+
 def event_list_message(
     event: dict, name: str, alias: str, example: str, why: str
 ) -> str:
@@ -674,20 +743,26 @@ def search_state(state: dict, query: str, project_id: str | None, limit: int) ->
 
 
 def validate_assessment(event: dict) -> None:
-    """新结果契约只约束带 assessment 的 application，兼容既有历史事件。"""
+    """新结果契约只约束带 assessment 的 application，兼容既有历史事件。
+
+    报错守三条：缺键/写错/是空的各说各的；取值带一句中文意思；下一步给到命令或模板。
+    """
     assessment = event["assessment"]
     if event["kind"] != "application" or not isinstance(assessment, dict):
-        raise ValueError("assessment requires an application object")
+        raise ValueError(
+            "assessment 只能挂在 kind=application 的事件上，而且得是一段对象："
+            "\"assessment\": {\"result\": \"unknown\", …}。照 templates/outcome.json 抄一份最省事。"
+        )
     result = assessment.get("result")
     if result not in {"verified", "corrected", "unknown"}:
-        raise ValueError("assessment.result must be verified, corrected or unknown")
+        raise ValueError(result_message(result))
     stage = assessment.get("failure_stage")
     if stage not in FAILURE_STAGES:
-        raise ValueError("Unknown failure_stage")
-    if result != "corrected" and stage != "none":
-        raise ValueError("Only corrected results carry a failure stage")
-    if result == "corrected" and stage == "none":
-        raise ValueError("Correction requires a stage; use unknown if unconfirmed")
+        raise ValueError(stage_message(stage))
+    if (result != "corrected" and stage != "none") or (
+        result == "corrected" and stage == "none"
+    ):
+        raise ValueError(stage_rule_message(result, stage))
     for field in (
         "retrieved_rule_ids",
         "used_rule_ids",
@@ -701,17 +776,44 @@ def validate_assessment(event: dict) -> None:
             else assessment.get(field)
         )
         if not isinstance(values, list):
-            raise ValueError(f"assessment.{field} must be a unique list")
-        for value in values:
-            require_text(value, field)
-            if field != "evidence":
-                require_id(value, field)
-        if len(values) != len(set(values)):
-            raise ValueError(f"assessment.{field} must be a unique list")
+            raise ValueError(assessment_list_message(field, values))
+        blanks = [
+            index + 1
+            for index, value in enumerate(values)
+            if not isinstance(value, str) or not value.strip()
+        ]
+        if blanks:
+            where = "、".join(str(index) for index in blanks)
+            raise ValueError(
+                f"{field} 里第 {where} 项是空的：{ASSESSMENT_FIELDS[field]}。"
+                "每一项都要是一句有内容的文字。"
+            )
+        if field != "evidence":
+            bad = [
+                value
+                for value in values
+                if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}", value)
+            ]
+            if bad:
+                raise ValueError(
+                    f"{field} 里这些不是合法 id：{'、'.join(bad)}。"
+                    "id 只能用小写字母、数字和连字符，照 intent brief 里给的那串原样抄。"
+                )
+        repeated = sorted({value for value in values if values.count(value) > 1})
+        if repeated:
+            raise ValueError(
+                f"{field} 里有重复的项：{'、'.join(repeated)}。同一项只写一次。"
+            )
     if result == "verified" and not assessment["evidence"]:
-        raise ValueError("Verified results require evidence references")
+        raise ValueError(
+            "result 是 verified（结果对），就得给证据：assessment.evidence 至少写一条——"
+            "一次复跑、一段输出、一个文件名都行；拿不出证据就把 result 改成 unknown。"
+        )
     if result == "corrected" and not assessment["feedback_event_ids"]:
-        raise ValueError("Corrected results require saved feedback event IDs")
+        raise ValueError(
+            "result 是 corrected（结果不对），就得给 feedback_event_ids："
+            "先把这次纠正用 intent record 存成一条反馈，再把它的 event id 写进来。"
+        )
     for field in ("context_chars", "rework_minutes"):
         value = assessment.get(field)
         if value is not None and (
@@ -719,17 +821,27 @@ def validate_assessment(event: dict) -> None:
             or not isinstance(value, (int, float))
             or not 0 <= value < float("inf")
         ):
-            raise ValueError(f"assessment.{field} must be a finite non-negative number")
+            raise ValueError(
+                f"assessment.{field} 要写 0 或正数，{ASSESSMENT_FIELDS[field]}；"
+                f"现在是 {value!r}，不知道就写 null。"
+            )
     if assessment.get("context_chars") is not None and not isinstance(
         assessment["context_chars"], int
     ):
-        raise ValueError("context_chars must be an integer")
+        raise ValueError(
+            "assessment.context_chars 要写整数（估算的字数），不能写小数；"
+            "不知道就写 null。"
+        )
 
 
 def validate_application_links(state: dict, event: dict) -> None:
-    """提交时检查引用存在及项目边界；引用不等于证据内容已经通过审查。"""
+    """提交时检查引用存在及项目边界；引用不等于证据内容已经通过审查。
+
+    引用对不上时点名是哪几个 id、库里现有哪些，别让人从头比对一遍 JSON。
+    """
     assessment = event["assessment"]
     rules = {rule["id"]: rule for rule in state["rules"]}
+    unknown = []
     for rule_id in set(
         assessment["retrieved_rule_ids"]
         + assessment["used_rule_ids"]
@@ -740,22 +852,43 @@ def validate_application_links(state: dict, event: dict) -> None:
             rule["scope"] == "project"
             and rule.get("project_id") != event.get("project_id")
         ):
-            raise ValueError(
-                "Application rule is missing or belongs to another project"
-            )
-    if not set(assessment["feedback_event_ids"]).issubset(state["applied_events"]):
-        raise ValueError("Save correction feedback before recording its outcome")
+            unknown.append(rule_id)
+    if unknown:
+        known = "、".join(sorted(rules)) or "（库里还没有判断）"
+        raise ValueError(
+            f"assessment 里这几个判断 id 库里没有，或者属于别的项目："
+            f"{'、'.join(sorted(unknown))}。\n"
+            f"  库里现在有：{known}。先 intent brief 看一眼，项目对不上就加 --project。"
+        )
+    pending = sorted(
+        set(assessment["feedback_event_ids"]) - set(state["applied_events"])
+    )
+    if pending:
+        raise ValueError(
+            f"这些反馈事件还没进库：{'、'.join(pending)}。"
+            "先 intent record --input 存下来，再 intent apply --event <id> 落成判断，"
+            "最后记这次结果。"
+        )
 
 
 def validate_feedback_sources(root: Path, event: dict) -> None:
     """缺陷不在规则表中，故在 I/O 边界另查纠正事件的项目归属。"""
     for event_id in event.get("assessment", {}).get("feedback_event_ids", []):
-        feedback = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
+        path = safe_path(root, root / "data/inbox" / f"{event_id}.json")
+        if not path.exists():
+            raise ValueError(
+                f"没有这个反馈事件：{event_id}（data/inbox 里没这份文件）。"
+                "先用 intent record 把它存下来，再记这次结果。"
+            )
+        feedback = read_json(path)
         if feedback.get("event_id") != event_id or (
             feedback["scope"],
             feedback.get("project_id"),
         ) != (event["scope"], event.get("project_id")):
-            raise ValueError("Correction feedback belongs to another scope/project")
+            raise ValueError(
+                f"这个反馈事件属于别的范围：{event_id}。结果事件和它要在同一个 scope 里，"
+                "project 的还得是同一个 project_id。"
+            )
 
 
 def read_events(root: Path, state: dict) -> list[dict]:
@@ -3419,8 +3552,19 @@ def main() -> int:
                 args.input,
                 "先写一个 application 事件（带 assessment）：intent learn --example 能看出字段写法。",
             )
-            if event.get("kind") != "application" or "assessment" not in event:
-                raise ValueError("outcome requires application with assessment")
+            if event.get("kind") != "application":
+                raise ValueError(
+                    "outcome 记的是「一条判断被用上以后结果怎样」，事件 kind 要写 application；"
+                    f"这份写的是 {event.get('kind')!r}。要记判断本身，用 intent learn"
+                    "（或 record + apply）。"
+                )
+            if not isinstance(event.get("assessment"), dict):
+                raise ValueError(
+                    "outcome 要带 assessment 这一段，写清结果："
+                    "必填 result（verified / corrected / unknown）、failure_stage、"
+                    "retrieved_rule_ids、used_rule_ids、feedback_event_ids、evidence。\n"
+                    "  照 templates/outcome.json 抄一份，把 id 换掉就能用。"
+                )
             result = learn(root, event, args.expected_revision)
         elif args.command == "demo":
             result = run_demo()
