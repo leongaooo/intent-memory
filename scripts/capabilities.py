@@ -236,9 +236,14 @@ def select_assets(
         raise ValueError("Capability limit and budget must be positive integers")
     query_terms = _terms(query)
     matches = []
+    hidden = 0
     statuses = {"active", "candidate"} if include_candidates else {"active"}
     for asset in catalog["assets"]:
         if asset["status"] not in statuses:
+            # 候选资产被默认藏起来是有意的（没有证据不能直接用），
+            # 但得让用户知道「刚存的那条在这儿」，否则 `assets` 回空像存丢了。
+            if asset["status"] == "candidate":
+                hidden += 1
             continue
         if asset["scope"] == "project" and asset["project_id"] != project_id:
             continue
@@ -271,6 +276,7 @@ def select_assets(
         "asset_revision": catalog["revision"],
         "assets": cards,
         "matched_count": len(matches),
+        "hidden_candidates": hidden,
         "deferred_count": deferred,
         "needs_expansion": deferred > 0,
         "context_chars": chars,

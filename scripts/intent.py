@@ -2828,17 +2828,20 @@ def main() -> int:
                 state, args.project, getattr(args, "workspace", None)
             )
             if args.command == "assets":
-                result = {
-                    "revision": state["revision"],
-                    **capability_tools().select_assets(
-                        catalog,
-                        args.query,
-                        project_id,
-                        args.limit,
-                        args.budget,
-                        args.include_candidates,
-                    ),
-                }
+                selection = capability_tools().select_assets(
+                    catalog,
+                    args.query,
+                    project_id,
+                    args.limit,
+                    args.budget,
+                    args.include_candidates,
+                )
+                if selection["hidden_candidates"]:
+                    selection["note"] = (
+                        f"另有 {selection['hidden_candidates']} 条候选资产"
+                        "（还没有证据、不能直接用），加 --include-candidates 看"
+                    )
+                result = {"revision": state["revision"], **selection}
             else:
                 matches = [
                     asset
@@ -2860,8 +2863,8 @@ def main() -> int:
                             f"库里登记的项目：{'、'.join(sorted(state['projects']))}"
                         )
                     raise ValueError(
-                        f"没有这个资产：{args.id}。先 intent assets --query \"<关键词>\" "
-                        f"看有哪些，不带词就看全部"
+                        f"没有这个资产：{args.id}。先 intent assets --query \"<关键词>\" 看有哪些，"
+                        f"不带词就看全部（候选资产要加 --include-candidates）"
                     )
                 result = {
                     "revision": state["revision"],

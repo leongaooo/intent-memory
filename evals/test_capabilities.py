@@ -170,6 +170,16 @@ class CapabilityTemplateCliTests(unittest.TestCase):
             listed = json.loads(listing.stdout)
             self.assertEqual(listed["revision"], 1)          # 判断库的 revision
             self.assertEqual(listed["asset_revision"], 1)     # 资产的 revision
+            self.assertNotIn("note", listed, "都列出来了就不该再说「另有候选」")
+
+            # 刚存的资产是候选（没有证据），默认列表藏起来要有话说，否则像存丢了。
+            hidden = run("assets", "--project", "example-product")
+            self.assertEqual(hidden.returncode, 0, hidden.stderr)
+            hidden_doc = json.loads(hidden.stdout)
+            self.assertEqual(hidden_doc["matched_count"], 0)
+            self.assertEqual(hidden_doc["hidden_candidates"], 1)
+            self.assertIn("另有 1 条候选资产", hidden_doc["note"])
+            self.assertIn("--include-candidates", hidden_doc["note"])
 
             outlined = run("asset-show", "--id", asset_id)
             self.assertNotEqual(outlined.returncode, 0)
