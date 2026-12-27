@@ -1241,7 +1241,18 @@ INIT_WRITE_HINT = (
 
 
 def authorize(root: Path) -> None:
-    authorization = read_json(safe_path(root, root / "data/authorization.json"))
+    """库还没建、或授权文件丢了时，别把 Errno 2 和转义过的路径丢给人。
+
+    `record` / `apply` / `asset-save` 都在这里读授权；在没 init 过的目录里跑，
+    原来回 `[Errno 2] No such file or directory: '…/data/authorization.json'`——
+    既看不出「先 init 一下」，也分不清「没授权」和「装坏了」。
+    """
+    require_state_path(root)
+    try:
+        authorization = read_json(safe_path(root, root / "data/authorization.json"))
+    except FileNotFoundError:
+        # 授权文件丢了等于没授权：走下面的 WRITE_HINT，别报 errno。
+        authorization = {}
     if authorization.get("enabled") is not True:
         raise ValueError(WRITE_HINT)
     require_text(authorization.get("source"), "authorization.source")

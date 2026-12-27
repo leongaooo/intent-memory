@@ -88,7 +88,10 @@ class CapabilityTemplateCliTests(unittest.TestCase):
                         "--expected-revision", str(revision + 1),
                     )
                     self.assertNotEqual(denied.returncode, 0)
-                    self.assertIn("requires evidence", denied.stderr)
+                    # 断言只钉「点到 evidence 与 candidate」这件事：
+                    # 整句会在下一轮改文案时再红一次（第二十五修把英文翻成了中文）。
+                    self.assertIn("evidence", denied.stderr)
+                    self.assertIn("candidate", denied.stderr)
 
             pitfall = json.loads(
                 (skill / "templates/capability-pitfall.json").read_text(encoding="utf-8")
@@ -105,7 +108,8 @@ class CapabilityTemplateCliTests(unittest.TestCase):
                     "--expected-revision", "3",
                 )
                 self.assertNotEqual(denied.returncode, 0)
-                self.assertIn("triggers must be a list", denied.stderr)
+                # 同上：钉字段名 details.triggers，不钉整句英文。
+                self.assertIn("details.triggers", denied.stderr)
             catalog = json.loads((root / "data/capabilities.json").read_text())
             self.assertEqual(catalog["revision"], 3)
             self.assertEqual(len(catalog["assets"]), 3)
@@ -414,6 +418,103 @@ class CapabilityTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             capabilities.record_use_plan(retired, usage(id="new-use"), PROJECTS, 3, NOW)
+
+
+class AssetJsonWordingTests(unittest.TestCase):
+    """手写一份资产 JSON 交上来，报错要分得清缺哪个键、该填什么、下一步走哪条。"""
+
+    def message(self, **changes) -> str:
+        with self.assertRaises(ValueError) as broken:
+            capabilities.validate_asset(asset(**changes), PROJECTS)
+        return str(broken.exception)
+
+    def active_catalog(self) -> dict:
+        return capabilities.upsert_plan(
+            capabilities.empty_catalog(), asset(), PROJECTS, 0, NOW
+        )
+
+    def use_message(self, item: dict) -> str:
+        catalog = self.active_catalog()
+        with self.assertRaises(ValueError) as broken:
+            capabilities.record_use_plan(
+                catalog, item, PROJECTS, catalog["revision"], NOW
+            )
+        return str(broken.exception)
+
+    def test_kind_missing_and_kind_wrong_tell_different_next_steps(self) -> None:
+        missing = self.message(kind=None)
+        wrong = self.message(kind="rule")
+        self.assertNotEqual(missing, wrong)
+        self.assertIn("缺 kind", missing)
+        self.assertIn("rule", wrong)
+        for text in (missing, wrong):
+            for word in ("module", "pitfall", "workflow"):
+                self.assertIn(word, text)
+
+    def test_asset_id_missing_and_malformed_both_state_the_rule(self) -> None:
+        missing = self.message(id=None)
+        bad = self.message(id="A_1")
+        self.assertNotEqual(missing, bad)
+        self.assertIn("缺 asset.id", missing)
+        self.assertIn("A_1", bad)
+        for text in (missing, bad):
+            self.assertIn("连字符", text)
+
+    def test_statement_says_blank_not_missing(self) -> None:
+        text = self.message(statement="  ")
+        self.assertIn("statement", text)
+        self.assertIn("是空的", text)
+
+    def test_empty_conditions_says_at_least_one(self) -> None:
+        text = self.message(conditions=[])
+        self.assertIn("conditions", text)
+        self.assertIn("至少要写一条", text)
+
+    def test_blank_item_names_the_index(self) -> None:
+        text = self.message(conditions=["列协议一致", " "])
+        self.assertIn("第 2 项", text)
+
+    def test_details_names_the_fields_for_that_kind(self) -> None:
+        text = self.message(kind="workflow", details=None)
+        self.assertIn("steps", text)
+        self.assertIn("acceptance", text)
+        self.assertNotIn("reuse_points", text)
+
+    def test_active_without_evidence_names_the_candidate_way_out(self) -> None:
+        text = self.message(evidence=[])
+        self.assertIn("active", text)
+        self.assertIn("candidate", text)
+        self.assertIn("evidence", text)
+
+    def test_status_and_result_list_the_allowed_values(self) -> None:
+        status = self.message(status="on")
+        self.assertIn("on", status)
+        for word in ("candidate", "active", "retired"):
+            self.assertIn(word, status)
+        result = self.use_message(usage(result="ok"))
+        self.assertIn("ok", result)
+        for word in ("unknown", "verified", "corrected"):
+            self.assertIn(word, result)
+
+    def test_missing_evidence_key_says_empty_is_fine_but_the_key_must_exist(
+        self,
+    ) -> None:
+        item = usage()
+        del item["evidence"]
+        text = self.use_message(item)
+        self.assertIn("evidence", text)
+        self.assertIn("空数组 []", text)
+        self.assertIn("这个键要在", text)
+
+    def test_verified_use_without_evidence_names_the_unknown_way_out(self) -> None:
+        text = self.use_message(usage(result="verified", evidence=[]))
+        self.assertIn("unknown", text)
+        self.assertIn("evidence", text)
+
+    def test_a_well_formed_asset_still_saves(self) -> None:
+        capabilities.validate_asset(asset(), PROJECTS)
+        result = self.active_catalog()
+        self.assertEqual(result["revision"], 1)
 
 
 if __name__ == "__main__":

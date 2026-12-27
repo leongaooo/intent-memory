@@ -93,6 +93,70 @@ class ErrorWordingTest(unittest.TestCase):
                 self.assertNotIn("\\\\", message)
 
 
+class UnbuiltStoreWordingTest(unittest.TestCase):
+    """库还没建就跑写入类命令，要说「先 init」，别摊 Errno 2 和整个路径。"""
+
+    def test_write_commands_in_an_unbuilt_store_say_init_first(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            event = home / "event.json"
+            event.write_text(
+                json.dumps(
+                    {
+                        "kind": "preference",
+                        "scope": "global",
+                        "statement": "订单列表默认每页 50 条",
+                        "reason": "运营按 50 条核对过导出模板",
+                        "conditions": ["列表页与导出共用同一分页"],
+                        "exclusions": ["导出一次性全量"],
+                        "source": {
+                            "type": "observed",
+                            "reference": "2026-12-28 的对话",
+                            "quote": "以后订单列表就按 50 条",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            asset = home / "asset.json"
+            asset.write_text(
+                json.dumps(
+                    {
+                        "kind": "module",
+                        "id": "a-order-columns",
+                        "scope": "global",
+                        "status": "candidate",
+                        "statement": "订单列表每页 50 条的分页器",
+                        "authoritative_ref": "docs/references/capabilities.md",
+                        "conditions": ["列表页与导出共用同一分页"],
+                        "exclusions": ["导出一次性全量"],
+                        "keywords": ["订单", "分页"],
+                        "source": {
+                            "type": "observed",
+                            "reference": "2026-12-28 的对话",
+                            "quote": "以后订单列表就按 50 条",
+                        },
+                        "evidence": [],
+                        "details": {
+                            "reuse_points": ["分页器工厂"],
+                            "interface": "createPager(pageSize)",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            for args in (
+                ["record", "--input", str(event)],
+                ["asset-save", "--input", str(asset), "--expected-revision", "0"],
+            ):
+                with self.subTest(command=args[0]):
+                    done = run(args, home, home)
+                    self.assertNotEqual(done.returncode, 0)
+                    self.assertIn("这个库还没建", done.stderr)
+                    self.assertIn("intent init", done.stderr)
+                    self.assertNotIn("Errno 2", done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
 
