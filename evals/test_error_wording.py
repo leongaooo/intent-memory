@@ -386,3 +386,57 @@ class UsageWordingTest(unittest.TestCase):
         text = error_text(done)
         self.assertNotIn("intent.py", text, "源码树里的 intent.py 不该出现在给人看的用法行里")
         self.assertIn("intent show", text)
+
+
+class ReportPathWordingTest(unittest.TestCase):
+    """`--report` 写不进去时，说清是哪一类问题，别报建目录时撞的那一级。
+
+    0.7.33 空库里撞到：`intent gate --text … --report /nope/dir/r.json`
+    → `{"error": "[Errno 13] Permission denied: '/nope'"}`——报的是 mkdir 撞的
+    上一级目录，跟人给的文件名不是同一个，读起来像工具坏了。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        done = run(["init"], self.home, self.work)
+        self.assertEqual(done.returncode, 0, error_text(done))
+
+    def test_report_into_a_file_is_refused_in_chinese(self) -> None:
+        blocked = self.work / "blocked"
+        blocked.write_text("不是目录\n", encoding="utf-8")
+        done = run(
+            ["gate", "--text", "订单后台要不要先拆一层", "--report", str(blocked / "sub" / "r.md")],
+            self.home,
+            self.work,
+        )
+        text = error_text(done)
+        self.assertEqual(done.returncode, 1, text)
+        self.assertIn("报告没写进去", text)
+        self.assertIn("上级目录不在", text)
+        self.assertNotIn("[Errno", text)
+
+    def test_report_to_a_writable_dir_still_works(self) -> None:
+        done = run(
+            ["gate", "--text", "订单后台要不要先拆一层", "--report", str(self.work / "good" / "r.md")],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 0, error_text(done))
+        payload = json.loads(done.stdout)
+        self.assertTrue(Path(payload["report"]).is_file(), payload["report"])
+
+    def test_check_report_into_a_file_is_refused_in_chinese(self) -> None:
+        blocked = self.work / "blocked2"
+        blocked.write_text("不是目录\n", encoding="utf-8")
+        done = run(["check", "--report", str(blocked / "sub" / "r.md")], self.home, self.work)
+        text = error_text(done)
+        self.assertEqual(done.returncode, 1, text)
+        self.assertIn("报告没写进去", text)
+        self.assertNotIn("[Errno", text)
+
+    def test_import_apply_tip_does_not_leak_to_import_apply(self) -> None:
+        done = run(["import", "apply"], self.home, self.work)
+        text = error_text(done)
+        self.assertIn("import scan --out", text)
+        self.assertNotIn("intent record", text, "import apply 与顶层 apply 不是同一件事")

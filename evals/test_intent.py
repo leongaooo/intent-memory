@@ -1059,6 +1059,17 @@ class IntentTests(unittest.TestCase):
         with zipfile.ZipFile(output) as archive:
             self.assertIn("intent-memory/manifest.json", archive.namelist())
 
+    def test_export_is_byte_identical_when_the_store_did_not_change(self) -> None:
+        """同一个库隔一会儿再导，字节要一样——不然「内容没变」这条判断会看走眼。"""
+        first = self.root / "exports/one.zip"
+        intent.export_bundle(self.root, "public", first)
+        second = self.root / "exports/two.zip"
+        intent.export_bundle(self.root, "public", second)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+        with zipfile.ZipFile(second) as archive:
+            for info in archive.infolist():
+                self.assertEqual(info.date_time, (1980, 1, 1, 0, 0, 0), info.filename)
+
     def test_export_of_a_changed_store_names_the_next_name(self) -> None:
         """内容变了就不覆盖，但要给出能直接抄的换名写法，别摊 File exists。"""
         output = self.root / "exports/private.zip"

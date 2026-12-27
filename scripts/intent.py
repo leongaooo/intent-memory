@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import errno
 from contextlib import contextmanager, redirect_stdout
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -1809,6 +1810,19 @@ def export_files(
     return result
 
 
+def zip_member(name: str) -> zipfile.ZipInfo:
+    """导出包的成员时间戳固定住，同一个库导两次字节一致。
+
+    原来 `writestr(name, data)` 把「打包这一刻」写进 ZIP 的时间字段：库一个字没改，
+    隔一秒再导一次字节就变了，二十修那条「内容一样就不用重导」的判断于是会看走眼
+    （3.10 的慢机器上实测偶发）。固定成 1980-01-01（ZIP 能表示的最早时间）之后，
+    同一份库导出就是同一串字节，能直接比哈希。
+    """
+    info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    return info
+
+
 def export_bundle(root: Path, mode: str, output: Path) -> dict:
     asked = output if output.is_absolute() else root / output
     try:
@@ -1846,8 +1860,10 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
         try:
             with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
                 for name, data in files.items():
-                    archive.writestr(name, data)
-                archive.writestr("intent-memory/manifest.json", json_bytes(manifest))
+                    archive.writestr(zip_member(name), data)
+                archive.writestr(
+                    zip_member("intent-memory/manifest.json"), json_bytes(manifest)
+                )
             # 硬链接独占发布完整文件：已有包拒绝覆盖，失败不会留下半成品。
             try:
                 os.link(temporary, output)
@@ -2723,6 +2739,42 @@ def check_report(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def write_reason(error: OSError) -> str:
+    """OSError 换一句话说清是哪一类问题——Errno 13 出现在 /nope 上没人知道是什么意思。"""
+    name = getattr(error, "errno", None)
+    if name in {errno.EACCES, errno.EPERM}:
+        return "这个位置没有写权限"
+    if name in {errno.ENOENT, errno.ENOTDIR}:
+        return "这个路径的上级目录不在"
+    if name in {errno.EISDIR}:
+        return "这个名字已经是个目录，得给一个文件名"
+    if name in {errno.ENOSPC}:
+        return "盘满了，写不进去"
+    if name in {errno.EROFS}:
+        return "这个位置是只读的"
+    return "系统没让写"
+
+
+def write_report(path_text: str, content: str, built: Path | None = None) -> Path:
+    """把报告落盘；落不下去就说清是哪一类问题、往哪写才对。
+
+    `gate --report /nope/dir/r.json` 原来抛 `[Errno 13] Permission denied: '/nope'`——
+    报的是建目录时撞的那一级，跟人给的那个文件不是同一个名字，读起来像工具坏了。
+    """
+    target = built if built is not None else Path(path_text).expanduser()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    except OSError as error:
+        raise ValueError(
+            f"报告没写进去：{target}\n"
+            f"  {write_reason(error)}（{error.strerror or error}）。\n"
+            "  --report 可以给一个目录，也可以给一个文件；给目录会自己按"
+            "「日期-平台-署名」起名。换一个能写的位置再试。"
+        ) from error
+    return target
+
+
 def report_target(path_text: str, text: str) -> Path:
     """--report 既可以给文件，也可以给目录：给目录就按规矩起名。"""
     target = Path(path_text).expanduser()
@@ -2730,7 +2782,6 @@ def report_target(path_text: str, text: str) -> Path:
     if as_dir:
         target.mkdir(parents=True, exist_ok=True)
         return target / report_name(text, git_user_name())
-    target.parent.mkdir(parents=True, exist_ok=True)
     return target
 
 
@@ -2823,6 +2874,8 @@ def use_utf8_stdio() -> None:
 COMMAND_TIPS = {
     "record": "先写一份事件 JSON，再用 --input 指过去；字段照 `intent learn --example` 那份抄。",
     "apply": "拿 `intent record` 回给你的 revision 与 event id 来落库。",
+    "import apply": "把 `import scan --out` 写出来的候选文件用 --input 指过来，--expected-revision 是库当前那条。",
+    "import scan": "--from 指要扫的规则文件或目录（不给就扫当前目录里的 AGENTS.md / CLAUDE.md）。",
     "outcome": "--input 是这次结果的 JSON，--expected-revision 是库当前那条 revision（`intent check` 里能看到）。",
     "review": "--reference 写这批反馈来自哪里，比如「2026-12-26 本机对话」。",
     "project": "--name 是给人看的名字，--intent 写这个项目要做成什么；确认无误再加 --workspace。",
@@ -2888,8 +2941,12 @@ class IntentParser(argparse.ArgumentParser):
     """把 argparse 的英文报错换成中文；结构（用法行、退出码 2）保持 argparse 原样。"""
 
     def error(self, message: str) -> None:
-        words = self.prog.split()
-        command = words[-1] if words else ""
+        words = [word for word in self.prog.split() if word]
+        if words and words[0].endswith(".py"):
+            words = words[1:]
+        # `import apply` 与顶层的 `apply` 不是同一件事：键要按完整路径查，
+        # 否则 import apply 会拿到「拿 record 回的 revision 来落库」这句串台的话。
+        command = " ".join(words)
         line = usage_error_message(message, self.description or "", command)
         # 用法行留着（它是结构，不是散文），但 `intent.py record` 要写成装好后的 `intent record`。
         self.prog = display_prog(self.prog)
@@ -3257,8 +3314,9 @@ def main() -> int:
                 demo=args.demo,
             )
             if args.report:
-                target = report_target(args.report, args.text)
-                target.write_text(gate_report(result), encoding="utf-8")
+                target = write_report(
+                    args.report, gate_report(result), report_target(args.report, args.text)
+                )
                 result["report"] = str(target)
                 # 名字不是 CI 认的那种时，把该用的名字直接给出来，别让人交了才红。
                 if not REPORT_NAME.match(target.name):
@@ -3392,11 +3450,8 @@ def main() -> int:
                     target = Path(args.report).expanduser()
                     as_dir = args.report.endswith(("/", os.sep)) or target.is_dir()
                     if as_dir:
-                        target.mkdir(parents=True, exist_ok=True)
                         target = target / check_report_name(git_user_name())
-                    else:
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text(check_report(report), encoding="utf-8")
+                    target = write_report(args.report, check_report(report), target)
                     print(f"\n报告   {target}（按 testing/README.md 提交；宿主没接就留「未接」）")
                     if not re.match(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+-[a-z0-9._-]+\.md$", target.name):
                         print(f"改名   {check_report_name(git_user_name())}（CI 按文件名查日期和平台）")
