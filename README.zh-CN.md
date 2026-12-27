@@ -206,7 +206,7 @@ intent import scan --from CLAUDE.md --project checkout --out import.json   # 库
 intent import apply --input import.json --expected-revision 12
 ```
 
-`scan` 不写任何文件，并标出已经和库内生效判断撞上的候选。`apply` 只要有一条候选缺理由或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
+`scan` 不写任何文件，并标出已经和库内生效判断撞上的候选；它还会告诉你筛掉了多少行（`ignored_lines`）——只收带「必须 / 不要 / 一律」这类语气的行，所以一页规矩只出两三条是正常结果，剩下的照 `intent learn --example` 手写一条、用 `intent learn --input` 写进去。`apply` 只要有一条候选缺理由、缺条件或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
 
 **`intent init` 会替你说这句话。** 在有 `AGENTS.md`、`CLAUDE.md`、`.cursorrules` 或 `.cursor/rules` 的目录里跑它，它会直接打出扫描那一条命令——空库本身没法用，你早就写下的东西才是第一份值得读的素材。
 

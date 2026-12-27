@@ -1289,6 +1289,15 @@ def import_scan(
         "逐条决定 accept，并补 reason / conditions / exclusions；"
         "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
     )
+    ignored = result.get("ignored_lines") or 0
+    if ignored:
+        # 只报「这项颗」会让人以为工具不认中文规矩：把被筛掉的行数明说，
+        # 并给一条手写入口，别让一页 40 行只出 3 条变成一个谜。
+        advice += (
+            f"另有 {ignored} 行不像规矩（没有「必须 / 不要 / 一律」这类语气，"
+            "或一行太长），没算进来；要收那些就照 intent learn --example "
+            "手写一条，用 intent learn --input 写进去。"
+        )
     if not result["candidates"]:
         # 一条都没认出来时说清是「文件里没有」而不是「工具坏了」：能认的是
         # 明确的规则表述，散文和清单本来就不算。

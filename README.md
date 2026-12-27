@@ -212,7 +212,7 @@ intent import scan --from CLAUDE.md --project checkout --out import.json   # sto
 intent import apply --input import.json --expected-revision 12
 ```
 
-`scan` writes nothing and flags candidates that already match an active judgment. `apply` rejects the whole batch if one accepted candidate has no reason or no exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
+`scan` writes nothing and flags candidates that already match an active judgment. It also tells you how many lines it left alone (`ignored_lines`) — it only takes lines that carry a must / never / always tone, so a page of rules yielding two or three candidates is the normal outcome, and the rest go in by hand with `intent learn --example` → `intent learn --input`. `apply` rejects the whole batch if one accepted candidate is missing a reason, a condition or an exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
 
 **`intent init` says this for you.** Run it in a directory that already holds `AGENTS.md`, `CLAUDE.md`, `.cursorrules` or `.cursor/rules` and it prints the one command that scans them — a fresh store is useless on its own, and what you already have written down is the first thing worth reading.
 
