@@ -1819,7 +1819,27 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
                     archive.writestr(name, data)
                 archive.writestr("intent-memory/manifest.json", json_bytes(manifest))
             # 硬链接独占发布完整文件：已有包拒绝覆盖，失败不会留下半成品。
-            os.link(temporary, output)
+            try:
+                os.link(temporary, output)
+            except FileExistsError:
+                # 已有包照旧拒绝覆盖（失败不留半成品这条不变），但别把
+                # `[Errno 17] File exists` 摊给人——说清换哪个名字、或删旧的。
+                rename = f"--output exports/{output.stem}-2{output.suffix}"
+                try:
+                    same = output.read_bytes() == Path(temporary).read_bytes()
+                except OSError:
+                    same = False
+                if same:
+                    raise FileExistsError(
+                        f"这个导出已经在了：{output}\n"
+                        f"  内容和这次要导的一样（库里没新东西），不用重导——"
+                        f"直接用这份就好；要另存就换一个名字（{rename}）。"
+                    ) from None
+                raise FileExistsError(
+                    f"这个导出已经在了：{output}\n"
+                    f"  库里又有新东西，旧的包不会自动覆盖——换一个名字（{rename}），"
+                    "或先把它删掉再导。"
+                ) from None
         finally:
             os.unlink(temporary)
     return {

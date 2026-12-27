@@ -1045,6 +1045,35 @@ class IntentTests(unittest.TestCase):
             archive.extractall(relocated)
         self.assertTrue(intent.check(relocated / "intent-memory")["ok"])
 
+    def test_export_twice_names_the_next_move_instead_of_errno(self) -> None:
+        """拒绝覆盖这条不变；但同一份内容重导要给「不用重导 / 换个名字」。"""
+        output = self.root / "exports/public.zip"
+        intent.export_bundle(self.root, "public", output)
+        with self.assertRaises(FileExistsError) as caught:
+            intent.export_bundle(self.root, "public", output)
+        message = str(caught.exception)
+        self.assertIn("已经在了", message)
+        self.assertIn("不用重导", message)
+        self.assertIn("exports/public-2.zip", message)
+        self.assertNotIn("Errno", message)
+        with zipfile.ZipFile(output) as archive:
+            self.assertIn("intent-memory/manifest.json", archive.namelist())
+
+    def test_export_of_a_changed_store_names_the_next_name(self) -> None:
+        """内容变了就不覆盖，但要给出能直接抄的换名写法，别摊 File exists。"""
+        output = self.root / "exports/private.zip"
+        intent.export_bundle(self.root, "private", output)
+        before = output.read_bytes()
+        event_id = self.save(feedback(statement="导出二次要给人话，别抛 raw Errno"))
+        intent.apply(self.root, event_id, intent.load_state(self.root)["revision"])
+        with self.assertRaises(FileExistsError) as caught:
+            intent.export_bundle(self.root, "private", output)
+        message = str(caught.exception)
+        self.assertIn("--output", message)
+        self.assertIn("新东西", message)
+        self.assertNotIn("Errno", message)
+        self.assertEqual(output.read_bytes(), before)
+
     def test_export_says_where_it_can_write(self) -> None:
         """导出只认库里的 exports/：两种情况都要给出能直接抄的路径。"""
         with self.assertRaisesRegex(ValueError, "exports/"):
