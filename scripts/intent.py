@@ -639,6 +639,10 @@ def collection_focus(events: list[dict], project_id: str | None) -> dict:
     }
 
 
+class ProjectAmbiguity(ValueError):
+    """目录被多个项目登记，或指的项目不拥有它；check 据此给出对的下一步。"""
+
+
 def resolve_project(
     state: dict, project_id: str | None, workspace: str | None
 ) -> str | None:
@@ -661,8 +665,22 @@ def resolve_project(
                     matches.add(candidate_id)
             except ValueError:
                 continue
-    if len(matches) > 1 or (project_id and matches and project_id not in matches):
-        raise ValueError("Ambiguous workspace/project mapping; confirm identity")
+    if len(matches) > 1:
+        chosen = "、".join(sorted(matches))
+        # 这一步原来只给一句英文。真跑里它还会让 check 建议"把同目录再登记成一个新项目"，
+        # 越修越乱；所以消息自己带上候选与两条出路。
+        raise ProjectAmbiguity(
+            f"{workspace} 同时登记在 {chosen} 这 {len(matches)} 个项目下；"
+            f"用 --project {' / '.join(sorted(matches))} 指明是哪个，"
+            f"或把其中一个项目改登记到别的工作区"
+        )
+    if project_id and matches and project_id not in matches:
+        owned = "、".join(sorted(matches))
+        raise ProjectAmbiguity(
+            f"{workspace} 登记在 {owned} 下，不是你指的 {project_id}；"
+            f"把 --project 换成 {' / '.join(sorted(matches))}，"
+            f"或把这个目录登记到 {project_id}"
+        )
     return project_id or next(iter(matches), None)
 
 
@@ -1795,8 +1813,12 @@ def integration_report(
         )
 
     state = load_state(root)
+    ambiguous = False
     try:
         project_id, project_error = resolve_project(state, None, str(here)), ""
+    except ProjectAmbiguity as error:
+        # 歧义时"再登记一个项目"是错方向：那会让同一个目录多一个抢占者。
+        project_id, project_error, ambiguous = None, str(error), True
     except ValueError as error:
         project_id, project_error = None, str(error)
     if project_id:
@@ -1808,7 +1830,13 @@ def integration_report(
                 "ok": False,
                 "detail": project_error or f"{here} 没登记到任何项目",
                 # 名字用目录名：让"PROJECT 该填什么"这个占位符消失。
-                "next": project_command(Path(here).name or "this-repo", here),
+                # 但歧义不是"缺一个登记"，给 project_command 会让人再抢一次同一个目录。
+                "next": (
+                    "先决定这个目录归哪个项目（上面的 detail 已经把候选都列了），"
+                    "再把别的项目用 intent project --workspace 指到它们各自的位置"
+                    if ambiguous
+                    else project_command(Path(here).name or "this-repo", here)
+                ),
             }
         )
 

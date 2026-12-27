@@ -1242,6 +1242,70 @@ class IntentTests(unittest.TestCase):
         self.assertIn("结论", text)
         self.assertIn("下一步", text)
 
+    def test_a_dir_claimed_by_two_projects_says_which_and_how(self) -> None:
+        """同一个目录被两个项目登记时，得说清是哪两个，也得给出对的下一步。
+
+        原先是英文一句 "Ambiguous workspace/project mapping; confirm identity"，
+        而 check 的下一步会让人在这个目录再登记一个新项目——只是多一个抢占者。
+        """
+        workspace = Path(self.temporary.name) / "shared"
+        workspace.mkdir()
+        for project_id, revision in (("orders", 0), ("billing", 1)):
+            intent.register_project(
+                self.root,
+                argparse.Namespace(
+                    id=project_id,
+                    name=project_id,
+                    intent="合成项目目标",
+                    workspace=[str(workspace)],
+                    expected_revision=revision,
+                ),
+            )
+        with self.assertRaises(intent.ProjectAmbiguity) as caught:
+            intent.resolve_project(intent.load_state(self.root), None, str(workspace))
+        message = str(caught.exception)
+        self.assertIn("orders", message)
+        self.assertIn("billing", message)
+        self.assertIn("--project", message)
+        self.assertNotIn("Ambiguous", message)
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        row = next(row for row in report["rows"] if row["step"] == "项目")
+        self.assertFalse(row["ok"])
+        self.assertIn("orders", row["detail"])
+        self.assertNotIn("intent project --name", row["next"])
+
+    def test_a_named_project_that_does_not_own_the_cwd_says_so(self) -> None:
+        """指名了项目、但这个目录登记在别人名下时，要说清归属，而不是笼统一句冲突。"""
+        workspace = Path(self.temporary.name) / "orders-only"
+        workspace.mkdir()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="orders",
+                name="orders",
+                intent="合成项目目标",
+                workspace=[str(workspace)],
+                expected_revision=0,
+            ),
+        )
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="billing",
+                name="billing",
+                intent="合成项目目标",
+                workspace=[],
+                expected_revision=1,
+            ),
+        )
+        with self.assertRaises(intent.ProjectAmbiguity) as caught:
+            intent.resolve_project(
+                intent.load_state(self.root), "billing", str(workspace)
+            )
+        message = str(caught.exception)
+        self.assertIn("orders", message)
+        self.assertIn("billing", message)
+
     def test_init_write_hint_shows_the_authorize_shape(self) -> None:
         """写入关着是设计，但第一次 init 的人得看到到底怎么打开。"""
         self.assertIn("intent authorize --source", intent.INIT_WRITE_HINT)
