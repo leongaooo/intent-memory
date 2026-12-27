@@ -811,6 +811,27 @@ class IntentTests(unittest.TestCase):
         self.assertFalse(beta["already_applied"])
         self.assertEqual(len(intent.load_state(self.root)["rules"]), 2)
 
+    def test_apply_same_sentence_with_new_provenance_also_says_why(self) -> None:
+        """record → apply 是 note 自己指的那条路，同句同样不该静默。"""
+        intent.learn(self.root, feedback(), 0)
+        queued = intent.record(
+            self.root,
+            feedback(
+                statement="  同类问题优先复用已确认判断  ",
+                source={
+                    "type": "explicit_user",
+                    "reference": "另一场对话",
+                    "quote": "以后都这么办。",
+                },
+            ),
+        )
+        applied = intent.apply(self.root, queued["event_id"], 1)
+        self.assertFalse(applied["already_applied"])
+        self.assertIn("已经有了", applied["note"])
+        self.assertIn("supersedes", applied["note"])
+        self.assertEqual(applied["revision"], 2)
+        self.assertEqual(len(intent.load_state(self.root)["rules"]), 1)
+
     def test_learn_recovers_event_after_failed_state_commit(self) -> None:
         with patch.object(intent, "commit_state", side_effect=OSError("interrupted")):
             with self.assertRaises(OSError):

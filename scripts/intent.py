@@ -1254,9 +1254,13 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event.get("event_id") != event_id:
             raise ValueError("Event filename and ID disagree")
         validate_feedback_sources(root, event)
+        duplicate = same_statement_rule(state, event)
         planned = plan_event(state, event)
         commit_state(root, planned)
-        return {"revision": planned["revision"], "already_applied": False}
+        result = {"revision": planned["revision"], "already_applied": False}
+        if duplicate is not None:
+            result["note"] = duplicate_note(duplicate)
+        return result
 
 
 def importer_tools():
@@ -1474,6 +1478,15 @@ def same_statement_rule(state: dict, event: dict) -> dict | None:
     return None
 
 
+def duplicate_note(rule: dict) -> str:
+    """同句判断已存在时给同一句提示：两条路（learn、record→apply）说法必须一致。"""
+    where = f"项目「{rule['project_id']}」" if rule.get("project_id") else "全局"
+    return (
+        f"这句判断库里已经有了（{rule['id']}，{rule.get('kind')}，{where}），"
+        "这次只把出处留档、没再添一条。要改这句，写一条带 supersedes 的事件"
+        "（intent record --input → intent apply）替换它。"
+    )
+
 def learn_example(root: Path) -> dict:
     """第一份判断的模板：字段全填好，只把原话和项目名留给人改。
 
@@ -1617,16 +1630,7 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
             "already_applied": False,
         }
         if duplicate is not None:
-            where = (
-                f"项目「{duplicate['project_id']}」"
-                if duplicate.get("project_id")
-                else "全局"
-            )
-            result["note"] = (
-                f"这句判断库里已经有了（{duplicate['id']}，{duplicate.get('kind')}，{where}），"
-                "这次只把出处留档、没再添一条。要改这句，写一条带 supersedes 的事件"
-                "（intent record --input → intent apply）替换它。"
-            )
+            result["note"] = duplicate_note(duplicate)
         return result
 
 
