@@ -362,6 +362,40 @@ class IntentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             intent.resolve_project(state, None, workspace)
 
+    def test_relative_workspace_is_stored_absolute_and_claims_one_dir_only(self) -> None:
+        """`--workspace .` 原来是「任何目录」：登记时按当时的 cwd 落成绝对路径。"""
+        here = os.getcwd()
+        folder = self.root / "orders"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chdir(folder)
+            intent.register_project(
+                self.root,
+                argparse.Namespace(
+                    id="orders",
+                    name="订单后台",
+                    intent="订单后台",
+                    workspace=["."],
+                    expected_revision=intent.load_state(self.root)["revision"],
+                ),
+            )
+        finally:
+            os.chdir(here)
+        stored = intent.load_state(self.root)["projects"]["orders"]["workspaces"]
+        self.assertEqual(stored, [str(folder)])
+        state = intent.load_state(self.root)
+        self.assertEqual(intent.resolve_project(state, None, str(folder)), "orders")
+        self.assertIsNone(
+            intent.resolve_project(state, None, str(self.root / "unrelated"))
+        )
+
+    def test_relative_workspace_left_in_an_old_store_is_not_a_wildcard(self) -> None:
+        """老库里已经存成 `.` 的条目还原不了原意，宁可不说也不贴错项目。"""
+        self.project("orders", 0)
+        state = intent.load_state(self.root)
+        state["projects"]["orders"]["workspaces"] = ["."]
+        self.assertIsNone(intent.resolve_project(state, None, str(self.root / "elsewhere")))
+
     def test_assess_duplicate_is_advisory_and_defect_keeps_receipt(self) -> None:
         rule_id = intent.learn(self.root, feedback(), 0)["event_id"]
         event = feedback(kind="technical-defect")

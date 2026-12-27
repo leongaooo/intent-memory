@@ -651,6 +651,10 @@ def resolve_project(
     matches = set()
     for candidate_id, project in state["projects"].items():
         for registered in project["workspaces"]:
+            # 老库里可能有登记时没落成绝对路径的条目（如 `.`）：它在匹配时才解析，
+            # 会把任何当前目录都算命中。还原不了原意就跳过，宁可不说也不贴错项目。
+            if not os.path.isabs(os.path.expanduser(str(registered))):
+                continue
             registered = os.path.normcase(os.path.abspath(registered))
             try:
                 if os.path.commonpath([current, registered]) == registered:
@@ -660,6 +664,15 @@ def resolve_project(
     if len(matches) > 1 or (project_id and matches and project_id not in matches):
         raise ValueError("Ambiguous workspace/project mapping; confirm identity")
     return project_id or next(iter(matches), None)
+
+
+def normalize_workspace(path: str | Path) -> str:
+    """登记时就把工作区落成绝对路径。
+
+    存下来的相对路径（最常见的就是 `--workspace .`）要等到匹配时才按当时的进程目录解析，
+    等于把「任何目录」都登记成了这个项目：在别的仓库里跑 hook，照样把这个项目的判断贴出来。
+    """
+    return os.path.abspath(os.path.expanduser(str(path)))
 
 
 def rule_card(rule: dict) -> dict:
@@ -1401,7 +1414,7 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
-            "workspaces": args.workspace,
+            "workspaces": [normalize_workspace(path) for path in args.workspace],
             "updated_at": timestamp(),
         }
         state["revision"] += 1
