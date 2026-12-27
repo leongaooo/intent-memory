@@ -402,8 +402,20 @@ class McpLearnTest(unittest.TestCase):
             mcp.handle_call(self.root, "memory_show", {"id": "e-nope"})
         text = mcp.run_error_text(caught.exception)
         self.assertIn("e-nope", text)
-        self.assertIn("先 intent brief", text)
-        self.assertEqual(text.count("先 intent brief"), 1, text)
+        self.assertIn("先 memory_brief", text)
+        self.assertEqual(text.count("memory_brief"), 1, text)
+        self.assertNotIn("intent brief", text, "MCP 客户端照抄 CLI 命令调不动")
+        self.assertNotIn("--project", text)
+
+    def test_show_that_needs_a_project_speaks_the_mcp_argument(self):
+        self.authorize()
+        self.register_project("orders", "Order desk", 0)
+        rule_id = self.learn(project="orders")["event_id"]
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(self.root, "memory_show", {"id": rule_id})
+        text = mcp.run_error_text(caught.exception)
+        self.assertIn("project=orders", text)
+        self.assertNotIn("--project", text, "参数名要按 MCP 的写法说")
 
     def test_project_scope_needs_a_registered_project(self):
         self.authorize()

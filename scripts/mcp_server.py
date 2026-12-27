@@ -214,6 +214,11 @@ def _default_root() -> Path:
     return Path.home() / ".intent-memory"
 
 
+import re
+
+_PROJECT_FLAG = re.compile(r"加 --project (\S+) 再看")
+
+
 def run_error_text(exc: Exception) -> str:
     """把 CLI 的报错原话交给客户端，别附带 Python 异常类名。
 
@@ -234,6 +239,19 @@ def run_error_text(exc: Exception) -> str:
     if message:
         return message
     return type(exc).__name__
+
+
+def mcp_style_text(text: str) -> str:
+    """CLI 的原话里常带 CLI 的语法（`intent brief`、`--project x`）。客户端照抄会调不动。
+
+    只换这一层说法，不改判断本身；CLI 侧仍由 `intent.py` 说 CLI 的话。
+    """
+    text = text.replace(
+        '先 intent brief 看全部判断，或用 intent search "<关键词>" 找到它的 id',
+        "先 memory_brief 看全部判断（也可以带 query 找关键词）",
+    )
+    text = text.replace("先 intent brief", "先 memory_brief")
+    return _PROJECT_FLAG.sub(lambda m: f"传 project={m.group(1)} 再调", text)
 
 
 def registered_projects(root: Path) -> dict[str, str]:
@@ -341,11 +359,14 @@ def handle_call(root: Path, name: str, args: dict) -> str:
         except RuntimeError as exc:
             text = run_error_text(exc)
             missed = "Item missing or outside the selected project" in text or "没有这个 ID" in text
-            if missed and "先 intent brief" not in text:
-                raise RuntimeError(
-                    f"{text}\n没有这个判断：{'、'.join(ids)}。"
-                    "先 memory_brief 看有哪些 id，或用 intent search \"<关键词>\" 找到它"
-                ) from None
+            if missed:
+                text = mcp_style_text(text)
+                if "memory_brief" not in text:
+                    text = f"{text}\n没有这个判断：{'、'.join(ids)}。先 memory_brief 看有哪些 id"
+                raise RuntimeError(text) from None
+            styled = mcp_style_text(text)
+            if styled != text:
+                raise RuntimeError(styled) from None
             raise with_project_hint(exc, root, project) from None
 
     if name == "memory_check":
