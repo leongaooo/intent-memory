@@ -332,3 +332,57 @@ class WorkspaceMustExistTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, error_text(done))
         self.assertEqual(json.loads(done.stdout)["revision"], 1)
 
+
+
+class UsageWordingTest(unittest.TestCase):
+    """少给参数、给了 flag 没给值、值填错——argparse 的英文原句一律换成人话。
+
+    0.7.32 空库里，`intent record` / `project` / `show` / `review` / `apply` / `outcome`
+    少给参数时统一摊 `usage: intent.py record … intent.py record: error: the following
+    arguments are required: --input`——只有 `learn` 是中文。同一个库，同一个下一步，
+    说法不该分两套。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+
+    def test_missing_required_names_flags_in_chinese(self) -> None:
+        done = run(["record"], self.home, self.work)
+        text = error_text(done)
+        self.assertEqual(done.returncode, 2, text)
+        self.assertIn("还缺一样：--input", text)
+        self.assertNotIn("the following arguments are required", text)
+        self.assertIn("intent learn --example", text)
+
+    def test_two_missing_flags_counted_as_liang(self) -> None:
+        done = run(["project"], self.home, self.work)
+        text = error_text(done)
+        self.assertIn("还缺两样：--name、--intent", text)
+        self.assertNotIn("required:", text)
+
+    def test_flag_without_value_says_it_wants_one(self) -> None:
+        done = run(["gate", "--text"], self.home, self.work)
+        text = error_text(done)
+        self.assertIn("--text 后面要跟一个值", text)
+        self.assertNotIn("expected one argument", text)
+
+    def test_bad_choice_lists_what_is_allowed(self) -> None:
+        done = run(["gate", "--text", "一句话", "--limit", "99"], self.home, self.work)
+        text = error_text(done)
+        self.assertIn("只有这些可选", text)
+        self.assertIn("「99」", text)
+        self.assertNotIn("invalid choice", text)
+
+    def test_no_subcommand_says_what_to_type(self) -> None:
+        done = run([], self.home, self.work)
+        text = error_text(done)
+        self.assertIn("还没说要做什么", text)
+        self.assertIn("intent learn", text)
+        self.assertNotIn("the following arguments are required", text)
+
+    def test_usage_line_does_not_leak_script_name(self) -> None:
+        done = run(["show"], self.home, self.work)
+        text = error_text(done)
+        self.assertNotIn("intent.py", text, "源码树里的 intent.py 不该出现在给人看的用法行里")
+        self.assertIn("intent show", text)

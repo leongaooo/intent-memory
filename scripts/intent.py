@@ -2820,6 +2820,83 @@ def use_utf8_stdio() -> None:
             continue
 
 
+COMMAND_TIPS = {
+    "record": "先写一份事件 JSON，再用 --input 指过去；字段照 `intent learn --example` 那份抄。",
+    "apply": "拿 `intent record` 回给你的 revision 与 event id 来落库。",
+    "outcome": "--input 是这次结果的 JSON，--expected-revision 是库当前那条 revision（`intent check` 里能看到）。",
+    "review": "--reference 写这批反馈来自哪里，比如「2026-12-26 本机对话」。",
+    "project": "--name 是给人看的名字，--intent 写这个项目要做成什么；确认无误再加 --workspace。",
+    "show": "--id 是 `intent brief` / `intent search` 里那个 e-… 或 r-…。",
+    "gate": "--text 后面跟一整句要被闸门检查的话，要用引号包住。",
+    "learn": "写库要三样：--kind、--statement、--reason（再加 --when 说明什么时候适用）。",
+    "asset-show": "--id 是 `intent assets` 列出来的 a-…。",
+    "assets": "不给 --query 就按最近的读；想按问题挑就写一句 --query「…」。",
+}
+
+
+def count_word(count: int) -> str:
+    return {0: "零样", 1: "一样", 2: "两样", 3: "三样", 4: "四样"}.get(
+        count, f"{count} 样"
+    )
+
+
+def display_prog(prog: str) -> str:
+    """源码树里跑时 prog 是 `intent.py record`，装成命令后是 `intent record`。统一按后者说。"""
+    return prog.replace("intent.py", "intent")
+
+
+def usage_error_message(message: str, about: str = "", command: str = "") -> str:
+    """argparse 的英文原句翻成人话。
+
+    只翻三类最常撞到的：少给必填、给了 flag 没给值、值不在可选里。认不出的原句原样交回去，
+    不硬猜——猜错比英文更糟。
+    """
+    required = re.match(r"the following arguments are required: (.+)$", message)
+    if required:
+        names = [name.strip() for name in required.group(1).split(",") if name.strip()]
+        if names == ["command"]:
+            return "还没说要做什么：`intent record`、`intent learn`、`intent check` 这类子命令名要写一个。"
+        line = f"还缺{count_word(len(names))}：{'、'.join(names)}。"
+        tip = COMMAND_TIPS.get(command) or about
+        if tip:
+            line += f"\n  {tip}"
+        return line
+    one_value = re.match(r"argument (\S+): expected one argument$", message)
+    if one_value:
+        flag = one_value.group(1)
+        tip = COMMAND_TIPS.get(command)
+        line = f"{flag} 后面要跟一个值，这次没给。"
+        if tip:
+            line += f"\n  {tip}"
+        return line
+    # 3.10 的原句给的值不带引号（`invalid choice: 99 (choose from 1, 2, …)`），3.12 带，
+    # 所以两条都认，取值时再去一层引号。
+    bad_choice = re.match(
+        r"argument (\S+): invalid choice: ['\"]?(.+?)['\"]? \(choose from (.+)\)$", message
+    )
+    if bad_choice:
+        flag, given, options = bad_choice.group(1), bad_choice.group(2), bad_choice.group(3)
+        picked = re.findall(r"'([^']*)'", options) or [
+            item.strip() for item in options.split(",") if item.strip()
+        ]
+        line = f"{flag} 只有这些可选：{'、'.join(picked)}；给的是「{given}」。"
+        return line
+    return message
+
+
+class IntentParser(argparse.ArgumentParser):
+    """把 argparse 的英文报错换成中文；结构（用法行、退出码 2）保持 argparse 原样。"""
+
+    def error(self, message: str) -> None:
+        words = self.prog.split()
+        command = words[-1] if words else ""
+        line = usage_error_message(message, self.description or "", command)
+        # 用法行留着（它是结构，不是散文），但 `intent.py record` 要写成装好后的 `intent record`。
+        self.prog = display_prog(self.prog)
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: {line}\n")
+
+
 def main() -> int:
     use_utf8_stdio()
     if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
@@ -2835,7 +2912,7 @@ def main() -> int:
         except ImportError:
             from hook_context import main as hook_main
         return hook_main(sys.argv[2:])
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = IntentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"intent-memory {own_version()}")
     parser.add_argument("--root", type=Path, default=default_root())
     commands = parser.add_subparsers(dest="command", required=True)
