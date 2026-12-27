@@ -158,3 +158,70 @@ class DeletedWorkingDirectoryTest(unittest.TestCase):
         self.assertIn("--cwd", project["next"])
         self.assertIn("当前目录不存在", report["verdict"])
 
+
+
+class InputFileWordingTest(unittest.TestCase):
+    """`--input` 读不到时别把 OS 原话摊给人：说清是哪一类问题、下一步在哪。"""
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        done = run(["init"], self.home, self.work)
+
+    def test_missing_file_says_which_command_makes_one(self) -> None:
+        done = run(["record", "--input", "/nope.json"], self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("这个输入文件不存在：/nope.json", text)
+        self.assertIn("intent learn --example", text)
+        self.assertNotIn("[Errno 2]", text)
+        self.assertNotIn("Traceback", text)
+
+    def test_learn_missing_file_points_at_flags_too(self) -> None:
+        done = run(
+            ["learn", "--input", "/nope.json", "--expected-revision", "0"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("这个输入文件不存在", text)
+        self.assertIn("--statement", text)
+
+    def test_empty_object_says_kind_is_missing(self) -> None:
+        target = self.work / "empty.json"
+        target.write_text("{}", encoding="utf-8")
+        done = run(["record", "--input", str(target)], self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("没写 kind", text)
+        self.assertIn("preference", text)
+        self.assertNotIn("Unknown event kind", text)
+
+    def test_unknown_kind_names_what_is_allowed(self) -> None:
+        target = self.work / "badkind.json"
+        target.write_text('{"kind": "x"}', encoding="utf-8")
+        done = run(["record", "--input", str(target)], self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("kind 不认识：x", text)
+        self.assertIn("project-decision", text)
+
+    def test_broken_json_names_the_line(self) -> None:
+        target = self.work / "broken.json"
+        target.write_text('{\n "kind": "preference",\n}\n', encoding="utf-8")
+        done = run(["record", "--input", str(target)], self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("不是合法 JSON", text)
+        self.assertIn("行", text)
+        self.assertIn("逗号", text)
+
+    def test_top_level_must_be_object(self) -> None:
+        target = self.work / "array.json"
+        target.write_text("[1, 2]", encoding="utf-8")
+        done = run(["assess", "--input", str(target)], self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("顶层不是 JSON 对象", text)
+        self.assertIn("list", text)

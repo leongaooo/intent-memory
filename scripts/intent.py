@@ -127,6 +127,47 @@ def read_json(path: Path) -> dict:
     return value
 
 
+def input_json(value: object, hint: str) -> dict:
+    """读 --input 指的那份 JSON；读不到就说清是哪一类问题、下一步在哪。
+
+    直接抛 `[Errno 2] No such file or directory: '/nope.json'` 时，人只知道
+    "文件没找到"，不知道命令要的是一个 JSON 文件、更不知道怎么写一份。
+    """
+    if isinstance(value, Path):
+        path = value.expanduser()
+    elif isinstance(value, str) and value.strip():
+        path = Path(value).expanduser()
+    else:
+        raise ValueError(f"--input 后面要给一个 JSON 文件路径。\n  {hint}")
+    if path.is_dir():
+        raise ValueError(f"--input 给的是一个目录：{path}\n  要的是文件。{hint}")
+    if not path.exists():
+        raise ValueError(f"这个输入文件不存在：{path}\n  {hint}")
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError as error:
+        raise ValueError(
+            f"这个输入文件读不出来：{path}（{error.strerror or error}）\n"
+            "  检查权限，或换一份文件再试。"
+        )
+    if not text.strip():
+        raise ValueError(f"这个输入文件是空的：{path}\n  {hint}")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"这个输入文件不是合法 JSON：{path}"
+            f"（第 {error.lineno} 行第 {error.colno} 列：{error.msg}）\n"
+            "  常见原因：末尾多了逗号、字符串少了引号、用了中文引号。"
+        )
+    if not isinstance(data, dict):
+        raise ValueError(
+            f"这个输入文件顶层不是 JSON 对象：{path}"
+            f"（读到的是 {type(data).__name__}）\n  命令要的是一个花括号包起来的对象。"
+        )
+    return data
+
+
 def json_bytes(value: dict) -> bytes:
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
@@ -143,10 +184,24 @@ def require_id(value: object, name: str) -> None:
         raise ValueError(f"Invalid {name}; use lowercase letters, numbers and hyphens")
 
 
+def kind_message(value: object) -> str:
+    """kind 写错时点名能用哪些；没写 kind 时别让人以为是拼错了词。"""
+    choices = "、".join(sorted(KINDS))
+    if value is None:
+        return (
+            f"这条事件没写 kind（要写明是哪一类：{choices}）。\n"
+            "  看一份带 kind 的样子：intent learn --example"
+        )
+    return (
+        f"kind 不认识：{value}。能用的是 {choices}。\n"
+        "  看一份带 kind 的样子：intent learn --example"
+    )
+
+
 def validate_event(event: dict) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
     if event.get("kind") not in KINDS:
-        raise ValueError("Unknown event kind")
+        raise ValueError(kind_message(event.get("kind")))
     if event.get("operation", "upsert") not in {"upsert", "withdraw"}:
         raise ValueError("Unknown operation")
     if event.get("scope") not in {"global", "project"}:
@@ -204,7 +259,7 @@ def validate_event(event: dict) -> None:
 def validate_query(event: dict) -> None:
     """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。"""
     if event.get("kind") not in KINDS:
-        raise ValueError("Unknown event kind")
+        raise ValueError(kind_message(event.get("kind")))
     if event.get("scope") not in {"global", "project"}:
         raise ValueError("scope must be global or project")
     if event["scope"] == "project":
@@ -2957,7 +3012,10 @@ def main() -> int:
         elif args.command in {"asset-save", "asset-use"}:
             result = save_capability_input(
                 root,
-                read_json(args.input),
+                input_json(
+                    args.input,
+                    "先写一个资产 JSON 放进去（字段见 docs/references/capabilities.md）。",
+                ),
                 args.expected_revision,
                 usage=args.command == "asset-use",
             )
@@ -3012,13 +3070,24 @@ def main() -> int:
                     "asset": matches[0],
                 }
         elif args.command == "record":
-            result = record(root, read_json(args.input))
+            result = record(
+                root,
+                input_json(
+                    args.input,
+                    "先写一个事件 JSON 放进去：intent learn --example 打出来的那份就能改。",
+                ),
+            )
         elif args.command == "import":
             if args.import_command == "scan":
                 result = import_scan(root, args.sources, args.project, args.out)
             else:
                 result = import_apply(
-                    root, read_json(args.input), args.expected_revision
+                    root,
+                    input_json(
+                        args.input,
+                        "先在别处 intent import scan --from <目录> --out <文件> 生成一份，再来 apply。",
+                    ),
+                    args.expected_revision,
                 )
         elif args.command == "apply":
             result = apply(root, args.event, args.expected_revision)
@@ -3033,9 +3102,20 @@ def main() -> int:
                     "flags (--statement --reason --when --except --quote), or --example"
                 )
             else:
-                result = learn(root, read_json(args.input), args.expected_revision)
+                result = learn(
+                    root,
+                    input_json(
+                        args.input,
+                        "先写一份事件 JSON：intent learn --example 打出来的那份；"
+                        "或者不用文件，直接用 --statement/--reason/--when/--except/--quote。",
+                    ),
+                    args.expected_revision,
+                )
         elif args.command == "outcome":
-            event = read_json(args.input)
+            event = input_json(
+                args.input,
+                "先写一个 application 事件（带 assessment）：intent learn --example 能看出字段写法。",
+            )
             if event.get("kind") != "application" or "assessment" not in event:
                 raise ValueError("outcome requires application with assessment")
             result = learn(root, event, args.expected_revision)
@@ -3085,7 +3165,14 @@ def main() -> int:
                 result = show_items(state, events, args.id, args.project)
             else:
                 result = assess_feedback(
-                    state, events, read_json(args.input), args.limit
+                    state,
+                    events,
+                    input_json(
+                        args.input,
+                        "先写一条用来查重的判断（至少 statement 和 source）："
+                        "intent learn --example 能看出字段写法。",
+                    ),
+                    args.limit,
                 )
         elif args.command == "review":
             result = review(root, args.reference, args.event)
