@@ -65,12 +65,14 @@ Every candidate carries `matched_in`: `statement`, `reason`, `condition`, or `ex
 
 The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results; the [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
 
-**Adding your own job takes one file.** Four of the eleven presets came from other people (QA, legal, AI product intern, data analyst, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
+**Adding your own job is one file, plus one card.** Four of the eleven presets came from other people (QA, legal, AI product intern, data analyst, each merged with the author's name on the commit). `new_preset.py` prints the three snippets to paste into `evals/playground_lab.py` — the scenario, the third ending, the keywords. Fill them in, run the check: it runs a real `assess` per task and names the ones that miss.
 
 ```bash
 python -X utf8 evals/new_preset.py --key nurse --role 护士 --sub 排班
 python -X utf8 evals/new_preset.py --check nurse
 ```
+
+The role card on the playground page is hand-built (`docs/playground.template.html`), not generated from the snippet. Say so in the PR and we will add it, or open an issue and we do it — the scenario is usable before the card exists.
 
 **Against Mem0, Zep and Cognee, on one axis only.** Those projects answer "which memory is relevant?" — retrieval over facts and preferences, at scale, often with a graph or a service behind it. This one answers a narrower question: "does the thing we decided still apply here, and what did we replace it with?" It does not compete on recall. If you want a benchmark number, run ours and theirs on the same corpus; we will lose most of them, because we store a few hundred judgments, not millions of facts.
 
