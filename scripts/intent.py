@@ -316,7 +316,8 @@ def plan_event(state: dict, event: dict) -> dict:
         old["closed_by_event"] = event["event_id"]
         if operation != "withdraw":
             old["superseded_by"] = event["event_id"]
-    if operation != "withdraw" and event["kind"] in RULE_KINDS:
+    duplicate = same_statement_rule(result, event)
+    if operation != "withdraw" and event["kind"] in RULE_KINDS and duplicate is None:
         rule = {
             **deepcopy(event),
             "id": event["event_id"],
@@ -1449,6 +1450,30 @@ def event_content(event: dict) -> dict:
     }
 
 
+def same_statement_rule(state: dict, event: dict) -> dict | None:
+    """同一个项目里已经有同一句判断时，把那条找出来。
+
+    出处（reference/quote）换一句，内容哈希就不同，learn 会当成新事件——于是同一句
+    规矩在 brief 里出现两遍，既白占预算又让这条显得比别条更重。这里按「项目 + 句子」
+    查一次，查到就不再新增，只说清它在库里是哪条、要改该走哪条路。
+    """
+    if event.get("operation") == "withdraw" or event.get("supersedes"):
+        return None
+    if event.get("kind") not in RULE_KINDS:
+        return None
+    statement = " ".join(str(event.get("statement") or "").split())
+    if not statement:
+        return None
+    for rule in state.get("rules") or []:
+        if rule.get("status") not in {"active", "candidate"}:
+            continue
+        if rule.get("project_id") != event.get("project_id"):
+            continue
+        if " ".join(str(rule.get("statement") or "").split()) == statement:
+            return rule
+    return None
+
+
 def learn_example(root: Path) -> dict:
     """第一份判断的模板：字段全填好，只把原话和项目名留给人改。
 
@@ -1579,17 +1604,30 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
                 "recorded_at": timestamp(),
             }
         validate_feedback_sources(root, saved)
+        duplicate = same_statement_rule(state, saved)
         planned = plan_event(state, saved)
         if is_new:
             inbox.mkdir(exist_ok=True)
             path = safe_path(root, inbox / f"{saved['event_id']}.json")
             publish_new(path, json_bytes(saved))
         commit_state(root, planned)
-        return {
+        result = {
             "event_id": saved["event_id"],
             "revision": planned["revision"],
             "already_applied": False,
         }
+        if duplicate is not None:
+            where = (
+                f"项目「{duplicate['project_id']}」"
+                if duplicate.get("project_id")
+                else "全局"
+            )
+            result["note"] = (
+                f"这句判断库里已经有了（{duplicate['id']}，{duplicate.get('kind')}，{where}），"
+                "这次只把出处留档、没再添一条。要改这句，写一条带 supersedes 的事件"
+                "（intent record --input → intent apply）替换它。"
+            )
+        return result
 
 
 def review(root: Path, reference: str, required_events: list[str]) -> dict:
