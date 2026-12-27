@@ -98,7 +98,7 @@ def render(project_id: str | None, revision: int, project: list[dict], globals_:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root")
-    parser.add_argument("--cwd", default=os.getcwd())
+    parser.add_argument("--cwd", default=None, help="会话所在目录，默认当前目录")
     parser.add_argument("--limit", type=int, default=6)
     parser.add_argument("--global", dest="global_limit", type=int, default=3)
     parser.add_argument("--max-chars", type=int, default=1200)
@@ -111,7 +111,8 @@ def main(argv: list[str] | None = None) -> int:
         if root is None:
             return 0
         state = intent.load_state(root)
-        project_id = intent.resolve_project(state, None, args.cwd)
+        here = args.cwd or intent.directory_or_explain()
+        project_id = intent.resolve_project(state, None, str(here))
         if not project_id:
             return 0
         project, globals_ = active_rules(state, project_id)

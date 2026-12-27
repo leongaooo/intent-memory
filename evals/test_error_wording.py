@@ -10,6 +10,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -19,6 +22,8 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "intent.py"
+sys.path.insert(0, str(SCRIPT.parent))
+intent = importlib.import_module("intent")
 
 
 def run(args: list[str], home: Path, cwd: Path) -> subprocess.CompletedProcess:
@@ -90,3 +95,66 @@ class ErrorWordingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class DeletedWorkingDirectoryTest(unittest.TestCase):
+    """shell 停在已删目录里：0.7.32 连 `intent --version` 都死在 traceback。
+
+    原来 `hook --cwd` 的默认值在建 parser 时就求值（`default=os.getcwd()`），
+    `os.getcwd()` 抛 FileNotFoundError，argparse 还没轮到，整条 CLI 先炸；
+    `check` 也拿不到目录，只能一路抛下去。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+
+    @contextlib.contextmanager
+    def deleted_directory(self):
+        """进一个「建好又删掉」的目录，出来时回到原来的目录。"""
+        saved = os.getcwd()
+        scratch = Path(tempfile.mkdtemp())
+        os.chdir(scratch)
+        os.rmdir(scratch)
+        try:
+            yield
+        finally:
+            os.chdir(saved)
+
+    def test_version_survives_a_deleted_directory(self) -> None:
+        with self.deleted_directory():
+            out = io.StringIO()
+            saved = sys.argv
+            sys.argv = ["intent", "--version"]
+            try:
+                with self.assertRaises(SystemExit) as caught:
+                    with contextlib.redirect_stdout(out):
+                        intent.main()
+            finally:
+                sys.argv = saved
+        code = caught.exception.code
+        self.assertEqual(code, 0)
+        self.assertIn("intent-memory", out.getvalue())
+        self.assertNotIn("Traceback", out.getvalue())
+
+    def test_commands_that_need_a_directory_name_the_fix(self) -> None:
+        with self.deleted_directory():
+            with self.assertRaises(ValueError) as caught:
+                intent.directory_or_explain()
+        text = str(caught.exception)
+        self.assertIn("当前目录已经不存在了", text)
+        self.assertIn("先 cd 到一个存在的目录", text)
+        self.assertNotIn("Traceback", text)
+
+    def test_check_says_the_directory_is_gone_instead_of_faking_ok(self) -> None:
+        run(["init"], self.home, self.work)
+        run(["authorize", "--source", "chat", "--quote", "记一下"], self.home, self.work)
+        with self.deleted_directory():
+            report = intent.integration_report(self.home)
+        steps = [row["step"] for row in report["rows"]]
+        self.assertEqual(steps, ["库", "项目", "钩子", "技能"])
+        project = next(row for row in report["rows"] if row["step"] == "项目")
+        self.assertFalse(project["ok"])
+        self.assertIn("当前目录已经不存在了", project["detail"])
+        self.assertIn("--cwd", project["next"])
+        self.assertIn("当前目录不存在", report["verdict"])
+

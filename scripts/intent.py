@@ -1195,6 +1195,31 @@ def project_command(name: str, here: Path | str) -> str:
     )
 
 
+def current_directory() -> Path | None:
+    """取当前目录；shell 停在已删目录里时 `os.getcwd()` 会抛 FileNotFoundError。
+
+    `hook --cwd` 的默认值在**建 parser 的时候**就求值了，所以原来在已删目录里连
+    `intent --version` 都活不下来：先抛一段 Python traceback，argparse 还没轮到。
+    能拿到就返回，拿不到就返回 None，由调用它的那条命令自己决定是「不需要目录」还是
+    「这条命令确实要目录，说一句人话」。
+    """
+    try:
+        return Path(os.getcwd())
+    except OSError:
+        return None
+
+
+def directory_or_explain() -> Path:
+    """要目录的命令（import scan、hook）在已删目录里说清是什么事，别甩 traceback。"""
+    directory = current_directory()
+    if directory is None:
+        raise ValueError(
+            "当前目录已经不存在了（shell 还停在删掉的目录里）。\n"
+            "  先 cd 到一个存在的目录，再跑 intent。"
+        )
+    return directory
+
+
 def first_run_hint(cwd: Path) -> str | None:
     """init 之后最该做的两步，把占位符填成真名。
 
@@ -1291,7 +1316,8 @@ def import_scan(
     state = load_state(root)
     project_id = resolve_project(state, project, None)
     scope = "project" if project_id else "global"
-    result = tools.scan_paths(sources or [Path.cwd()], Path.cwd())
+    base = directory_or_explain()
+    result = tools.scan_paths(sources or [base], base)
     active = [
         rule
         for rule in state["rules"]
@@ -1820,7 +1846,7 @@ def integration_report(
     四行分别是库、项目、钩子、技能；前三行决定能不能用，技能一行只说明
     有没有装文档（走 MCP 的宿主不需要它）。结论固定一句话，给下一次动作。
     """
-    here = Path(cwd or os.getcwd())
+    here = Path(cwd) if cwd else current_directory()
     rows: list[dict] = []
     try:
         store = check(root, repair=repair)
@@ -1856,6 +1882,30 @@ def integration_report(
 
     state = load_state(root)
     ambiguous = False
+    if here is None:
+        # 站在已经删掉的目录里：四行表里「项目」那行没法判，先说哪件事卡住了，
+        # 别让人对着一个假 ok 去猜钩子为什么不输出。
+        rows.append(
+            {
+                "step": "项目",
+                "ok": False,
+                "detail": "当前目录已经不存在了（shell 还停在删掉的目录里）",
+                "next": "先 cd 到一个存在的目录，再 intent check（或用 --cwd 指一个目录）",
+            }
+        )
+        rows.append(
+            {
+                "step": "钩子",
+                "ok": False,
+                "detail": "当前目录不存在，钩子没有可认的项目",
+                "next": "先 cd 到一个存在的目录，再 intent check",
+            }
+        )
+        brief = "当前目录不存在"
+        return {
+            "rows": rows + [skill_row(dirs)],
+            "verdict": f"不可用：项目（{brief}）",
+        }
     try:
         project_id, project_error = resolve_project(state, None, str(here)), ""
     except ProjectAmbiguity as error:
@@ -1903,6 +1953,18 @@ def integration_report(
             }
         )
 
+    rows.append(skill_row(dirs))
+
+    blocked = [row for row in rows if row["ok"] is False]
+    if blocked:
+        verdict = f"不可用：{blocked[0]['step']}（{blocked[0]['detail']}）"
+    else:
+        verdict = "可用：库、项目、钩子都通了"
+    return {"rows": rows, "verdict": verdict}
+
+
+def skill_row(dirs: list[Path] | None = None) -> dict:
+    """「技能」那一行：装了哪份、版本跟不跟得上；只说明文档，不影响能不能用。"""
     version = own_version()
     found = next(
         (
@@ -1913,35 +1975,23 @@ def integration_report(
         None,
     )
     if found is None:
-        rows.append(
-            {
-                "step": "技能",
-                "ok": None,
-                "detail": "没装（只用 MCP 的宿主不需要）",
-                "next": "intent install-skill",
-            }
-        )
-    else:
-        installed = skill_version(found) or "未知版本"
-        same = installed == version
-        detail = f"{found}，{installed}（本机 {version}）"
-        if not same:
-            detail += "，版本落后"
-        rows.append(
-            {
-                "step": "技能",
-                "ok": True,
-                "detail": detail,
-                "next": "" if same else "intent install-skill",
-            }
-        )
-
-    blocked = [row for row in rows if row["ok"] is False]
-    if blocked:
-        verdict = f"不可用：{blocked[0]['step']}（{blocked[0]['detail']}）"
-    else:
-        verdict = "可用：库、项目、钩子都通了"
-    return {"rows": rows, "verdict": verdict}
+        return {
+            "step": "技能",
+            "ok": None,
+            "detail": "没装（只用 MCP 的宿主不需要）",
+            "next": "intent install-skill",
+        }
+    installed = skill_version(found) or "未知版本"
+    same = installed == version
+    detail = f"{found}，{installed}（本机 {version}）"
+    if not same:
+        detail += "，版本落后"
+    return {
+        "step": "技能",
+        "ok": True,
+        "detail": detail,
+        "next": "" if same else "intent install-skill",
+    }
 
 
 def skill_dirs() -> list[Path]:
@@ -2280,7 +2330,13 @@ def gate(
         project_id = sorted(state.get("projects") or {})[0] if state.get("projects") else None
     if project_id and project_id not in state["projects"]:
         raise ValueError(project_lookup_hint(state, project_id))
-    project = resolve_project(state, project_id, os.getcwd())
+    here = current_directory()
+    if here is None and not project_id:
+        raise ValueError(
+            "当前目录已经不存在了（shell 还停在删掉的目录里）。\n"
+            "  先 cd 到一个存在的目录，或加 --project <id>。"
+        )
+    project = resolve_project(state, project_id, str(here) if here else None)
     proposal = {
         "kind": "project-decision" if project else "preference",
         "operation": "upsert",
@@ -2733,7 +2789,7 @@ def main() -> int:
     hook = add_command("hook", "打印当前目录的项目判断（只读，给会话钩子用）")
     # 参数得逐个认下来：写成 REMAINDER 时 `intent --root <库> hook --json`
     # 会被 argparse 判成 unrecognized arguments（宿主配置里 --root 在前很常见）。
-    hook.add_argument("--cwd", default=os.getcwd())
+    hook.add_argument("--cwd", default=None, help="会话所在目录，默认当前目录")
     hook.add_argument("--json", action="store_true")
     hook.add_argument("--debug", action="store_true")
     hook.add_argument("--limit", type=int, default=6)
@@ -2893,7 +2949,8 @@ def main() -> int:
                 authorization = {}
             if authorization.get("enabled") is not True:
                 print(INIT_WRITE_HINT, file=sys.stderr)
-            hint = first_run_hint(Path.cwd())
+            here = current_directory()
+            hint = first_run_hint(here) if here else ""
             if hint and sys.stderr.isatty() and not os.environ.get("INTENT_NO_TIPS"):
                 print(hint, file=sys.stderr)
             result = {"revision": revision}
@@ -3006,12 +3063,13 @@ def main() -> int:
                 # 站在已登记的仓库里问 brief，就该按这个仓库答；不然项目相关的
                 # 判断一条都不出现，人只会以为库里没东西。--project 明确指名时
                 # 不拿当前目录去冲撞它。
+                here = current_directory()
                 project_id = resolve_project(
                     state,
                     args.project,
-                    args.workspace if args.workspace else (
-                        None if args.project else os.getcwd()
-                    ),
+                    args.workspace
+                    if args.workspace
+                    else (None if args.project else (str(here) if here else None)),
                 )
                 if project_id is None and sys.stderr.isatty():
                     print(
@@ -3092,7 +3150,12 @@ def main() -> int:
                 from .hook_context import main as hook_main
             except ImportError:
                 from hook_context import main as hook_main
-            forwarded = ["--root", str(root), "--cwd", args.cwd]
+            forwarded = [
+                "--root",
+                str(root),
+                "--cwd",
+                args.cwd or str(directory_or_explain()),
+            ]
             if args.json:
                 forwarded.append("--json")
             if args.debug:
