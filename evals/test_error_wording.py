@@ -440,3 +440,181 @@ class ReportPathWordingTest(unittest.TestCase):
         text = error_text(done)
         self.assertIn("import scan --out", text)
         self.assertNotIn("intent record", text, "import apply 与顶层 apply 不是同一件事")
+
+class EventJsonWordingTest(unittest.TestCase):
+    """手写一份事件 JSON 交给 `intent record` 时，报错别报他从没写过的内部字段名。
+
+    0.7.33 空库逐条撞到：scope 没写和写错回同一句英文；`"when"` 写成字符串回
+    `conditions must be a non-empty list`（`conditions` 是 `intent learn --example`
+    里才出现的词，而 CLI 上这一步叫 `--when`）；出处写在顶层回 `Unknown source type`。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        done = run(["init"], self.home, self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        done = run(
+            ["authorize", "--source", "2026-12-25 的对话", "--quote", "以后订单列表就按 50 条"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def record(self, event: dict) -> subprocess.CompletedProcess:
+        path = self.work / "ev.json"
+        path.write_text(json.dumps(event, ensure_ascii=False), encoding="utf-8")
+        return run(["record", "--input", str(path)], self.home, self.work)
+
+    def failed(self, event: dict) -> str:
+        done = self.record(event)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        return error_text(done)
+
+    def test_missing_scope_names_the_key_and_both_values(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+            }
+        )
+        self.assertIn("没写 scope", text)
+        self.assertIn("global", text)
+        self.assertIn("project", text)
+        self.assertNotIn("scope must be", text)
+
+    def test_wrong_scope_names_the_value_that_was_given(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "team",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+            }
+        )
+        self.assertIn("team", text)
+        self.assertIn("不认识", text)
+
+    def test_when_as_text_says_it_is_conditions_and_an_array(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+                "when": "改接口前",
+            }
+        )
+        self.assertIn("conditions", text)
+        self.assertIn("数组", text)
+        self.assertIn("--when", text)
+        self.assertNotIn("must be a non-empty list", text)
+
+    def test_except_as_text_says_it_is_exclusions(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+                "conditions": ["改接口前"],
+                "except": "导出一次性全量",
+            }
+        )
+        self.assertIn("exclusions", text)
+        self.assertIn("--except", text)
+
+    def test_top_level_reference_and_quote_say_to_wrap_in_source(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+                "conditions": ["改接口前"],
+                "exclusions": ["导出一次性全量"],
+                "reference": "2026-12-25 的对话",
+                "quote": "以后订单列表就按 50 条",
+            }
+        )
+        self.assertIn("source", text)
+        self.assertIn("explicit_user", text)
+        self.assertNotIn("Unknown source type", text)
+
+    def test_wrong_source_type_lists_the_three_choices(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+                "conditions": ["改接口前"],
+                "exclusions": ["导出一次性全量"],
+                "source": {
+                    "type": "phone",
+                    "reference": "2026-12-25 的对话",
+                    "quote": "以后订单列表就按 50 条",
+                },
+            }
+        )
+        self.assertIn("phone", text)
+        for choice in ("explicit_user", "observed", "inferred"):
+            self.assertIn(choice, text)
+
+    def test_missing_reason_says_what_reason_is(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单后台先拆一层",
+                "conditions": ["改接口前"],
+                "exclusions": ["导出一次性全量"],
+                "source": {
+                    "type": "explicit_user",
+                    "reference": "2026-12-25 的对话",
+                    "quote": "以后订单列表就按 50 条",
+                },
+            }
+        )
+        self.assertIn("缺 reason", text)
+        self.assertNotIn("Missing non-empty text", text)
+
+    def test_blank_item_in_a_list_names_which_one(self) -> None:
+        text = self.failed(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单后台先拆一层",
+                "reason": "耦合太重",
+                "conditions": ["改接口前", "  "],
+                "exclusions": ["导出一次性全量"],
+                "source": {
+                    "type": "explicit_user",
+                    "reference": "2026-12-25 的对话",
+                    "quote": "以后订单列表就按 50 条",
+                },
+            }
+        )
+        self.assertIn("第 2 项", text)
+
+    def test_a_well_formed_event_still_records(self) -> None:
+        done = self.record(
+            {
+                "kind": "preference",
+                "scope": "global",
+                "statement": "订单列表默认每页 50 条",
+                "reason": "运营按 50 条核对过导出模板",
+                "conditions": ["列表页与导出共用同一分页"],
+                "exclusions": ["导出一次性全量"],
+                "source": {
+                    "type": "explicit_user",
+                    "reference": "2026-12-25 的对话",
+                    "quote": "以后订单列表就按 50 条",
+                },
+            }
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        payload = json.loads(done.stdout)
+        self.assertTrue(payload.get("event_id") or payload.get("event"))
+

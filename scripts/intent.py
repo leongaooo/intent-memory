@@ -199,6 +199,123 @@ def kind_message(value: object) -> str:
     )
 
 
+
+SOURCE_TYPES = {
+    "explicit_user": "你本人说的",
+    "observed": "你观察到的",
+    "inferred": "我推断的",
+}
+
+
+def scope_message(value: object) -> str:
+    """scope 没写和写错是两回事：前者要告诉他写哪个键，后者要列出两个取值。"""
+    if value is None:
+        return (
+            "这条事件没写 scope（它管到哪一层）：跨项目都成立写 \"scope\": \"global\"；"
+            "只在一个项目里成立写 \"scope\": \"project\"，并配上 \"project_id\"。"
+        )
+    return (
+        f"scope 不认识：{value}。只能是 global（跨项目都成立）或 project（配 project_id）。"
+    )
+
+
+def event_list_message(
+    event: dict, name: str, alias: str, example: str, why: str
+) -> str:
+    """JSON 里 conditions / exclusions 是数组，而 learn 的 --when / --except 是字符串。
+
+    照着 CLI 写 JSON 的人会把键名一起搬过来，这里认出别名并给出换名的写法，
+    而不是甩一句 `conditions must be a non-empty list`（那是他从没见过的词）。
+    """
+    value = event.get(name)
+    if value is None and alias in event:
+        return (
+            f"JSON 里「{why}」这一步叫 {name}，是个数组；把 \"{alias}\" 换名成 \"{name}\" 并写成列表，"
+            f"例如 \"{name}\": [\"{example}\"]。\n"
+            f"  `intent learn --{alias}` 给的那串文字，到这里就是列表里的一项。"
+        )
+    if isinstance(value, str):
+        return (
+            f"{name} 要写成数组，不能是一个字符串：\"{name}\": [\"{example}\"]。"
+        )
+    if value is None:
+        return f"这条事件缺 {name}：{why}，至少写一项，例如 \"{name}\": [\"{example}\"]。"
+    return f"{name} 是空数组：{why}，至少写一项。"
+
+
+def require_event_text(event: dict, name: str, why: str) -> str:
+    value = event.get(name)
+    if value is None:
+        raise ValueError(f"这条事件缺 {name}：{why}。")
+    if not isinstance(value, str):
+        raise ValueError(f"{name} 要写成一整句文字：{why}。")
+    if not value.strip():
+        raise ValueError(f"{name} 是空的：{why}。")
+    return value
+
+
+def require_event_list(event: dict, name: str, alias: str, example: str, why: str) -> None:
+    value = event.get(name)
+    if value is None or isinstance(value, str) or not value:
+        raise ValueError(event_list_message(event, name, alias, example, why))
+    if not isinstance(value, list):
+        raise ValueError(f"{name} 要写成数组：\"{name}\": [\"{example}\"]。")
+    blanks = [
+        index + 1
+        for index, item in enumerate(value)
+        if not isinstance(item, str) or not item.strip()
+    ]
+    if blanks:
+        where = "、".join(str(index) for index in blanks)
+        raise ValueError(
+            f"{name} 里第 {where} 项是空的：每一项都要是一句完整的话，例如 \"{example}\"。"
+        )
+
+
+def require_source(event: dict, strict: bool = True) -> dict:
+    """出处那三样在 CLI 里是三个 flag，在 JSON 里要包一层 source。
+
+    `strict=False` 是给查重用的：`assess` 这类先问「这句话定过没有」的调用只要
+    来源类型，reference / quote 可以还没有（原口径没要求，这里不收紧）。
+    """
+    source = event.get("source")
+    if not isinstance(source, dict):
+        loosed = [key for key in ("reference", "quote") if key in event]
+        if loosed:
+            raise ValueError(
+                "出处要包一层 source：把顶层的 "
+                + " / ".join(loosed)
+                + " 收进去，例如 \"source\": {\"type\": \"explicit_user\", "
+                "\"reference\": \"2026-12-25 的对话\", \"quote\": \"以后订单列表就按 50 条\"}。\n"
+                "  type 只能是 explicit_user（你本人说的）、observed（你观察到的）、inferred（我推断的）。"
+            )
+        raise ValueError(
+            "这条事件缺 source（这句话是从哪来的）：例如 \"source\": {\"type\": "
+            "\"explicit_user\", \"reference\": \"2026-12-25 的对话\", \"quote\": "
+            "\"以后订单列表就按 50 条\"}。"
+        )
+    style = source.get("type")
+    if style not in SOURCE_TYPES:
+        choices = "、".join(
+            f"{name}（{why}）" for name, why in SOURCE_TYPES.items()
+        )
+        if style is None:
+            raise ValueError(f"source 里缺 type：只能是 {choices}。")
+        raise ValueError(f"source.type 不认识：{style}。只能是 {choices}。")
+    if not strict:
+        return source
+    for name, why in (
+        ("reference", "这句话是从哪来的，比如「2026-12-25 的对话」"),
+        ("quote", "你当时的原话，要原样抄，别改写"),
+    ):
+        value = source.get(name)
+        if value is None:
+            raise ValueError(f"source 里缺 {name}：{why}。")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"source.{name} 是空的：{why}。")
+    return source
+
+
 def validate_event(event: dict) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
     if event.get("kind") not in KINDS:
@@ -206,7 +323,7 @@ def validate_event(event: dict) -> None:
     if event.get("operation", "upsert") not in {"upsert", "withdraw"}:
         raise ValueError("Unknown operation")
     if event.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
+        raise ValueError(scope_message(event.get("scope")))
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
@@ -216,22 +333,17 @@ def validate_event(event: dict) -> None:
         )
     if event["kind"] == "project-decision" and event["scope"] != "project":
         raise ValueError("Project decision must stay project-scoped")
-    for name in ("statement", "reason"):
-        require_text(event.get(name), name)
-    for name in ("conditions", "exclusions"):
-        if not isinstance(event.get(name), list) or not event[name]:
-            raise ValueError(f"{name} must be a non-empty list")
-        for item in event[name]:
-            require_text(item, name)
-    source = event.get("source")
-    if not isinstance(source, dict) or source.get("type") not in {
-        "explicit_user",
-        "observed",
-        "inferred",
-    }:
-        raise ValueError("Unknown source type")
-    require_text(source.get("reference"), "source.reference")
-    require_text(source.get("quote"), "source.quote")
+    require_event_text(
+        event, "statement", "就是这条判断本身的一句话，例如「订单列表默认每页 50 条」"
+    )
+    require_event_text(event, "reason", "为什么这么定，一句就够")
+    require_event_list(
+        event, "conditions", "when", "改接口前", "这条判断在什么前提下才成立"
+    )
+    require_event_list(
+        event, "exclusions", "except", "导出一次性全量", "什么情况下这条不适用"
+    )
+    source = require_source(event)
     if event.get("status", "candidate") not in {"active", "candidate"}:
         raise ValueError("Event status must be active or candidate")
     if event.get("status") == "active" and source["type"] != "explicit_user":
@@ -262,7 +374,7 @@ def validate_query(event: dict) -> None:
     if event.get("kind") not in KINDS:
         raise ValueError(kind_message(event.get("kind")))
     if event.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
+        raise ValueError(scope_message(event.get("scope")))
     if event["scope"] == "project":
         require_id(event.get("project_id"), "project_id")
     elif event.get("project_id") is not None:
@@ -272,14 +384,10 @@ def validate_query(event: dict) -> None:
         )
     if event["kind"] == "project-decision" and event["scope"] != "project":
         raise ValueError("Project decision must stay project-scoped")
-    require_text(event.get("statement"), "statement")
-    source = event.get("source")
-    if not isinstance(source, dict) or source.get("type") not in {
-        "explicit_user",
-        "observed",
-        "inferred",
-    }:
-        raise ValueError("Unknown source type")
+    require_event_text(
+        event, "statement", "就是这条判断本身的一句话，例如「订单列表默认每页 50 条」"
+    )
+    require_source(event, strict=False)
 
 
 def empty_state() -> dict:
