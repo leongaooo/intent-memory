@@ -251,6 +251,11 @@ def mcp_style_text(text: str) -> str:
         "先 memory_brief 看全部判断（也可以带 query 找关键词）",
     )
     text = text.replace("先 intent brief", "先 memory_brief")
+    # 写入授权只能在终端里由本人做：照抄 `intent authorize` 到 MCP 这边是调不动的。
+    text = text.replace(
+        "要打开，得你本人给出两样东西",
+        "要打开，得你在终端里给出两样东西（MCP 这边替不了你授权）",
+    )
     return _PROJECT_FLAG.sub(lambda m: f"传 project={m.group(1)} 再调", text)
 
 
@@ -466,9 +471,18 @@ def learn_call(root: Path, args: dict) -> dict:
     try:
         json.dump(event, handle, ensure_ascii=False)
         handle.close()
-        return run_cli(
-            root, ["learn", "--input", handle.name, "--expected-revision", str(int(revision))]
-        )
+        try:
+            return run_cli(
+                root,
+                ["learn", "--input", handle.name, "--expected-revision", str(int(revision))],
+            )
+        except RuntimeError as exc:
+            # 「写入关着」是 CLI 的说法：客户端要的是「去终端授权，这里替不了你」。
+            text = run_error_text(exc)
+            styled = mcp_style_text(text)
+            if styled != text:
+                raise RuntimeError(styled) from None
+            raise
     finally:
         if not handle.closed:
             handle.close()

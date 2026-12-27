@@ -241,9 +241,13 @@ class McpLearnTest(unittest.TestCase):
         )
 
     def test_learn_is_refused_until_writes_are_enabled(self):
+        """CLI 侧已改说中文；MCP 这边要额外说清「授权只能在终端做」。"""
         with self.assertRaises(RuntimeError) as caught:
             self.learn()
-        self.assertIn("Learning disabled", str(caught.exception))
+        text = str(caught.exception)
+        self.assertIn("写入还是关着的", text)
+        self.assertIn("终端", text)
+        self.assertIn("--quote", text)
 
     def test_learn_then_brief_finds_the_rule_it_just_wrote(self):
         self.authorize()

@@ -1118,8 +1118,9 @@ def load_state(root: Path) -> dict:
 
 
 WRITE_HINT = (
-    "Use the same CLI and store as init. Only with the user's consent, run "
-    'the authorize subcommand with --source <file-or-chat> --quote "their words".'
+    "写入还是关着的（writes disabled，这是产品设计，不是装坏了）。\n"
+    "  要打开，得你本人给出两样东西：来源和你的原话。例如：\n"
+    '  intent authorize --source "2026-12-25 的对话" --quote "以后订单列表就按 50 条"'
 )
 
 # 人在终端里第一次 init 时看到的那句：库建好了但写入是关着的，这一步不该靠猜。
@@ -1133,19 +1134,41 @@ INIT_WRITE_HINT = (
 def authorize(root: Path) -> None:
     authorization = read_json(safe_path(root, root / "data/authorization.json"))
     if authorization.get("enabled") is not True:
-        raise ValueError(f"Learning disabled. {WRITE_HINT}")
+        raise ValueError(WRITE_HINT)
     require_text(authorization.get("source"), "authorization.source")
     require_text(authorization.get("quote"), "authorization.quote")
+
+
+AUTHORIZE_HINTS = {
+    "source": "--source（这句话是哪来的：哪个对话、哪个文件、哪天的会）",
+    "quote": "--quote（你的原话，照抄，不改写）",
+}
+
+
+def authorize_flags_message(source: str | None, quote: str | None) -> str:
+    """缺哪个 flag 就点哪个名，再说清两样各是什么。
+
+    原来只有一句英文 `authorize needs both --source and --quote`：中文用户读不出
+    「哪一样我还没给」，也不知道 --quote 要的是原话而不是我的转述。
+    """
+    missing = [
+        name
+        for name, value in (("source", source), ("quote", quote))
+        if not (value or "").strip()
+    ]
+    lines = ["、".join(AUTHORIZE_HINTS[name] for name in missing) + " 还没给，两样缺一不可。"]
+    if "quote" in missing:
+        lines.append("  --quote 要的是本人的原话（照抄），不是我替他总结的那句。")
+    lines.append('  照这个样子跑：intent authorize --source "2026-12-25 的对话" '
+                 '--quote "以后订单列表就按 50 条"')
+    return "\n".join(lines)
 
 
 def set_authorization(root: Path, source: str | None, quote: str | None) -> dict:
     """打开写入授权：来源和原话缺一不可，其余字段原样保留。"""
     # 缺参数时报出的是两个 flag，不是内部字段名——第一次用的人只看得懂前者。
     if not (source or "").strip() or not (quote or "").strip():
-        raise ValueError(
-            "authorize needs both --source and --quote: the source says where "
-            "the words came from, the quote is what the person actually said."
-        )
+        raise ValueError(authorize_flags_message(source, quote))
     data = safe_path(root, root / "data")
     data.mkdir(parents=True, exist_ok=True)
     path = safe_path(root, data / "authorization.json")
@@ -1515,10 +1538,17 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
             expected = state["revision"]
         if state["revision"] != expected:
             raise ValueError("Revision conflict; reload before updating project")
+        workspaces = [normalize_workspace(path) for path in args.workspace]
+        for path in workspaces:
+            if not os.path.isdir(path):
+                raise ValueError(
+                    f"这个目录不存在：{path}\n"
+                    "  --workspace 要指一个真实存在的目录；想指当前目录就写 --workspace ."
+                )
         state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
-            "workspaces": [normalize_workspace(path) for path in args.workspace],
+            "workspaces": workspaces,
             "updated_at": timestamp(),
         }
         state["revision"] += 1

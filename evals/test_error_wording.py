@@ -225,3 +225,110 @@ class InputFileWordingTest(unittest.TestCase):
         text = error_text(done)
         self.assertIn("顶层不是 JSON 对象", text)
         self.assertIn("list", text)
+
+
+class FirstRunWordingTest(unittest.TestCase):
+    """init 之后下一步就撞的两句：写入关着、authorize 缺参。原来都是英文。"""
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        run(["init"], self.home, self.work)
+
+    def test_write_command_before_authorize_speaks_chinese(self) -> None:
+        """`intent project` 在授权前回的是 `Learning disabled. Use the same CLI…`。"""
+        done = run(
+            ["project", "--id", "p1", "--name", "P1", "--intent", "演示"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("写入还是关着的", text)
+        self.assertIn("intent authorize", text)
+        self.assertIn("--quote", text)
+        self.assertNotIn("Learning disabled", text)
+
+    def test_authorize_given_only_source_names_quote(self) -> None:
+        done = run(
+            ["authorize", "--source", "2026-12-28 的对话"], self.home, self.work
+        )
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("--quote", text)
+        self.assertIn("原话", text)
+        self.assertIn("还没给", text)
+        self.assertNotIn("authorize needs both", text)
+
+    def test_authorize_without_any_flag_names_both(self) -> None:
+        done = run(["authorize"], self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("--source", text)
+        self.assertIn("--quote", text)
+        self.assertIn("两样缺一不可", text)
+
+
+class WorkspaceMustExistTest(unittest.TestCase):
+    """`--workspace /nope/dir` 原来静默登记成功：错一个字母，这个项目就永远接不上 cwd。"""
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        run(["init"], self.home, self.work)
+        run(
+            [
+                "authorize",
+                "--source",
+                "2026-12-28 的对话",
+                "--quote",
+                "先把这条跑通",
+            ],
+            self.home,
+            self.work,
+        )
+
+    def test_register_refuses_a_missing_directory(self) -> None:
+        done = run(
+            [
+                "project",
+                "--id",
+                "p1",
+                "--name",
+                "P1",
+                "--intent",
+                "演示",
+                "--workspace",
+                str(self.work / "typo-dir"),
+            ],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 1)
+        text = error_text(done)
+        self.assertIn("这个目录不存在", text)
+        self.assertIn("typo-dir", text)
+        self.assertIn("--workspace", text)
+        state = json.loads((self.home / "data" / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["projects"], {})
+        self.assertEqual(state["revision"], 0, "没登记成功就不该动 revision")
+
+    def test_register_accepts_an_existing_directory(self) -> None:
+        done = run(
+            [
+                "project",
+                "--id",
+                "p1",
+                "--name",
+                "P1",
+                "--intent",
+                "演示",
+                "--workspace",
+                str(self.work),
+            ],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 0, error_text(done))
+        self.assertEqual(json.loads(done.stdout)["revision"], 1)
+
