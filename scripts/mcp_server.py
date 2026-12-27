@@ -254,6 +254,34 @@ def mcp_style_text(text: str) -> str:
     return _PROJECT_FLAG.sub(lambda m: f"传 project={m.group(1)} 再调", text)
 
 
+def store_missing_message(root: Path) -> str:
+    """库还没建的时候，和 CLI 说同一句话：说出找的是哪个文件、下一步做什么。
+
+    原来这里回 `Store is not initialized. Check --root and INTENT_HOME before
+    running init.`——英文，而且把「检查两个环境变量」当成下一步，客户端照着做仍然不会
+    建库。CLI 的 `require_state_path()` 已经有一句说人话的，两边对齐。
+    """
+    path = root / "data" / "state.json"
+    return (
+        f"这个库还没建：{root}（找的是 {path}）。\n"
+        "  先跑一次 intent init，再回来。"
+    )
+
+
+def missing_fields_message(tool: str, args: dict, required: list[str], hint: str) -> str:
+    """缺参时说出缺的是哪几样，而不是把要求的全部参数再念一遍。
+
+    客户端只看一句 `memory_learn needs statement, reason and quote`，不知道自己已经给了
+    statement，也不知道三样里哪样是关键。逐项点名，再补一句各自怎么补。
+    """
+    missing = [key for key in required if not str(args.get(key) or "").strip()]
+    names = "、".join(missing)
+    count = {1: "一", 2: "两", 3: "三", 4: "四"}.get(len(required), str(len(required)))
+    return (
+        f"{tool} 要 {'、'.join(required)} 这{count}样；现在缺 {names}。{hint}"
+    )
+
+
 def registered_projects(root: Path) -> dict[str, str]:
     """登记过的项目：id → 名字。库还没建或读坏了当作空，提示就落到「先登记」。"""
     path = root / "data" / "state.json"
@@ -347,7 +375,10 @@ def handle_call(root: Path, name: str, args: dict) -> str:
         ids = args.get("id")
         ids = [ids] if isinstance(ids, str) else list(ids or [])
         if not ids:
-            raise ValueError("memory_show needs at least one id")
+            raise ValueError(
+                'memory_show 至少要一个 id，比如 id: ["e-…"]。'
+                "想先看有哪些 id？调 memory_brief。"
+            )
         argv = ["show"]
         for event_id in ids:
             argv += ["--id", str(event_id)]
@@ -388,7 +419,7 @@ def handle_call(root: Path, name: str, args: dict) -> str:
 def current_revision(root: Path) -> int:
     path = root / "data" / "state.json"
     if not path.exists():
-        raise ValueError("Store is not initialized. Check --root and INTENT_HOME before running init.")
+        raise ValueError(store_missing_message(root))
     return json.loads(path.read_text(encoding="utf-8-sig"))["revision"]
 
 
@@ -398,7 +429,14 @@ def learn_call(root: Path, args: dict) -> dict:
     reason = str(args.get("reason") or "").strip()
     quote = str(args.get("quote") or "").strip()
     if not (statement and reason and quote):
-        raise ValueError("memory_learn needs statement, reason and quote")
+        raise ValueError(
+            missing_fields_message(
+                "memory_learn",
+                args,
+                ["statement", "reason", "quote"],
+                "缺 reason 就写清为什么这么定，缺 quote 就贴用户那句原话。",
+            )
+        )
     project = args.get("project")
     event = {
         "kind": args.get("kind") or ("project-decision" if project else "preference"),
@@ -444,12 +482,12 @@ def find_rule(root: Path, event_id: str) -> dict:
     """从 state.json 取一条判断，撤它的时候要把它的范围原样带上。"""
     path = root / "data" / "state.json"
     if not path.exists():
-        raise ValueError("Store is not initialized. Check --root and INTENT_HOME before running init.")
+        raise ValueError(store_missing_message(root))
     state = json.loads(path.read_text(encoding="utf-8-sig"))
     for rule in state.get("rules", []):
         if rule.get("id") == event_id:
             return rule
-    raise ValueError(f"No judgment with id {event_id}; run memory_brief to list ids")
+    raise ValueError(f"没有这个判断：{event_id}。先 memory_brief 看有哪些 id。")
 
 
 def withdraw_call(root: Path, args: dict) -> dict:
@@ -457,7 +495,14 @@ def withdraw_call(root: Path, args: dict) -> dict:
     reason = str(args.get("reason") or "").strip()
     quote = str(args.get("quote") or "").strip()
     if not (target and reason and quote):
-        raise ValueError("memory_withdraw needs target, reason and quote")
+        raise ValueError(
+            missing_fields_message(
+                "memory_withdraw",
+                args,
+                ["target", "reason", "quote"],
+                "target 是判断 id（memory_brief 能看到），reason 写为什么撤，quote 贴用户那句原话。",
+            )
+        )
     rule = find_rule(root, target)
     event = {
         "kind": rule["kind"],

@@ -363,14 +363,50 @@ class McpLearnTest(unittest.TestCase):
         self.authorize()
         with self.assertRaises(ValueError) as caught:
             self.withdraw(target="e-does-not-exist")
-        self.assertIn("No judgment with id", str(caught.exception))
+        text = str(caught.exception)
+        self.assertIn("没有这个判断：e-does-not-exist", text)
+        self.assertNotIn("No judgment with id", text)
         learned = self.learn()
         with self.assertRaises(ValueError) as caught:
             mcp.withdraw_call(
                 self.root,
                 {"target": learned["event_id"], "reason": "改主意了", "quote": "  "},
             )
-        self.assertIn("target, reason and quote", str(caught.exception))
+        text = str(caught.exception)
+        self.assertIn("memory_withdraw 要 target、reason、quote", text)
+        self.assertIn("现在缺 quote", text)
+
+    def test_the_mcp_errors_name_which_field_is_missing(self):
+        """缺参时说缺哪一样：原话把三样一起念，客户端不知道自己已经给了 target。"""
+        self.authorize()
+        with self.assertRaises(ValueError) as caught:
+            mcp.learn_call(self.root, {"statement": "金额用分"})
+        text = str(caught.exception)
+        self.assertIn("memory_learn 要 statement、reason、quote 这三样", text)
+        self.assertIn("现在缺 reason、quote", text)
+        self.assertNotIn("needs statement", text)
+
+        with self.assertRaises(ValueError) as caught:
+            mcp.withdraw_call(self.root, {"reason": "改主意了", "quote": "算了"})
+        text = str(caught.exception)
+        self.assertIn("现在缺 target", text)
+        self.assertNotIn("needs target", text)
+
+        with self.assertRaises(ValueError) as caught:
+            mcp.current_revision(self.root / "no-such-store")
+        text = str(caught.exception)
+        self.assertIn("这个库还没建", text)
+        self.assertIn("intent init", text)
+        self.assertNotIn("Store is not initialized", text)
+
+    def test_show_without_an_id_says_what_to_pass(self):
+        self.authorize()
+        with self.assertRaises(ValueError) as caught:
+            mcp.handle_call(self.root, "memory_show", {})
+        text = str(caught.exception)
+        self.assertIn("memory_show 至少要一个 id", text)
+        self.assertIn("memory_brief", text)
+        self.assertNotIn("needs at least one id", text)
 
     def test_the_project_name_gets_the_real_id_in_the_same_error(self):
         """模型常把用户嘴里的项目名当 id 发过来：那句英文之后得给出真 id。"""
