@@ -2161,6 +2161,50 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
     }
 
 
+def bundled_docs_root():
+    """pip 装出来的那份文档目录（share/intent-memory/skill）；仓库克隆里没有，回 None。"""
+    try:
+        from .install_skill import packaged_root
+    except ImportError:
+        try:
+            from install_skill import packaged_root
+        except ImportError:
+            return None
+    return packaged_root()
+
+
+def export_roots(root: Path) -> list[Path]:
+    """公开白名单从哪儿取：先库目录，再随包发的那份文档。
+
+    pip 装的库只有 data/：SKILL.md、version.json、references/、templates/ 都随包
+    发在 share/intent-memory/skill 下，README.md 与 evals/ 根本不落地。只看库目录
+    的话，pip 用户导出来的是一个空壳（二十八修起不再报错，但包里一个文件都没有）。
+    """
+    roots = [root]
+    found = bundled_docs_root()
+    if found is not None and found.resolve() != root.resolve():
+        roots.append(found)
+    return roots
+
+
+def missing_public_files(root: Path) -> list[str]:
+    """白名单里两处都找不到的文件：pip 装的没有 README.md 与 evals/。"""
+    return [
+        name
+        for name in sorted(PUBLIC_FILES)
+        if not any((base / name).is_file() for base in export_roots(root))
+    ]
+
+
+def export_version(root: Path):
+    """版本号先认库里的，再认随包的；都没有回 None。"""
+    for base in export_roots(root):
+        candidate = base / "version.json"
+        if candidate.is_file():
+            return read_json(candidate)
+    return None
+
+
 def export_files(
     root: Path, mode: str, skipped: list[str] | None = None
 ) -> dict[str, bytes]:
@@ -2168,26 +2212,38 @@ def export_files(
 
     `init` 建出来的用户库只有 version.json 和 data/，白名单里的说明与测试文件
     通常不在；缺的就记进 skipped，不能因为缺一个 README 整包导不出来。
+    pip 装的库连 README.md 与 evals/ 都没有，但 SKILL.md 与 references/templates
+    随包发在 share/intent-memory/skill 下——所以白名单按「库目录 → 随包文档」
+    两级找，同名的以库目录为准。
     """
-    paths = [root / name for name in sorted(PUBLIC_FILES)]
+    roots = export_roots(root)
+    paths = []
+    for name in sorted(PUBLIC_FILES):
+        for base in roots:
+            candidate = base / name
+            if candidate.is_file():
+                paths.append((base, candidate))
+                break
     for directory, suffix in PUBLIC_DIRS.items():
-        folder = safe_path(root, root / directory)
-        paths.extend(sorted(folder.glob(f"*{suffix}")))
+        for base in roots:
+            folder = safe_path(base, base / directory)
+            paths.extend((base, path) for path in sorted(folder.glob(f"*{suffix}")))
     if mode == "private":
         folder = safe_path(root, root / "data")
         for path in sorted(folder.rglob("*")):
             safe_path(root, path)
             if path.is_file() and not path.name.startswith("."):
-                paths.append(path)
+                paths.append((root, path))
     result = {}
-    for path in paths:
-        safe_path(root, path)
-        name = path.relative_to(root).as_posix()
+    for base, path in paths:
+        safe_path(base, path)
+        name = path.relative_to(base).as_posix()
         if not path.is_file():
-            if skipped is not None:
-                skipped.append(name)
             continue
-        result[f"intent-memory/{name}"] = path.read_bytes()
+        # 两级目录里同名文件只放一份：库目录排在前，先到先得。
+        result.setdefault(f"intent-memory/{name}", path.read_bytes())
+    if skipped is not None:
+        skipped.extend(missing_public_files(root))
     return result
 
 
@@ -2229,7 +2285,7 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
         files = export_files(root, mode, skipped)
         manifest = {
             "mode": mode,
-            "version": version_record(root),
+            "version": export_version(root) or version_record(root),
             "data_revision": state["revision"] if mode == "private" else None,
             "missing": skipped,
             "files": {
@@ -2273,7 +2329,9 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
         "output": str(output),
         "mode": mode,
         "files": len(files),
+        # 计数保持二十八修定的形状；缺哪几个另给一份名单，别让调用方自己拆。
         "missing": len(skipped),
+        "missing_files": skipped,
     }
 
 
@@ -3866,6 +3924,12 @@ def main() -> int:
                 result = {"revision": state["revision"]}
         elif args.command == "export":
             result = export_bundle(root, args.mode, args.output)
+            if result["missing_files"]:
+                print(
+                    "包里少了 " + "、".join(result["missing_files"]) + "（两处都没有；"
+                    f"pip 装的库只带文档，不带 README.md 与 evals/）。已放了 {result['files']} 个文件。",
+                    file=sys.stderr,
+                )
         elif args.command == "mcp-config":
             print(render_mcp_config(root, args.client, args.python), end="")
             return 0
