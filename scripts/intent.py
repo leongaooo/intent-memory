@@ -3163,11 +3163,35 @@ def write_reason(error: OSError) -> str:
         return "这个路径的上级目录不在"
     if name in {errno.EISDIR}:
         return "这个名字已经是个目录，得给一个文件名"
+    if name in {errno.EEXIST}:
+        return "这个位置已经有个同名的东西，且不是目录"
     if name in {errno.ENOSPC}:
         return "盘满了，写不进去"
     if name in {errno.EROFS}:
         return "这个位置是只读的"
     return "系统没让写"
+
+
+REPORT_HINT = (
+    "  --report 可以给一个目录，也可以给一个文件；给目录会自己按"
+    "「日期-平台-署名」起名。换一个能写的位置再试。"
+)
+
+
+def blocked_parent(target: Path) -> Path | None:
+    """路径里已经存在的某一级要是文件，就返回那一级；否则 None。
+
+    Windows 上 `mkdir(parents=True, exist_ok=True)` 撞到「某一级是文件」时给的是
+    EEXIST（「当文件已存在时，无法创建该文件」），不是 Linux 上的 ENOTDIR——
+    同一件事两个平台两句话，所以先自己走一遍上级，不交给平台决定怎么说人话。
+    """
+    parent = target.parent
+    if parent == target:  # 目标就在根上，没有上级可查
+        return None
+    for candidate in [parent, *parent.parents]:
+        if candidate.exists() and not candidate.is_dir():
+            return candidate
+    return None
 
 
 def write_report(path_text: str, content: str, built: Path | None = None) -> Path:
@@ -3177,6 +3201,13 @@ def write_report(path_text: str, content: str, built: Path | None = None) -> Pat
     报的是建目录时撞的那一级，跟人给的那个文件不是同一个名字，读起来像工具坏了。
     """
     target = built if built is not None else Path(path_text).expanduser()
+    blocked = blocked_parent(target)
+    if blocked is not None:
+        raise ValueError(
+            f"报告没写进去：{target}\n"
+            f"  这个路径的上级目录不在：{blocked} 是个文件，不是目录（那一截本该是目录）。\n"
+            f"{REPORT_HINT}"
+        )
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
@@ -3184,8 +3215,7 @@ def write_report(path_text: str, content: str, built: Path | None = None) -> Pat
         raise ValueError(
             f"报告没写进去：{target}\n"
             f"  {write_reason(error)}（{error.strerror or error}）。\n"
-            "  --report 可以给一个目录，也可以给一个文件；给目录会自己按"
-            "「日期-平台-署名」起名。换一个能写的位置再试。"
+            f"{REPORT_HINT}"
         ) from error
     return target
 
@@ -3195,7 +3225,27 @@ def report_target(path_text: str, text: str) -> Path:
     target = Path(path_text).expanduser()
     as_dir = path_text.endswith(("/", os.sep)) or target.is_dir()
     if as_dir:
-        target.mkdir(parents=True, exist_ok=True)
+        blocked = blocked_parent(target)
+        if blocked is not None:
+            raise ValueError(
+                f"报告没写进去：{target}\n"
+                f"  这个路径的上级目录不在：{blocked} 是个文件，不是目录（那一截本该是目录）。\n"
+                f"{REPORT_HINT}"
+            )
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            if getattr(error, "errno", None) == errno.EEXIST:
+                raise ValueError(
+                    f"报告没写进去：{target}\n"
+                    "  这个名字已经是个文件，不是目录（结尾带分隔符就等于说它是目录）。\n"
+                    f"{REPORT_HINT}"
+                ) from error
+            raise ValueError(
+                f"报告没写进去：{target}\n"
+                f"  {write_reason(error)}（{error.strerror or error}）。\n"
+                f"{REPORT_HINT}"
+            ) from error
         return target / report_name(text, git_user_name())
     return target
 

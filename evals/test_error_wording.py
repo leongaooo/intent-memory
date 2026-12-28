@@ -160,6 +160,10 @@ class UnbuiltStoreWordingTest(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+@unittest.skipIf(
+    os.name == "nt",
+    "Windows 不让删掉进程的当前目录（rmdir 报 WinError 32），这一组只能在 POSIX 上造",
+)
 class DeletedWorkingDirectoryTest(unittest.TestCase):
     """shell 停在已删目录里：0.7.32 连 `intent --version` 都死在 traceback。
 
@@ -236,7 +240,8 @@ class InputFileWordingTest(unittest.TestCase):
         done = run(["record", "--input", "/nope.json"], self.home, self.work)
         self.assertEqual(done.returncode, 1)
         text = error_text(done)
-        self.assertIn("这个输入文件不存在：/nope.json", text)
+        self.assertIn("这个输入文件不存在：", text)
+        self.assertIn("nope.json", text)  # Windows 会把 `/nope.json` 印成 `\\nope.json`
         self.assertIn("intent learn --example", text)
         self.assertNotIn("[Errno 2]", text)
         self.assertNotIn("Traceback", text)
