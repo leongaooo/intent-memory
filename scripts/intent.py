@@ -1261,7 +1261,21 @@ def import_scan(
         "逐条决定 accept，并补 reason / conditions / exclusions；"
         "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
     )
-    if not result["candidates"]:
+    if not result["candidates"] and not result["files"]:
+        # 一个能扫的文件都没找到：这是路径没指对，不是「文件里没有规矩」。
+        # `intent init` 在 .cursor/rules 旁边就会打出这种 --from。
+        if result["missing"]:
+            advice = (
+                f"这些路径不存在：{'、'.join(result['missing'])}。"
+                "指到具体文件更稳：intent import scan --from CLAUDE.md --project <项目 id>。"
+            )
+        else:
+            advice = (
+                "这个 --from 里没找到能扫的规则文件：认 CLAUDE.md / AGENTS.md / GEMINI.md / "
+                ".cursorrules / .github/copilot-instructions.md / instructions.md，"
+                "以及 .cursor/rules、.github/instructions 目录里的 .md / .mdc / .txt。"
+            )
+    elif not result["candidates"]:
         # 一条都没认出来时说清是「文件里没有」而不是「工具坏了」：能认的是
         # 明确的规则表述，散文和清单本来就不算。
         advice = (

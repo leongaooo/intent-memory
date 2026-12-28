@@ -21,6 +21,9 @@ DEFAULT_NAMES = (
     "instructions.md",
 )
 DEFAULT_DIRS = (".cursor/rules", ".github/instructions")
+# 目录名本身就是约定（.cursor/rules、.github/instructions）时，显式把这一层当规则目录扫：
+# `intent init` 在 .cursor/rules 旁边打的 `--from .cursor/rules` 就是这种。
+RULE_DIR_NAMES = ("rules", "instructions")
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "data", "build", "dist"}
 SUFFIXES = {".md", ".mdc", ".txt"}
 MAX_BYTES = 512 * 1024
@@ -135,6 +138,11 @@ def collect_files(paths: list[Path]) -> tuple[list[Path], list[str]]:
                     for found in sorted(base.rglob("*")):
                         if found.is_file() and found.suffix in SUFFIXES:
                             files.append(found)
+            if path.name.lower() in RULE_DIR_NAMES:
+                # 给的就是规则目录本身，不再往下找同名子目录。
+                for found in sorted(path.rglob("*")):
+                    if found.is_file() and found.suffix in SUFFIXES:
+                        files.append(found)
         elif path.is_file():
             files.append(path)
         else:
