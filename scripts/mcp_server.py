@@ -57,10 +57,13 @@ TOOLS = [
             "Return the judgments, conditions and exceptions that already apply "
             "to a task, within a character budget. Call this once before starting "
             "substantive work on a project that may have prior decisions. "
-            "Pass the user's registered project ID verbatim in project. Never guess "
-            "it from a directory or put it only in query. Omitting project reads "
-            "global rules only. For reasons or original quotes, call memory_show "
-            "with the returned rule ID and the same project. Brief omits both."
+            "Pass the user's registered project ID verbatim in project. Omitting "
+            "project does not mean global rules only: it falls back to the project "
+            "registered for the current directory, the same default as the CLI "
+            "intent brief. Name the project whenever this directory may belong to "
+            "another one. Global-scope rules are always included. For reasons or "
+            "original quotes, call memory_show with the returned rule ID and the "
+            "same project. Brief omits both."
         ),
         "inputSchema": {
             "type": "object",
@@ -71,7 +74,11 @@ TOOLS = [
                 },
                 "project": {
                     "type": "string",
-                    "description": "Registered project id. Omit for global rules only.",
+                    "description": (
+                        "Registered project id. Omit to use the project registered "
+                        "for the current directory; global-scope rules are always "
+                        "included."
+                    ),
                 },
                 "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
                 "budget": {
