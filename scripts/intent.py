@@ -2686,6 +2686,8 @@ def repair_rules(root: Path, replayed: list[dict]) -> dict:
 def check(root: Path, repair: bool = False) -> dict:
     # 库没建时别的只读命令都说中文（require_state_path），这里原来是一句英文，
     # 同一个人连着敲 `intent brief` 和 `intent check` 会以为撞了两个工具。
+    # 上游 0.7.36 也在同一处补了一句中文；两边意思一样，这里留带路径的这一版，
+    # 和 brief / search / assets / index 走同一个出口。
     require_state_path(root)
     try:
         state = load_state(root)
@@ -3216,6 +3218,9 @@ def report_target(path_text: str, text: str) -> Path:
     return target
 
 
+GATE_DEMO_TEXT = "订单列表每页 20 条"
+
+
 def demo_root() -> Path:
     """自带的三条合成判断在哪：装成包时在旁边，从克隆里跑时在 examples/ 下。"""
     bundled = Path(__file__).with_name("demo-store")
@@ -3508,7 +3513,9 @@ def main() -> int:
     assessor.add_argument("--limit", type=int, choices=range(1, 21), default=5)
     demo = add_command("demo", "用自带的三条合成判断跑一次 assess，不写任何东西")
     gate_parser = add_command("gate", "问一句话会不会让 CI 变红（只读，本地复现 action）")
-    gate_parser.add_argument("--text", required=True, help="要检查的那句话，照原样抄")
+    gate_parser.add_argument(
+        "--text", default=None, help="要检查的那句话，照原样抄；带 --demo 时可以不给"
+    )
     gate_parser.add_argument("--project", default=None)
     gate_parser.add_argument("--limit", type=int, choices=range(1, 21), default=3)
     gate_parser.add_argument(
@@ -3756,9 +3763,16 @@ def main() -> int:
         elif args.command == "demo":
             result = run_demo()
         elif args.command == "gate":
+            # --demo 本身就是"用自带样例试一次"，再让人补 --text 就等于把样例藏起来。
+            text = args.text if args.text else (GATE_DEMO_TEXT if args.demo else None)
+            if not text:
+                raise ValueError(
+                    'gate 要一句要检查的话：--text "…"。只想先看效果，就用 '
+                    '--demo --text "订单列表每页 20 条"'
+                )
             result = gate(
                 demo_root() if args.demo else root,
-                args.text,
+                text,
                 args.project,
                 args.limit,
                 demo=args.demo,
@@ -3770,7 +3784,7 @@ def main() -> int:
                 result["report"] = str(target)
                 # 名字不是 CI 认的那种时，把该用的名字直接给出来，别让人交了才红。
                 if not REPORT_NAME.match(target.name):
-                    result["report_rename"] = report_name(args.text, git_user_name())
+                    result["report_rename"] = report_name(text, git_user_name())
         elif args.command in {"brief", "show", "assess"}:
             state = load_state(root)
             events = read_events(root, state)

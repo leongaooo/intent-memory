@@ -16,7 +16,7 @@ The same store can fail a pull request. Below is a real run in a repo of its own
 
 `pipx run --spec intent-memory intent demo` runs four commands, read-only. The recording above is 12 seconds.
 
-**Have a sentence you are about to change?** `pipx run --spec intent-memory intent gate --demo --text "订单列表每页 20 条"` answers in one line whether it would fail your PR, and which recorded judgment it hit — same path as the action, read-only, no store to build.
+**Have a sentence you are about to change?** `pipx run --spec intent-memory intent gate --demo` answers in one line whether it would fail your PR, and which recorded judgment it hit — same path as the action, read-only, no store to build. Add `--text "your sentence"` to check your own wording instead of the bundled one.
 
 <img src="https://leongaooo.github.io/intent-memory/gate-local-run.png" alt="Terminal output of intent gate: review_existing, hits 订单列表默认每页 50 条, similarity 0.455" width="700">
 
