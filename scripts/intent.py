@@ -754,6 +754,19 @@ def stem(word: str) -> str:
     return word
 
 
+# 中文双字是滑窗切出来的，「的报」「个月」这种跨词碎块也会被当成专指词：
+# 「把这个月的报销单按部门汇总」跟「单笔超过 5000 的报销必须附合同」共享
+# 「的报」，看着像撞车，其实是两个词各切了一半。带虚字的双字不算专指词。
+FUNCTION_CHARS = "的了是在把被给对就都也还很之其而个这那和与及或按从向为以等"
+
+
+def anchor_is_noise(term: str) -> bool:
+    """滑窗切出来、又夹着虚字的双字：它是分词的下脚料，不是专指词。"""
+    return not term.isascii() and len(term) == 2 and any(
+        ch in FUNCTION_CHARS for ch in term
+    )
+
+
 def terms(text: str) -> set[str]:
     """保留英文词及中文双字片段；只做透明词匹配，不宣称语义检索。"""
     words = {
@@ -852,7 +865,11 @@ def anchor_hits(
     shared = needle & terms(rule_searchable(rule))
     in_statement = needle & terms(rule["statement"])
     in_reason = needle & terms(rule.get("reason") or "")
-    distinctive = [term for term in shared if frequency.get(term, 0) <= rare]
+    distinctive = [
+        term
+        for term in shared
+        if frequency.get(term, 0) <= rare and not anchor_is_noise(term)
+    ]
     # 数字只在撞上判断本身时算强锚点：`日志保留 30 天` 和「接口超时不能超过 8 秒」
     # 只在后者的例外栏共用一个数字，拿它开红是巧合，不是发现。
     strong = 0
@@ -1369,16 +1386,7 @@ def assess_feedback(
         # 英文/数字专指词对得上就够（`linkcheck`、`78`、`registry.db`）；中文双字要两条，
         # 而且整句得沾一点边。中文双字撞车最凶：演示库里「数据 / 时间」「协议 / 模板」
         # 这种同主题不同结论，曾经在相似度 0.03 上被单独开红，那是误红不是发现。
-        # 例外只有一个：两条不重叠的专指词都落在判断本身，而且例外栏里一个都没有。
-        # 「金额统一保存两位小数的浮点」跟「金额一律用分做整数，不用浮点」整句只有
-        # 0.095，两个词却都在同一条判断里，那是真撞车；而「差旅住宿报销也要求附合同」
-        # 同样两个词都在判断里，例外「差旅住宿在标准内免合同」已经管住它——例外优先。
-        in_statement = [h for h in hits if h in terms(rule["statement"])]
-        in_exclusion = [h for h in hits if h in terms(" ".join(rule.get("exclusions") or []))]
-        claim_only = len(in_statement) >= 2 and not in_exclusion
-        if strong < 1 and not (
-            soft >= 2 and (claim_only or scores["similarity"] >= 0.12)
-        ):
+        if strong < 1 and not (soft >= 2 and scores["similarity"] >= 0.12):
             continue
         candidates.append(
             {
