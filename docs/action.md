@@ -87,6 +87,8 @@ Step summary 里永远有一张表：相似度、scope、命中的判断原文�
 
 一句话分工：能写成规则的写规则；这里留的是那种“定过一次、后来又被悄悄改回去”的决定。
 
+这三件事跑起来是什么样： [同一句话，三种取法](experiment-exception.html) 用一条“接口超时 8 秒、离线批处理除外”的判断，把 rules file、写成检查、`gate` 三条路的返回摆在一起，命令可原样复跑。
+
 ## CI 里踩过的坑
 
 - `intent check` 的退出码跟着 `usable` 走（0.7.3 起）。快速自检：`intent check | jq '.ok, .usable'`——管道里没有终端，默认就输出 JSON（没有 `--json` 这个参数）。

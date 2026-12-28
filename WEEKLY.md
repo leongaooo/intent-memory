@@ -5,6 +5,28 @@
 
 ---
 
+## 2026-12-28 · 竞品三条动向核完，对比段补了证据
+
+- Mem0 的 v3 反而把写时冲突解析删了：官方迁移页写 `ADD only: nothing is overwritten or deleted`，新旧事实并列，谁相关交给读时排序。
+- Zep / Graphiti 是双时态加边失效（arXiv 2501.13956 §2.2.3）：模型比对语义相近的旧边，冲突就把旧边 `invalid_at` 设成新边生效时间。
+- Entire 12 月 21 日发了 Dreaming：每晚把新记忆按 waterfall 盖到旧记忆上，存在 git 里。
+- 三家答的都是「哪个更新、哪个更相关」，没有一家存「这条在什么条件下不成立」。中英 README 的对比段按这个补了三条带链接的句子；中文表格里 Mem0 那格从「部分（Dream，后台）」改成「无写时替身，靠读时排序」。
+- 三条引用链接都 200 核过；测试未动。
+
+## 2026-12-28 · 旧录屏下线，两张实验页进 sitemap（docs）
+
+- 旧录屏 `docs/watch.html` + `docs/media/fifteen-seconds.mp4`、poster 下线：海报里还是 0.6 时代的荧光绿界面，和现在这套深色站点不是同一个产品，留在 README 首屏等于拿旧界面当门面。“三种结局”这件事 playground 页本来就演，中英 README 的入口改指 `playground.html`。
+- `sitemap.xml` 去掉 watch.html，补进两张对照实验页和 `action.md`（IndexNow 靠它转发，AI 抓取也走这份清单）。
+- `action.md` 的「和 ADR、规则文件的区别」末尾加一句指向中文对照实验页，命令可原样复跑。
+- 测试 239 全绿；门面版本未动。
+
+## 2026-12-28 · 主页加了一条阅读引导，实验页改成真页面
+
+- 主页 `#record` 和 `#install` 之间加「往下读 · 四个问题」：规则文件还需要这个？／放进 CI 长什么样？／数字怎么测的？／判断凭什么算数？各配一个入口。原来首屏只挂了三个平铺链接，读者往下一屏就没有下一步可点。
+- 那两张对照实验页原先是 `.md`，GitHub Pages 按 `text/markdown` 直接吐源码，点进去是带 `##` 和 `|` 的纯文本，比不提供还差。现在改成 `experiment-exception.html` / `.en.html`，套 reading.css 的既有版式（表格、代码块、结尾三出口），md 删掉以免两份内容走散。
+- 站内指向 `.md` 的入口全部改走 GitHub blob（action.md、BENCHMARK.md），仓库里仍是原文，浏览器里是渲染版。
+- 新增 `evals/test_site_links.py` 五条断言：sitemap、`llms.txt`、`facts.json` 里的站内地址必须落到真实文件，`llms.txt` 的 `- Version:` 必须等于 `version.json`，站内页面不许直接链 `.md`。这次改名的 404 就是这类问题，抓取端只信清单，不看人点不点得动。测试 239 → 244。
+
 ## 2026-12-28 · registry 上写着 0.7.34，装下来是 0.7.12（0.7.35）
 
 - 现象：MCP registry 的 latest 记录版本 0.7.34，点进去 `packages[0].version` 是 **0.7.12**——从 0.7.13 起这个字段就没跟过版，release 只 bump `server.json` 的第 6 行。照 registry 装的人拿到的是两周前的包。

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One sentence, three ways — intent-memory single case</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<meta name="description" content="One judgment — an eight-second limit with an offline-batch exception — asked three ways: a rules file, a written check, and gate. Does the exception come along?">
+<link rel="canonical" href="https://leongaooo.github.io/intent-memory/experiment-exception.en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/experiment-exception.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="One sentence, three ways">
+<meta property="og:description" content="A rules file, a written check, gate: what each one returns for the same proposal. Every command ships with the repo and is read-only.">
+<meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.png">
+<meta property="og:url" content="https://leongaooo.github.io/intent-memory/experiment-exception.en.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"One sentence, three ways: does the exception come along?",
+"inLanguage":"en","datePublished":"2026-12-28","dateModified":"2026-12-28",
+"author":{"@type":"Person","name":"Leon Gao","url":"https://github.com/leongaooo"},
+"mainEntityOfPage":"https://leongaooo.github.io/intent-memory/experiment-exception.en.html",
+"about":{"@type":"SoftwareApplication","name":"intent-memory","url":"https://leongaooo.github.io/intent-memory/"}}
+</script>
+
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./reading.css?v=4">
+</head>
+<body data-stars="quiet">
+<main class="wrap">
+  <div class="top"><a href="./en.html">intent-memory</a><span>2026-12-28 · one case · <a href="experiment-exception.html" hreflang="zh-CN">中文</a></span></div>
+
+  <header>
+    <h1>One sentence, <em>three ways</em></h1>
+    <p class="lede">Does the exception come along?</p>
+  </header>
+
+  <p>The README says only one experiment is worth comparing memory layers on — <strong>the moment a condition gets forgotten</strong>. It is run below. Every command ships with the repo and is read-only.</p>
+
+  <p>The setup: the repo has decided exactly one thing.</p>
+  <blockquote>
+    <p><strong>A synchronous request must not take longer than 8 seconds</strong></p>
+    <p>Condition: checkout HTTP calls</p>
+    <p>Exception: offline batch jobs are not bound by it — those take minutes</p>
+  </blockquote>
+
+  <p>Now someone proposes: <strong>"the nightly reconciliation batch takes two minutes."</strong></p>
+
+  <h2>Three ways to ask</h2>
+  <table class="t2">
+    <thead>
+      <tr><th>Way</th><th>What comes back</th><th>What happens to that sentence</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>One line in <code>AGENTS.md</code> / <code>CLAUDE.md</code>, read by a person or grep</td>
+        <td>the rule</td>
+        <td>the exception sits elsewhere in the file; the reader may never reach it</td>
+      </tr>
+      <tr>
+        <td>Written as a check (regex, <code>*.rules.ts</code>, policy file): <code>timeout &gt; 8</code> goes red</td>
+        <td>the threshold only</td>
+        <td>a two-minute batch goes red — the exception is invisible to that line of code</td>
+      </tr>
+      <tr>
+        <td><code>intent gate --demo --text "夜间对账批处理要跑两分钟"</code></td>
+        <td>the judgment with its condition and exception</td>
+        <td><code>review_existing</code>: the exception is on screen for whoever looks</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Output of the third (0.7.35, key fields only):</p>
+  <pre><code>{
+  "ok": true,
+  "demo": true,
+  "project_id": "demo-orders",
+  "next_action": "review_existing",
+  "candidates": 1,
+  "top": {
+    "statement": "接口超时不能超过 8 秒",
+    "similarity": 0.154,
+    "conditions": ["下单链路的同步 HTTP 接口"],
+    "exclusions": ["离线批处理任务不受此限制，那类请求要跑几分钟"]
+  }
+}</code></pre>
+
+  <p>Run it yourself:</p>
+  <pre><code>pipx run --spec intent-memory intent gate --demo --text "夜间对账批处理要跑两分钟"</code></pre>
+  <p>No store to build, no client to connect — <code>--demo</code> reads that bundled judgment.</p>
+
+  <h2>What this does not prove</h2>
+  <ul>
+    <li><strong>It does not prove anyone else can't do it.</strong>A person can annotate the rules file, or write <code>if is_batch_job: return</code>. Where a decision can be expressed as code, code is the harder check, and it should be used.</li>
+    <li><strong>A rules file with every exception written down ties on recall.</strong>In the <a href="https://github.com/leongaooo/intent-memory/blob/main/BENCHMARK.md">three-arm test</a> the right sentence still surfaces; the cost is 12 judgments laid out per question against 1.4 here. The difference is how much gets spread out, not whether it works.</li>
+    <li><strong>It shows a different cost.</strong>The first two ways depend on the writer remembering the exception and the reader reaching it. Here it travels with the answer.</li>
+    <li><strong>It is not a pass.</strong><code>review_existing</code> still means a human looks; word-level similarity cannot read a semantic waiver, so the exception is put in front of the reviewer instead of being decided by machine.</li>
+    <li>Word matching misses: the same decision phrased differently may not collide. Magnitude and how to reproduce are in <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/action.md">action.md</a>, under “它不做什么”.</li>
+  </ul>
+
+  <div class="hr"></div>
+  <div class="next">
+    <a href="./en/playground.html?job=dev">Change checkout and reconciliation yourself</a>
+    <a href="./evidence.en.html">Evidence</a>
+    <a href="https://github.com/leongaooo/intent-memory">GitHub repo</a>
+  </div>
+</main>
+<script src="./stars.js?v=20"></script>
+</body>
+</html>

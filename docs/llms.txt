@@ -10,6 +10,15 @@
 - MCP name: io.github.leongaooo/intent-memory
 - Machine-readable facts: https://leongaooo.github.io/intent-memory/facts.json
 
+## Reading path, by question
+
+Same four doors as the project page, in the order a skeptical reader usually opens them.
+
+- **"A rules file can already encode conditions. Why this?"** → https://leongaooo.github.io/intent-memory/experiment-exception.en.html — one judgment (eight-second limit, offline batch exempt), asked three ways: as a line in `AGENTS.md` read by a person, as a written check (`timeout > 8` goes red), and through `gate`, which returns the judgment with its condition and exception attached. The exception is the part the other two drop.
+- **"What does it look like in CI?"** → https://github.com/leongaooo/intent-memory/blob/main/README.md#in-ci-stop-the-pr-that-quietly-reverts-a-settled-call — a composite action checks a proposed line before merge and fails the job when it collides with a settled judgment; `root: demo` runs with no setup, `fail-on: never` reports without failing, read-only.
+- **"Where do the numbers come from?"** → https://leongaooo.github.io/intent-memory/evidence.en.html — 20 contract checks over 5 seeds, the two-arm and three-arm synthetic tests, the applicability benchmark, and a claims block naming what the project does not support; every table reruns from the repo with the command printed beside it.
+- **"Why should a stored decision count for anything?"** → https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html — why a conclusion without its reason, scope and exception is the wrong unit to store, and three things the author got wrong building it.
+
 ## The failure it is built for
 
 Three states, not two. An agent with no memory decides alone and gets the timeout wrong. An agent with this store looks up the line you wrote last week and changes the number. The third state is the one that costs days: the rule was stored correctly, looked up correctly, and applied where its exception said it did not hold — `timeouts stay under eight seconds` without the half of the sentence that let offline batches off, so a nightly reconciliation job dies at eight seconds and the month-end close slips three days.
@@ -48,10 +57,10 @@ A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @
 - [Playground, Chinese](https://leongaooo.github.io/intent-memory/playground.html): eleven roles, six everyday tasks each, with and without the lookup, side by side
 - [Long form, English](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): why a conclusion alone is not enough, and three things the author got wrong
 - [Long form, Chinese](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html): the same story, written separately rather than translated
-- [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 239 unit tests, and a claims block stating what the project does not support
+- [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 244 unit tests, and a claims block stating what the project does not support
 - [Evidence, Chinese](https://leongaooo.github.io/intent-memory/evidence.html): same checks, Chinese narrative version
-- [One sentence with its exception](https://leongaooo.github.io/intent-memory/experiment-exception.en.md): the rule, its exception, a proposal only the exception answers, and what a rules file, a check and `gate` each return
-- [One sentence with its exception, Chinese](https://leongaooo.github.io/intent-memory/experiment-exception.md): the same case, written separately rather than translated
+- [One sentence with its exception](https://leongaooo.github.io/intent-memory/experiment-exception.en.html): the rule, its exception, a proposal only the exception answers, and what a rules file, a check and `gate` each return
+- [One sentence with its exception, Chinese](https://leongaooo.github.io/intent-memory/experiment-exception.html): the same case, written separately rather than translated
 - [Demo store](https://github.com/leongaooo/intent-memory/tree/main/examples/demo-store): a real read-only store, revision 4, three judgments; two commands reproduce the 0.267 hit shown on the pages
 
 ## Agent wiring

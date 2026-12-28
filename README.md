@@ -48,7 +48,7 @@ CLI and MCP share one `INTENT_HOME` (default `~/.intent-memory`). A fresh store 
 
 The [20 checks × 5 seeds](https://leongaooo.github.io/intent-memory/evidence.en.html) use synthetic data; demo minutes are estimates. [Client checks (中文)](docs/product-iteration.md#client-checks) cover unprompted retrieval in Claude Code and Codex CLI; Cursor CLI connected and listed five tools, desktop and model retrieval still untested.
 
-[Watch the three outcomes](https://leongaooo.github.io/intent-memory/watch.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
+[Watch the three outcomes](https://leongaooo.github.io/intent-memory/playground.html) · [Smithery configuration](smithery.yaml) · [Glama listing](https://glama.ai/mcp/servers/leongaooo/intent-memory) · For agents: [llms.txt](https://leongaooo.github.io/intent-memory/llms.txt) · [facts.json](https://leongaooo.github.io/intent-memory/facts.json)
 
 **Want the why first?** [The essay](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): the day a page size got reverted to 20, and three things I wrote wrong before this made sense. [中文版](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html).
 
@@ -74,7 +74,7 @@ python -X utf8 evals/new_preset.py --check nurse
 
 The role card on the playground page is hand-built (`docs/playground.template.html`), not generated from the snippet. Say so in the PR and we will add it, or open an issue and we do it — the scenario is usable before the card exists.
 
-**Against Mem0, Zep and Cognee, on one axis only.** Those projects answer "which memory is relevant?" — retrieval over facts and preferences, at scale, often with a graph or a service behind it. This one answers a narrower question: "does the thing we decided still apply here, and what did we replace it with?" It does not compete on recall. If you want a benchmark number, run ours and theirs on the same corpus; we will lose most of them, because we store a few hundred judgments, not millions of facts.
+**Against Mem0, Zep and Cognee, on one axis only.** Those projects answer "which memory is relevant?" — retrieval over facts and preferences, at scale, often with a graph or a service behind it, and the 2025–2026 direction has been to answer exactly that more purely: [Mem0's v3 rewrite](https://docs.mem0.ai/migration/platform-v2-to-v3) dropped its write-time conflict resolver and is now `ADD`-only, leaving the choice of what matters to read-time ranking; [Zep's Graphiti](https://arxiv.org/html/2501.13956) keeps two timelines and lets a newer fact end an older one; [Entire's Dreaming](https://entire.com/blog/introducing-dreaming-self-improving-agent-memory-for-any-coding-agent) re-runs last night's memories over earlier ones and lets the newer win. Each resolves *which fact is current*. None of them carries the half-sentence "except offline batch jobs", which is what decides whether tonight's reconciliation may run. This one answers a narrower question: "does the thing we decided still apply here, and what did we replace it with?" It does not compete on recall. If you want a benchmark number, run ours and theirs on the same corpus; we will lose most of them, because we store a few hundred judgments, not millions of facts.
 
 The one experiment worth comparing is the moment a condition gets forgotten. Give any memory layer the statement "cap the timeout at 8s", then ask it about an offline batch job three weeks later. A retrieval system returns the rule. This one is built to return the rule *and* its exclusion, or to stay silent — and the `claims` block in every report states which of those it actually did.
 
@@ -290,7 +290,7 @@ Every number on the left of that figure is measured on this repository and regen
 
 We would rather learn from these projects than compete on a scoreboard — several of their design decisions are the reason this one is so narrow.
 
-**[The three-arm test](BENCHMARK.md)** is the narrower question: with no memory, with a rules file, and with this tool, is the line that makes the right action possible actually in front of the agent? 18 synthetic cases, 6 of them controls, [one command](evals/memory_bench.py) rebuilds the table. A rules file that keeps every exception current matches the recall; it shows all 12 judgments per task, this tool shows 1.4. The single-case version is [one sentence with its exception](docs/experiment-exception.en.md): the rule, the exception, a proposal that only the exception answers, and what each approach returns.
+**[The three-arm test](BENCHMARK.md)** is the narrower question: with no memory, with a rules file, and with this tool, is the line that makes the right action possible actually in front of the agent? 18 synthetic cases, 6 of them controls, [one command](evals/memory_bench.py) rebuilds the table. A rules file that keeps every exception current matches the recall; it shows all 12 judgments per task, this tool shows 1.4. The single-case version is [one sentence with its exception](docs/experiment-exception.en.html): the rule, the exception, a proposal that only the exception answers, and what each approach returns.
 
 ## Evidence, not claims
 

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一句话，三种取法 — intent-memory 单句实验</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<meta name="description" content="一条“接口超时 8 秒、离线批处理除外”的判断，被 rules file、写成检查、gate 三条路各取一次：例外有没有跟着一起被带走。">
+<link rel="canonical" href="https://leongaooo.github.io/intent-memory/experiment-exception.html">
+<link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/experiment-exception.en.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="同一句话，三种取法">
+<meta property="og:description" content="规则文件、写成检查、gate：同一句提案，三种取法各自拿回什么。命令都在仓库里，只读。">
+<meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.png">
+<meta property="og:url" content="https://leongaooo.github.io/intent-memory/experiment-exception.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"同一句话，三种取法：例外有没有被一起带走",
+"inLanguage":"zh-CN","datePublished":"2026-12-28","dateModified":"2026-12-28",
+"author":{"@type":"Person","name":"Leon Gao","url":"https://github.com/leongaooo"},
+"mainEntityOfPage":"https://leongaooo.github.io/intent-memory/experiment-exception.html",
+"about":{"@type":"SoftwareApplication","name":"intent-memory","url":"https://leongaooo.github.io/intent-memory/"}}
+</script>
+
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./reading.css?v=4">
+</head>
+<body data-stars="quiet">
+<main class="wrap">
+  <div class="top"><a href="./">intent-memory</a><span>2026-12-28 · 单句实验 · <a href="experiment-exception.en.html" hreflang="en">English</a></span></div>
+
+  <header>
+    <h1>同一句话，<em>三种取法</em></h1>
+    <p class="lede">例外有没有跟着一起被带走。</p>
+  </header>
+
+  <p>README 里说，值得比为记忆库能力的只有一件事——<strong>条件被忘掉的那一刻</strong>。这里把它跑给你看，三条命令都在仓库里，只读。</p>
+
+  <p>设定：仓库里只定过一条事。</p>
+  <blockquote>
+    <p><strong>接口超时不能超过 8 秒</strong></p>
+    <p>条件：下单链路的同步 HTTP 接口</p>
+    <p>例外：离线批处理任务不受此限制，那类请求要跑几分钟</p>
+  </blockquote>
+
+  <p>现在有人提一句：<strong>「夜间对账批处理要跑两分钟」</strong>。</p>
+
+  <h2>三种取法</h2>
+  <table class="t2">
+    <thead>
+      <tr><th>取法</th><th>拿回来的是什么</th><th>那句会被怎么处置</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>规则写进 <code>AGENTS.md</code> / <code>CLAUDE.md</code> 的一行，靠人读或 grep</td>
+        <td>规则那一句</td>
+        <td>例外在文件的另一处，读的人不一定读到</td>
+      </tr>
+      <tr>
+        <td>写成检查（正则、<code>*.rules.ts</code>、策略文件）：<code>timeout &gt; 8</code> 就红</td>
+        <td>只有阈值</td>
+        <td>批处理真跑两分钟时红——例外不是这一行代码看得见的</td>
+      </tr>
+      <tr>
+        <td><code>intent gate --demo --text "夜间对账批处理要跑两分钟"</code></td>
+        <td>判断连同条件、例外一起</td>
+        <td><code>review_existing</code>，回来看一眼的人眼前摆着例外</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>第三条的输出（0.7.35，只留关键字段）：</p>
+  <pre><code>{
+  "ok": true,
+  "demo": true,
+  "project_id": "demo-orders",
+  "next_action": "review_existing",
+  "candidates": 1,
+  "top": {
+    "statement": "接口超时不能超过 8 秒",
+    "similarity": 0.154,
+    "conditions": ["下单链路的同步 HTTP 接口"],
+    "exclusions": ["离线批处理任务不受此限制，那类请求要跑几分钟"]
+  }
+}</code></pre>
+
+  <p>自己跑：</p>
+  <pre><code>pipx run --spec intent-memory intent gate --demo --text "夜间对账批处理要跑两分钟"</code></pre>
+  <p>不用建库、不用装客户端，<code>--demo</code> 读的就是上面这条自带判断。</p>
+
+  <h2>这条实验证明不了什么</h2>
+  <ul>
+    <li><strong>它不证明别人做不到。</strong>人可以给规则文件加注释、在代码里写 <code>if is_batch_job: return</code>。规则能写死的判断，写规则更硬，也该写规则。</li>
+    <li><strong>规则文件记全例外时，召回能追平。</strong><a href="https://github.com/leongaooo/intent-memory/blob/main/BENCHMARK.md">三臂测试</a>里把每条例外都写进 rules file，正确的那句话照样在眼前；代价是每问一件事要摊开 12 条判断，这个工具摊开 1.4 条。差的是摊开多少，不是有没有。</li>
+    <li><strong>它证明的是另一种成本。</strong>前两条要靠写的人记得例外、读的人读到例外；这里的输出里就带着，不必谁记得。</li>
+    <li><strong>它没有放行。</strong><code>review_existing</code> 仍是「有人回来看一眼」，不是「自动通过」。词面相似度读不懂语义豁免，所以例外摆出来交给审阅者，而不是机器替你决定。</li>
+    <li>词面判定会漏：换个说法的同一条判断可能不撞。量级和复现方式在 <a href="https://github.com/leongaooo/intent-memory/blob/main/docs/action.md">action.md</a> 的「它不做什么」里。</li>
+  </ul>
+
+  <div class="hr"></div>
+  <div class="next">
+    <a href="./playground.html?job=dev">亲手改一次下单和对账</a>
+    <a href="./evidence.html">评测证据</a>
+    <a href="https://github.com/leongaooo/intent-memory">GitHub 仓库</a>
+  </div>
+</main>
+<script src="./stars.js?v=20"></script>
+</body>
+</html>

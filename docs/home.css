@@ -358,6 +358,46 @@ summary { cursor: pointer; }
 .guide summary:hover { color: var(--teal); }
 .guide p { margin-bottom: 16px; }
 
+/* ---------- 往下读：一个问题配一个入口 ---------- */
+#deeper { padding: clamp(56px, 7vw, 88px) 0 0; }
+#deeper h2 { letter-spacing: -.035em; }
+.routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 56px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.routes li {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 20px;
+}
+.routes p {
+  margin: 0 0 6px;
+  color: var(--faint);
+  font-size: 15px;
+}
+.routes a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.routes a::after {
+  content: "→";
+  color: var(--teal);
+  font-weight: 400;
+  transition: transform .2s ease-out;
+}
+.routes a:hover { color: var(--teal); }
+.routes a:hover::after { transform: translateX(4px); }
+@media (max-width: 760px) {
+  .routes { grid-template-columns: 1fr; gap: 0; }
+}
+
 footer {
   border-top: 1px solid var(--line);
   padding: 36px 0 52px;

@@ -72,7 +72,9 @@
     "evidence": "https://leongaooo.github.io/intent-memory/evidence.html",
     "evidence_en": "https://leongaooo.github.io/intent-memory/evidence.en.html",
     "essay_en": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html",
-    "essay_zh": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html"
+    "essay_zh": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html",
+    "case_zh": "https://leongaooo.github.io/intent-memory/experiment-exception.html",
+    "case_en": "https://leongaooo.github.io/intent-memory/experiment-exception.en.html"
   },
   "listed_on": {
     "mcp_registry": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.leongaooo",

@@ -48,7 +48,7 @@ CLI 和 MCP 共用同一个 `INTENT_HOME`（默认 `~/.intent-memory`）。新�
 
 [20 项检查 × 5 个种子](https://leongaooo.github.io/intent-memory/evidence.html)用合成数据，演示分钟数是估算。[客户端实测](docs/product-iteration.md#client-checks)覆盖 Claude Code、Codex CLI 新会话主动查询；Cursor CLI 已连通并列五个工具，桌面端与模型查询尚未验证。
 
-[三种结局录屏](https://leongaooo.github.io/intent-memory/watch.html) · [Glama 收录页](https://glama.ai/mcp/servers/leongaooo/intent-memory)
+[三种结局，页面上走一遍](https://leongaooo.github.io/intent-memory/playground.html) · [Glama 收录页](https://glama.ai/mcp/servers/leongaooo/intent-memory)
 
 **想知道为什么，读长文。** [它不缺聪明，缺的是记性](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html)：分页被改回 20 的那次，和我自己写错的三条后果句。
 
@@ -266,13 +266,21 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 |---|---|---|---|---|---|
 | 存储单元 | 判断 + 理由 + 范围 + 例外 | 事实、偏好 | 时序事实 | 智能体自己编辑的记忆文件 | ADR 记录 |
 | 能回答“为什么不选 X” | 能 | 不能 | 部分 | 取决于智能体写了什么 | 能 |
-| 显式替代链 | 有 | 部分（Dream，后台） | 有（双时态） | 有（git 历史） | 有 |
+| 显式替代链 | 有 | 无写时替身，靠读时排序 | 有（双时态，新事实给旧事实收尾） | 有（git 历史） | 有 |
 | 绑定验收证据 | 有 | 无 | 无 | 无 | 关联测试 |
 | 运行时 | 本地文件，标准库 | 服务 / 向量库 | 图数据库 | 自有 runtime | 仓库内 markdown |
 | 联网调用 | 无 | 有 | 有 | 有 | 无 |
 | 自带 A/B 评测 | 有 | 厂商自测 | 厂商自测 | 无 | 无 |
 
 这是一个比记忆平台窄得多的工具，而且是刻意的。要做百万文档的多租户语义召回，去用 Mem0 或 Zep；如果你反复付的代价是“同一个决定被重新讨论一遍”，那是它们没覆盖的那一层。
+
+2026 年这几家各自往哪走了，下面三条都核过原文：
+
+- **Mem0 的 v3 把冲突解析删了。** 写入只 `ADD`，新旧事实并列存，谁相关交给读时排序（[迁移说明](https://docs.mem0.ai/migration/platform-v2-to-v3)）。
+- **Zep / Graphiti 让新事实给旧事实收尾。** 双时态加边失效：模型比对语义相近的旧边，冲突就把旧边的 `invalid_at` 设成新的生效时间（[论文](https://arxiv.org/html/2501.13956)）。
+- **Entire 的 Dreaming（2026-12）每晚重算一遍。** 新记忆按 waterfall 盖掉旧记忆，存在 git 里（[介绍](https://entire.com/blog/introducing-dreaming-self-improving-agent-memory-for-any-coding-agent)）。
+
+三条答的都是“哪个更新、哪个更相关”。“这条在什么条件下不成立”还是没人存：Zep 会告诉你旧事实到期了，不会告诉你离线批处理例外。这一层就是本仓库要放的东西。
 
 ## 可复现的对比
 
@@ -284,7 +292,7 @@ Step summary 永远有一张表：相似度、scope、命中的判断原文。`f
 
 比起在榜单上竞争，我们更想向这些项目学习——它们的一些设计取舍，正是这个工具做得这么窄的原因。
 
-**[三臂测试](BENCHMARK.md)**问的是更窄的一件事：没有记忆、有一份 rules file、有这个工具，三种情况下，让正确动作成为可能的那句话到底在不在眼前？18 条合成案例，其中 6 条是对照。一条命令复现：`python3 -X utf8 evals/memory_bench.py`。rules file 记全了每条例外，召回能追平；它每件事都要摊开 12 条判断，这个工具摊开 1.4 条。单句版在[这里](docs/experiment-exception.md)：一条规则、它的例外、一句只有例外能回答的提案，三种取法各自返回什么。
+**[三臂测试](BENCHMARK.md)**问的是更窄的一件事：没有记忆、有一份 rules file、有这个工具，三种情况下，让正确动作成为可能的那句话到底在不在眼前？18 条合成案例，其中 6 条是对照。一条命令复现：`python3 -X utf8 evals/memory_bench.py`。rules file 记全了每条例外，召回能追平；它每件事都要摊开 12 条判断，这个工具摊开 1.4 条。单句版在[这里](docs/experiment-exception.html)：一条规则、它的例外、一句只有例外能回答的提案，三种取法各自返回什么。
 
 ## 给证据，不给口号
 
