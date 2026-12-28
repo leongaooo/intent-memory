@@ -9,7 +9,7 @@
     "url": "https://pypi.org/project/intent-memory/"
   },
   "mcp_name": "io.github.leongaooo/intent-memory",
-  "version": "0.7.33",
+  "version": "0.7.35",
   "license": "MIT",
   "language": "Python 3.10+",
   "runtime": {
@@ -62,7 +62,7 @@
       "code-quality",
       "ai-assisted"
     ],
-    "pin": "leongaooo/intent-memory@v0.7.33 or a commit SHA"
+    "pin": "leongaooo/intent-memory@v0.7.35 or a commit SHA"
   },
   "try_without_installing": "pipx run --spec intent-memory intent demo",
   "pages": {
@@ -81,5 +81,5 @@
     "github_marketplace": "https://github.com/marketplace/actions/intent-memory-judgment-gate"
   },
   "verify_install": "intent check prints four rows (store / project / hook / skill); any row that is not 通过 is the one to fix next",
-  "updated": "2026-12-25"
+  "updated": "2026-12-28"
 }

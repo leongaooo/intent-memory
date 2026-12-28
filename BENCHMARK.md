@@ -7,7 +7,7 @@
 | No memory | 0/6 | 0/6 | 0 |
 | Rules file, statements only | 6/6 | 0/6 | 12 |
 | Rules file, statements and exceptions | 6/6 | 6/6 | 12 |
-| intent-memory `assess` | 6/6 | 6/6 | 1.33 |
+| intent-memory `assess` | 6/6 | 6/6 | 1.42 |
 
 The controls are the part worth watching. `assess` returned a candidate on 0 of 6 unrelated tasks ("rename the settings page title to Preferences", "the PDF export lost its column headers"). A rules file cannot even be asked that question — it shows all 12 judgments whether or not any of them applies.
 
@@ -15,7 +15,7 @@ The controls are the part worth watching. `assess` returned a candidate on 0 of 
 
 It measures one thing: whether the line that makes the right action possible is present in what the arm puts in front of the agent. It does not measure whether the agent acts on it, whether it notices the exception in a 200-word record, or what an end-to-end session costs in tokens or minutes.
 
-The cases are synthetic and written by me, so the exception-heavy half is constructed to reward recording exceptions. A rules file kept perfectly current — every statement and every exception, none stale — matches the recall of this tool. What it cannot do is shrink what it shows, and that is the whole difference: at 12 judgments the file is already 12 lines per task, and `assess` shows 1.33.
+The cases are synthetic and written by me, so the exception-heavy half is constructed to reward recording exceptions. A rules file kept perfectly current — every statement and every exception, none stale — matches the recall of this tool. What it cannot do is shrink what it shows, and that is the whole difference: at 12 judgments the file is already 12 lines per task, and `assess` shows 1.42.
 
 Retrieval is word overlap plus 4-character spelling grams, no embeddings. A task that swaps the words on both sides — "payments reconciliation tonight can run long" instead of "nightly payment reconciliation" — still misses. That is why all 12 positive cases share words with the record they aim at: this measures whether the right record gets surfaced, not whether the matcher understands English. The paraphrase gap is in the README's Limits.
 

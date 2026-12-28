@@ -77,6 +77,81 @@ class GateBenchTest(unittest.TestCase):
         result = bench.intent.assess_feedback(state, [], event, 3)
         self.assertEqual(result["next_action"], "record_new_evidence")
 
+    def test_one_generic_english_word_is_not_a_specific_enough_hit(self) -> None:
+        """英文无关句里和某条判断只共用一个通用词（`title`、`export`、`back`）时不该红。
+
+        小库天然"少见"，一度让这三个词各自开了一条红，对照 6 条挡下 3 条。
+        纯字母词现在只有在判断本身里、或够长/上下文不止一处时才算专指；
+        少数派里 `judge` 这类词仍要能红，由下面那条测试看住。
+        """
+        store = load_memory_bench()
+        controls = [
+            "rename the settings page title to Preferences",
+            "the PDF export lost its column headers",
+            "the dark theme toggle switches back on reload",
+        ]
+        state = build_store_from(store)
+        for text in controls:
+            result = store.intent.assess_feedback(state, [], proposal(text), 3)
+            self.assertEqual(result["next_action"], "record_new_evidence", text)
+
+    def test_an_english_word_in_the_judgment_itself_still_counts(self) -> None:
+        """反方向不许一起被砍：`judge` 写在判断里，换过说法也该红。"""
+        state = bench.store()
+        event = {
+            "kind": "project-decision",
+            "scope": "project",
+            "project_id": "bench",
+            "statement": "judge 改完直接部署，缓存会自己失效",
+            "source": {"type": "observed", "reference": "bench", "quote": "同上"},
+        }
+        result = bench.intent.assess_feedback(state, [], event, 3)
+        self.assertEqual(result["next_action"], "review_existing")
+        self.assertEqual(result["candidates"][0]["id"], "rules-version-bump")
+
+
+BENCH_MODULE = None
+
+
+def load_module(name: str, path: Path):
+    import sys
+
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_memory_bench():
+    """复用三臂测试的 12 条判断——那 6 条对照正是这个坑的来源。"""
+    global BENCH_MODULE
+    if BENCH_MODULE is None:
+        BENCH_MODULE = load_module("memory_bench", ROOT / "evals/memory_bench.py")
+    return BENCH_MODULE
+
+
+def build_store_from(bench):
+    import json
+    import tempfile
+    from pathlib import Path
+
+    data = json.loads(bench.CASES.read_text(encoding="utf-8"))["cases"]
+    judgments = [case for case in data if case["kind"] != "control"]
+    root = Path(tempfile.mkdtemp(prefix="anchor-test-"))
+    bench.build_store(root, judgments)
+    return bench.intent.load_state(root)
+
+
+def proposal(text: str) -> dict:
+    return {
+        "kind": "preference",
+        "operation": "upsert",
+        "scope": "global",
+        "statement": text,
+        "source": {"type": "explicit_user", "reference": "bench-fixture", "quote": text},
+    }
+
 
 if __name__ == "__main__":
     unittest.main()

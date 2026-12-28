@@ -13,7 +13,7 @@
     "total": 6,
     "flagged": 0
   },
-  "intent_records_per_task": 1.33,
+  "intent_records_per_task": 1.42,
   "rules_file_records_per_task": 12,
   "robustness": {
     "rules_statements_decisive": {
@@ -171,10 +171,11 @@
       "kind": "exception",
       "domain": "privacy",
       "task": "the tax invoice records for a closed account, do we delete them too",
-      "candidates": 1,
+      "candidates": 2,
       "intent_decisive": true,
       "intent_flagged_control": null,
       "matched_in": [
+        "anchors",
         "statement"
       ]
     },

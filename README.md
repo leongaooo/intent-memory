@@ -150,7 +150,7 @@ intent check
 库   通过    214 条，revision 281
 项目  通过    checkout → /path/to/repo
 钩子  通过    能输出 10 行判断
-技能  通过    ~/.agents/skills/intent-memory，0.7.33（本机 0.7.33）
+技能  通过    ~/.agents/skills/intent-memory，0.7.35（本机 0.7.35）
 结论  可用：库、项目、钩子都通了
 下一步  让它在 PR 上拦一次：intent check --workflow
 ```
@@ -246,7 +246,7 @@ The step summary always shows a table — similarity, scope, the recorded judgme
 
 A repo that has not committed a store yet is not a failure: the step reports `no_store` and passes, so adding the gate to a fresh repo costs nothing. Use `fail-on: strict` if a missing store should fail instead.
 
-`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.33` or a commit SHA where the check guards something you cannot re-review.
+`v0` is a moving pointer, moved by the release workflow on every tag. Pin `@v0.7.35` or a commit SHA where the check guards something you cannot re-review.
 
 A deliberate collision is the fastest demo: `root: demo` plus `text: 订单列表每页 20 条，和系统默认保持一致` goes red against the demo's “50 per page” rule — the demo's project id is picked up from the store, so those two inputs are all you need. Details and the honest limits: [docs/action.md](docs/action.md).
 
@@ -290,7 +290,7 @@ Every number on the left of that figure is measured on this repository and regen
 
 We would rather learn from these projects than compete on a scoreboard — several of their design decisions are the reason this one is so narrow.
 
-**[The three-arm test](BENCHMARK.md)** is the narrower question: with no memory, with a rules file, and with this tool, is the line that makes the right action possible actually in front of the agent? 18 synthetic cases, 6 of them controls, [one command](evals/memory_bench.py) rebuilds the table. A rules file that keeps every exception current matches the recall; it shows all 12 judgments per task, this tool shows 1.3.
+**[The three-arm test](BENCHMARK.md)** is the narrower question: with no memory, with a rules file, and with this tool, is the line that makes the right action possible actually in front of the agent? 18 synthetic cases, 6 of them controls, [one command](evals/memory_bench.py) rebuilds the table. A rules file that keeps every exception current matches the recall; it shows all 12 judgments per task, this tool shows 1.4. The single-case version is [one sentence with its exception](docs/experiment-exception.en.md): the rule, the exception, a proposal that only the exception answers, and what each approach returns.
 
 ## Evidence, not claims
 

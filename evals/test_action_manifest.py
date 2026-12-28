@@ -149,6 +149,21 @@ class ActionManifestTest(unittest.TestCase):
         self.assertEqual(json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["version"], version)
         self.assertEqual(json.loads((ROOT / "server.json").read_text(encoding="utf-8"))["version"], version)
 
+    def test_registry_package_points_at_the_version_being_published(self):
+        """`server.json` 里有两个 version：整个 server 的和 pypi 包的。
+
+        包那个从 0.7.13 起就没跟过版，一路停在 0.7.12，结果 registry 上
+        latest 写着 0.7.34、装下来是 0.7.12。两边必须写的是同一版。
+        """
+        server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+        version = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["version"]
+        self.assertEqual(server["version"], version)
+        self.assertEqual(
+            [package["version"] for package in server["packages"]],
+            [version] * len(server["packages"]),
+            "pypi 包版本落后于 server 版本：registry 会按这个字段发安装单元",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

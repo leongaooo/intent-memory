@@ -743,7 +743,7 @@ STOPWORDS = frozenset(
     being it its this that these those in on at by for with from to of as into over under
     again very can could should would will shall may might must have has had i you he she
     they we them us me my our your their his her what which who whom whose how many much
-    still fine also just only same""".split()
+    still fine also just only same back up down off out away""".split()
 )
 
 
@@ -752,19 +752,6 @@ def stem(word: str) -> str:
     if len(word) >= 4 and word.endswith("s") and not word.endswith("ss"):
         return word[:-1]
     return word
-
-
-# 中文双字是滑窗切出来的，「的报」「个月」这种跨词碎块也会被当成专指词：
-# 「把这个月的报销单按部门汇总」跟「单笔超过 5000 的报销必须附合同」共享
-# 「的报」，看着像撞车，其实是两个词各切了一半。带虚字的双字不算专指词。
-FUNCTION_CHARS = "的了是在把被给对就都也还很之其而个这那和与及或按从向为以等"
-
-
-def anchor_is_noise(term: str) -> bool:
-    """滑窗切出来、又夹着虚字的双字：它是分词的下脚料，不是专指词。"""
-    return not term.isascii() and len(term) == 2 and any(
-        ch in FUNCTION_CHARS for ch in term
-    )
 
 
 def terms(text: str) -> set[str]:
@@ -864,19 +851,32 @@ def anchor_hits(
     """
     shared = needle & terms(rule_searchable(rule))
     in_statement = needle & terms(rule["statement"])
-    distinctive = [
-        term
-        for term in shared
-        if frequency.get(term, 0) <= rare and not anchor_is_noise(term)
-    ]
+    in_reason = needle & terms(rule.get("reason") or "")
+    distinctive = [term for term in shared if frequency.get(term, 0) <= rare]
     # 数字只在撞上判断本身时算强锚点：`日志保留 30 天` 和「接口超时不能超过 8 秒」
     # 只在后者的例外栏共用一个数字，拿它开红是巧合，不是发现。
-    strong = sum(
-        1
-        for term in distinctive
-        if anchor_is_strong(term) and (term in in_statement or not term.isdigit())
-    )
-    soft = sum(1 for term in distinctive if not anchor_is_strong(term))
+    strong = 0
+    soft = 0
+    for term in distinctive:
+        if not anchor_is_strong(term):
+            soft += 1
+            continue
+        # 数字、带点划线的串（`78`、`registry.db`、`next.js`）在条件或例外里撞上就算；
+        # 纯字母单词要长（`linkcheck`）、且写在判断或理由里——条件栏里的
+        # `title`、`export` 这种通用词在小库天然"少见"，靠它开红等于把无关任务算成有关。
+        if anchor_is_code(term):
+            if term in in_statement or not term.isdigit():
+                strong += 1
+            else:
+                soft += 1
+        elif term in in_statement:
+            # 写在判断本身里的英文词算专指（`judge`、`offer`）；只在理由里顺带出现的，
+            # 要么够长（`linkcheck`），要么上下文不止一处，否则算软词。
+            strong += 1
+        elif term in in_reason and (len(term) >= 6 or len(shared) >= 2):
+            strong += 1
+        else:
+            soft += 1
     return strong, soft, sorted(distinctive)
 
 
