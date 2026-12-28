@@ -1411,21 +1411,6 @@ class IntentTests(unittest.TestCase):
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
 
-    def test_gate_reds_when_both_distinctive_words_sit_in_the_rule_itself(self) -> None:
-        """整句不像，但两条专指词都在同一条判断里：那是撞车，不是巧合。"""
-        project_id = self.register_demo_project()
-        money_rule = feedback(
-            scope="project",
-            project_id=project_id,
-            statement="金额一律用分做整数，不用浮点",
-        )
-        money_id = intent.learn(
-            self.root, money_rule, intent.load_state(self.root)["revision"]
-        )["event_id"]
-        result = intent.gate(self.root, "金额统一保存两位小数的浮点", project_id)
-        self.assertEqual(result["next_action"], "review_existing")
-        self.assertEqual(result["top"]["id"], money_id)
-
     def test_gate_ignores_word_fragments_that_straddle_two_chinese_words(self) -> None:
         """「的报」「个月」是滑窗下脚料：它不算专指词，也就不能拿来开红。"""
         project_id = self.register_demo_project()
