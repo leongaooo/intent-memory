@@ -722,7 +722,7 @@ class IntentTests(unittest.TestCase):
             intent.search_state(intent.load_state(self.root), "", None, 6), []
         )
         event["status"] = "active"
-        with self.assertRaisesRegex(ValueError, "cannot become active"):
+        with self.assertRaisesRegex(ValueError, r"只有 explicit_user 才能直接定成 active"):
             self.save(event)
 
     def test_project_rules_do_not_leak_into_other_projects(self) -> None:
@@ -976,7 +976,7 @@ class IntentTests(unittest.TestCase):
         new_id = self.save(
             feedback(scope="project", project_id="alpha", supersedes=old_id)
         )
-        with self.assertRaisesRegex(ValueError, "Scope change"):
+        with self.assertRaisesRegex(ValueError, r"替换不能顺带换范围"):
             intent.apply(self.root, new_id, 2)
         self.assertEqual(intent.load_state(self.root)["rules"][0]["status"], "active")
 
@@ -1274,7 +1274,7 @@ class IntentTests(unittest.TestCase):
         )
 
     def test_non_decision_cannot_withdraw_rule(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Only decision events"):
+        with self.assertRaisesRegex(ValueError, r"只对判断类事件有效"):
             self.save(
                 feedback(kind="business-fact", operation="withdraw", target="g-test")
             )

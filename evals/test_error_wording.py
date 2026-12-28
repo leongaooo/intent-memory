@@ -1036,3 +1036,171 @@ class IdentifierWordingTest(unittest.TestCase):
             self.work,
         )
         self.assertEqual(done.returncode, 0, done.stderr)
+
+
+class EventRuleWordingTest(unittest.TestCase):
+    """事件里那些只有规矩、没有名词的报错：原来只有一句英文。
+
+    0.7.32 真跑出来的是 `Unknown operation`、`Event status must be active or
+    candidate`、`Only decision events can retire a rule` 这类——规矩本身没错，
+    但没说是哪一格、允许哪几种、下一步怎么改。这个类钉住：中文、点名取值、给出改法。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+
+    def init_store(self) -> None:
+        for args in (
+            ["init"],
+            ["authorize", "--source", "2026-12-28 本机", "--quote", "先按这个来"],
+        ):
+            done = run(args, self.home, self.work)
+            self.assertEqual(done.returncode, 0, done.stderr)
+
+    def event(self, **override) -> Path:
+        base = {
+            "kind": "preference",
+            "scope": "global",
+            "statement": "能一句话说清就别写两段",
+            "reason": "读得慢",
+            "conditions": ["口头交代"],
+            "exclusions": ["对外文档"],
+            "source": {
+                "type": "explicit_user",
+                "reference": "2026-12-28 的对话",
+                "quote": "先按这个来",
+            },
+        }
+        base.update(override)
+        path = self.work / "event.json"
+        path.write_text(json.dumps(base, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def failed(self, **override) -> str:
+        self.init_store()
+        self.event(**override)
+        done = run(["record", "--input", "event.json"], self.home, self.work)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        text = error_text(done)
+        for english in (
+            "Unknown operation",
+            "must stay project-scoped",
+            "must be active or candidate",
+            "cannot become active",
+            "requires explicit user evidence",
+            "only for withdrawal",
+            "cannot supersede an existing rule",
+            "Only decision events",
+            "separate explicit decision",
+            "must be positive",
+        ):
+            self.assertNotIn(english, text)
+        return text
+
+    def test_unknown_operation_names_both_values(self) -> None:
+        text = self.failed(operation="supersede")
+        self.assertIn("operation 不认识", text)
+        self.assertIn("upsert", text)
+        self.assertIn("withdraw", text)
+
+    def test_project_decision_outside_a_project_says_what_to_write(self) -> None:
+        text = self.failed(kind="project-decision")
+        self.assertIn("project-decision", text)
+        self.assertIn("project_id", text)
+        self.assertIn("business-fact", text)
+
+    def test_unknown_status_names_the_two_statuses(self) -> None:
+        text = self.failed(status="live")
+        self.assertIn("status 不认识", text)
+        self.assertIn("candidate", text)
+        self.assertIn("active", text)
+
+    def test_active_with_observed_source_says_start_as_candidate(self) -> None:
+        text = self.failed(
+            status="active",
+            source={
+                "type": "observed",
+                "reference": "仓库提交",
+                "quote": "看到先写 docs",
+            },
+        )
+        self.assertIn("status=active", text)
+        self.assertIn("observed", text)
+        self.assertIn("explicit_user", text)
+
+    def test_withdraw_without_user_words_says_who_must_say_it(self) -> None:
+        text = self.failed(
+            operation="withdraw",
+            target="e-00000000-0000-4000-8000-000000000000",
+            source={
+                "type": "inferred",
+                "reference": "我猜的",
+                "quote": "看着像不要了",
+            },
+        )
+        self.assertIn("撤回", text)
+        self.assertIn("explicit_user", text)
+
+    def test_withdraw_and_supersede_in_one_event_are_split(self) -> None:
+        text = self.failed(
+            operation="withdraw",
+            target="e-00000000-0000-4000-8000-000000000000",
+            supersedes="e-00000000-0000-4000-8000-000000000000",
+        )
+        self.assertIn("撤回", text)
+        self.assertIn("supersedes", text)
+
+    def test_target_without_withdraw_says_which_key_to_use(self) -> None:
+        text = self.failed(target="e-00000000-0000-4000-8000-000000000000")
+        self.assertIn("target", text)
+        self.assertIn("supersedes", text)
+
+    def test_candidate_cannot_supersede_explains_status(self) -> None:
+        text = self.failed(supersedes="e-00000000-0000-4000-8000-000000000000")
+        self.assertIn("status=active", text)
+        self.assertIn("candidate", text)
+
+    def test_non_rule_event_cannot_retire_lists_the_kinds(self) -> None:
+        text = self.failed(
+            kind="business-fact",
+            operation="withdraw",
+            target="e-00000000-0000-4000-8000-000000000000",
+        )
+        self.assertIn("business-fact", text)
+        self.assertIn("goal-change", text)
+
+    def test_negative_budget_names_the_flag_and_a_usable_number(self) -> None:
+        self.init_store()
+        done = run(["brief", "--budget", "0"], self.home, self.work)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        text = error_text(done)
+        self.assertIn("--budget", text)
+        self.assertIn("6000", text)
+        self.assertNotIn("must be positive", text)
+
+    def test_non_integer_revision_says_it_wants_a_number(self) -> None:
+        self.init_store()
+        done = run(
+            ["apply", "--event", "e-x", "--expected-revision", "abc"],
+            self.home,
+            self.work,
+        )
+        self.assertEqual(done.returncode, 2)
+        text = error_text(done)
+        self.assertIn("要一个整数", text)
+        self.assertIn("abc", text)
+        self.assertNotIn("invalid int value", text)
+
+    def test_state_revision_that_is_not_a_number_says_how_to_fix_it(self) -> None:
+        self.init_store()
+        path = self.home / "data" / "state.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["revision"] = "x"
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        done = run(["index"], self.home, self.work)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        text = error_text(done)
+        self.assertIn("revision", text)
+        self.assertIn("整数", text)
+        self.assertNotIn("Invalid state revision", text)

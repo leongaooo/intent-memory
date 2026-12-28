@@ -124,7 +124,7 @@ def timestamp() -> str:
 def read_json(path: Path) -> dict:
     value = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(value, dict):
-        raise ValueError(f"Expected JSON object: {path}")
+        raise ValueError(json_object_message(path, value))
     return value
 
 
@@ -274,6 +274,111 @@ def scope_message(value: object) -> str:
         )
     return (
         f"scope 不认识：{value}。只能是 global（跨项目都成立）或 project（配 project_id）。"
+    )
+
+
+OPERATIONS = {
+    "upsert": "登记或覆盖一条判断，不写 operation 时就是这个",
+    "withdraw": "撤回一条旧判断，要同时写 \"target\" 指出撤哪条",
+}
+
+
+def operation_message(value: object) -> str:
+    """operation 写错时点名两种写法各自的下一步，而不是只回 Unknown operation。"""
+    options = "；".join(f"{key}（{text}）" for key, text in OPERATIONS.items())
+    return f"operation 不认识：{value}。只有两种：{options}。"
+
+
+def project_decision_message() -> str:
+    """项目决策必须落在项目里；跨项目说法另有 kind，别让人以为只能删 scope。"""
+    return (
+        "项目决策（kind=project-decision）只能管一个项目：写 \"scope\": \"project\"，"
+        "并配上 \"project_id\": \"orders\"。\n"
+        "  跨项目都成立的话，改用 kind=business-fact 或 preference。"
+    )
+
+
+STATUS_WORDS = {
+    "candidate": "先记着，还没真按它做过",
+    "active": "已经确认要照着做（要本人原话才定得了）",
+}
+
+
+def status_message(value: object) -> str:
+    options = "；".join(f"{key}（{text}）" for key, text in STATUS_WORDS.items())
+    return f"status 不认识：{value}。只有两种：{options}。"
+
+
+def evidence_status_message(source_type: object) -> str:
+    """不是本人原话却硬要 active：告诉他先记 candidate，别只说 cannot。"""
+    return (
+        f"这条写了 status=active，但 source.type 是 {source_type}（不是本人原话）："
+        "只有 explicit_user 才能直接定成 active。先记成 candidate，等本人确认再改。"
+    )
+
+
+def withdraw_evidence_message() -> str:
+    return (
+        "撤回要有本人原话：source.type 写 explicit_user，"
+        "reference/quote 填他说「撤掉」的那次对话。"
+    )
+
+
+def withdraw_supersede_message() -> str:
+    return (
+        "一条里别既撤又替：撤回只写 operation=withdraw + target；"
+        "要换成新说法，另发一条带 \"supersedes\": \"e-…\" 的。"
+    )
+
+
+def target_only_message() -> str:
+    return (
+        "target 只在 operation=withdraw（撤回）时用，这条没写 withdraw。\n"
+        "  要替换旧判断：写 \"supersedes\": \"e-…\" 并给新说法；要新登记一条：别带 target。"
+    )
+
+
+def candidate_supersede_message() -> str:
+    return (
+        "要替换旧判断，这条得是 status=active（并且 source.type=explicit_user）；"
+        "candidate 只能先记着，替换不了别人。"
+    )
+
+
+def retire_kind_message(kind: object) -> str:
+    allowed = "、".join(sorted(RULE_KINDS))
+    return (
+        f"撤回/替换只对判断类事件有效（kind 只能是 {allowed}）；这条是 {kind}，"
+        "它不产生可撤的判断。"
+    )
+
+
+def scope_switch_message() -> str:
+    return (
+        "旧判断和这条的范围不一样（一个 global、一个 project）：替换不能顺带换范围。\n"
+        "  先按原范围撤掉旧的（operation=withdraw + target），再单独记一条新范围的判断。"
+    )
+
+
+def state_revision_message(value: object) -> str:
+    return (
+        f"state.json 里的 revision 不对：要是 0 或更大的整数，读到的是 {value!r}。\n"
+        "  这个数由工具自己加；手改坏了会被拒写——按备份恢复，或改回上一次的数再重试。"
+    )
+
+
+def json_object_message(path: object, value: object) -> str:
+    return (
+        f"{path} 的顶层要是一个 JSON 对象（花括号那层），读到的是 {type(value).__name__}。\n"
+        "  像 {\"kind\": \"business-fact\", \"statement\": \"…\"} 这样；数组或一句话都不行。\n"
+        "  现成的样子：intent learn --example"
+    )
+
+
+def budget_message(value: object) -> str:
+    return (
+        f"--budget 至少要是 1（这次给的是 {value}）。它是这次摘要的字符预算，"
+        "6000 大约够放十条判断。"
     )
 
 
@@ -448,7 +553,7 @@ def validate_event(event: dict) -> None:
     if event.get("kind") not in KINDS:
         raise ValueError(kind_message(event.get("kind")))
     if event.get("operation", "upsert") not in {"upsert", "withdraw"}:
-        raise ValueError("Unknown operation")
+        raise ValueError(operation_message(event.get("operation")))
     if event.get("scope") not in {"global", "project"}:
         raise ValueError(scope_message(event.get("scope")))
     if event["scope"] == "project":
@@ -459,7 +564,7 @@ def validate_event(event: dict) -> None:
             "要绑到某个项目，就写 --scope project"
         )
     if event["kind"] == "project-decision" and event["scope"] != "project":
-        raise ValueError("Project decision must stay project-scoped")
+        raise ValueError(project_decision_message())
     require_event_text(
         event, "statement", "就是这条判断本身的一句话，例如「订单列表默认每页 50 条」"
     )
@@ -472,28 +577,28 @@ def validate_event(event: dict) -> None:
     )
     source = require_source(event)
     if event.get("status", "candidate") not in {"active", "candidate"}:
-        raise ValueError("Event status must be active or candidate")
+        raise ValueError(status_message(event.get("status")))
     if event.get("status") == "active" and source["type"] != "explicit_user":
-        raise ValueError("Observed or inferred evidence cannot become active")
+        raise ValueError(evidence_status_message(source["type"]))
     for name in ("target", "supersedes"):
         if event.get(name) is not None:
             require_id(event[name], name)
     if event.get("operation") == "withdraw":
         require_id(event.get("target"), "target")
         if source["type"] != "explicit_user":
-            raise ValueError("Withdrawal requires explicit user evidence")
+            raise ValueError(withdraw_evidence_message())
         if event.get("supersedes"):
-            raise ValueError("Withdrawal cannot also supersede a rule")
+            raise ValueError(withdraw_supersede_message())
     elif event.get("target"):
-        raise ValueError("target is only for withdrawal")
+        raise ValueError(target_only_message())
     if "assessment" in event:
         validate_assessment(event)
     if event.get("supersedes") and event.get("status") != "active":
-        raise ValueError("A candidate cannot supersede an existing rule")
+        raise ValueError(candidate_supersede_message())
     if (event.get("operation") == "withdraw" or event.get("supersedes")) and (
         event["kind"] not in RULE_KINDS
     ):
-        raise ValueError("Only decision events can retire a rule")
+        raise ValueError(retire_kind_message(event["kind"]))
 
 
 def validate_query(event: dict) -> None:
@@ -510,7 +615,7 @@ def validate_query(event: dict) -> None:
             "要绑到某个项目，就写 --scope project"
         )
     if event["kind"] == "project-decision" and event["scope"] != "project":
-        raise ValueError("Project decision must stay project-scoped")
+        raise ValueError(project_decision_message())
     require_event_text(
         event, "statement", "就是这条判断本身的一句话，例如「订单列表默认每页 50 条」"
     )
@@ -534,7 +639,7 @@ def validate_state(state: dict) -> None:
             "Unsupported data schema; preserve data and migrate explicitly"
         )
     if type(state.get("revision")) is not int or state["revision"] < 0:
-        raise ValueError("Invalid state revision")
+        raise ValueError(state_revision_message(state.get("revision")))
     if not isinstance(state.get("projects"), dict):
         raise ValueError("projects must be an object")
     for project_id, project in state["projects"].items():
@@ -602,7 +707,7 @@ def plan_event(state: dict, event: dict) -> dict:
             event["scope"],
             event.get("project_id"),
         ):
-            raise ValueError("Scope change requires a separate explicit decision")
+            raise ValueError(scope_switch_message())
         old["status"] = "withdrawn" if operation == "withdraw" else "superseded"
         old["closed_by_event"] = event["event_id"]
         if operation != "withdraw":
@@ -1119,7 +1224,7 @@ def build_brief(
     if project_id and project_id not in state["projects"]:
         raise ValueError("Unknown project")
     if limit < 1 or budget < 1:
-        raise ValueError("limit and budget must be positive")
+        raise ValueError(budget_message(budget) if budget < 1 else f"limit 至少要是 1（这次给的是 {limit}）。")
     focus = collection_focus(events, project_id)
     globals_ = [
         r for r in state["rules"] if r["scope"] == "global" and r["status"] == "active"
@@ -3243,6 +3348,14 @@ def usage_error_message(message: str, about: str = "", command: str = "") -> str
             item.strip() for item in options.split(",") if item.strip()
         ]
         line = f"{flag} 只有这些可选：{'、'.join(picked)}；给的是「{given}」。"
+        return line
+    bad_int = re.match(r"argument (\S+): invalid int value: ['\"]?(.+?)['\"]?$", message)
+    if bad_int:
+        flag, given = bad_int.group(1), bad_int.group(2)
+        line = f"{flag} 要一个整数，这次给的是「{given}」。"
+        tip = COMMAND_TIPS.get(command)
+        if tip:
+            line += f"\n  {tip}"
         return line
     return message
 
