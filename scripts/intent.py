@@ -656,6 +656,37 @@ def resolve_project(
     return project_id or next(iter(matches), None)
 
 
+def scan_project(
+    state: dict, sources: list[Path], project: str | None
+) -> tuple[str | None, str]:
+    """扫描出来的规矩记到哪个项目：显式给了就用它，否则按扫到的文件所在目录认。
+
+    `brief`/`hook`/`check` 都认当前目录，`import scan` 原来只认 `--project`，
+    于是站在自己已经登记的仓库里扫 CLAUDE.md，规矩会落成全局——本该只属于
+    这个项目的判断跑到别的项目里去，正是这个库要防的那件事。
+    返回 (项目 id 或 None, 用来判断的那个目录)，调用方据此把「这次落在哪」写给人看。
+    """
+    if project:
+        return resolve_project(state, project, None), ""
+    found: dict[str, str] = {}
+    for source in sources or [Path.cwd()]:
+        base = source if source.is_dir() else source.parent
+        base = str(base.resolve())
+        project_id = resolve_project(state, None, base)
+        if project_id:
+            found.setdefault(project_id, base)
+    if len(found) > 1:
+        names = "、".join(sorted(found))
+        raise ValueError(
+            f"Scanned files belong to several projects ({names}); "
+            "pass --project to say which one this scan is for"
+        )
+    if found:
+        project_id = next(iter(found))
+        return project_id, found[project_id]
+    return None, ""
+
+
 def rule_card(rule: dict) -> dict:
     """摘要保留完整判断、条件和例外；原因及原话通过 show 按需展开。"""
     return {
@@ -1225,7 +1256,7 @@ def import_scan(
             f"import scan needs an existing store at {root} — run `intent init` "
             "first, or point --root at the store you already have."
         ) from None
-    project_id = resolve_project(state, project, None)
+    project_id, scope_basis = scan_project(state, sources, project)
     scope = "project" if project_id else "global"
     result = tools.scan_paths(sources or [Path.cwd()], Path.cwd())
     active = [
@@ -1261,6 +1292,16 @@ def import_scan(
         "逐条决定 accept，并补 reason / conditions / exclusions；"
         "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
     )
+    if project_id and scope_basis:
+        # 落点是人最容易被忽略的一步：扫完只看到一串句子，apply 之后才发现记到了全局。
+        landing = f"这次扫到的句子会记到项目 {project_id}（按 {scope_basis} 认出来的）。"
+    elif project_id:
+        landing = f"这次扫到的句子会记到项目 {project_id}。"
+    else:
+        landing = (
+            "这次扫到的句子会记到全局：扫到的文件不在任何已登记的工作区里，"
+            "apply 后对所有项目都生效。"
+        )
     if not result["candidates"]:
         # 一条都没认出来时说清是「文件里没有」而不是「工具坏了」：能认的是
         # 明确的规则表述，散文和清单本来就不算。
@@ -1269,6 +1310,8 @@ def import_scan(
             "（如「以后…」「一律…」「不要…」），说明文和清单不算。"
             "换一份文件用 --from 重扫，或直接 intent record --input 手写一条。"
         )
+    else:
+        advice = landing + advice
     if not result["candidates"]:
         # 一条都没认出来就没什么可改的：说清是文件里没有，也不必落一份空候选。
         result["next"] = advice
