@@ -367,6 +367,10 @@ def handle_call(root: Path, name: str, args: dict) -> str:
         project = str(args["project"]) if args.get("project") else ""
         if project:
             argv += ["--project", project]
+        else:
+            # 上面说明书承诺过：不给 project 就只读跨项目判断，绝不按服务器
+            # 所在目录猜项目。这条承诺得由 --global 兑现，不能靠碰巧站的目录。
+            argv += ["--global"]
         if args.get("limit"):
             argv += ["--limit", str(int(args["limit"]))]
         if args.get("budget"):

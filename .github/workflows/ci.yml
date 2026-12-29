@@ -69,3 +69,51 @@ jobs:
           test "${{ steps.collision.outputs.candidates }}" != "0"
           test "${{ steps.fresh.outcome }}" = "success"
 
+  printed-workflow-valid:
+    # `intent check --workflow` 打出来的那份 yml，是给人直接存进
+    # .github/workflows 就用的。演示仓库里 proving 过它能跑，但那是另一个仓库；
+    # 这里把打印结果取出来过一遍 actionlint，打印逻辑被改坏会红在本仓库里。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build a store, then take the workflow it prints
+        run: |
+          set -euo pipefail
+          export PYTHONUTF8=1
+          export INTENT_HOME="$RUNNER_TEMP/store"
+          python -X utf8 scripts/intent.py init
+          python -X utf8 scripts/intent.py authorize --source "ci 的一次对话" --quote "订单列表就按 50 条"
+          python -X utf8 scripts/intent.py project --id ci --name ci --intent "ci 自检" --workspace "$GITHUB_WORKSPACE"
+          cat > "$RUNNER_TEMP/rule.json" <<'JSON'
+          {
+            "kind": "project-decision",
+            "scope": "project",
+            "project_id": "ci",
+            "status": "active",
+            "statement": "订单列表默认每页 50 条",
+            "reason": "运营按 50 条核对过导出模板",
+            "conditions": ["列表页与导出一次性全量共用同一分页"],
+            "exclusions": ["导出一次性全量"],
+            "source": {
+              "type": "explicit_user",
+              "reference": "ci 的一次对话",
+              "quote": "订单列表就按 50 条"
+            }
+          }
+          JSON
+          python -X utf8 scripts/intent.py learn --input "$RUNNER_TEMP/rule.json" --expected-revision 1
+          python -X utf8 scripts/intent.py check --workflow > "$RUNNER_TEMP/rows.txt"
+          grep -q "结论" "$RUNNER_TEMP/rows.txt"
+          # 打印结果前半是四行表，后半才是 yml；从那行注释开始截。
+          awk '/^# \.github\/workflows\/intent-gate\.yml/{f=1} f' "$RUNNER_TEMP/rows.txt" > "$RUNNER_TEMP/printed.yml"
+          test -s "$RUNNER_TEMP/printed.yml"
+          grep -q "^name: intent-gate" "$RUNNER_TEMP/printed.yml"
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint "$RUNNER_TEMP/printed.yml"
+

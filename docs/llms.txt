@@ -48,7 +48,7 @@ Most repos already hold rules in `CLAUDE.md`, `AGENTS.md` or `.cursor/rules`. `i
 
 ## In CI
 
-A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @v0.7.35 for an immutable ref)`, checks a proposed line against the store and fails the job when it collides with a judgment already recorded (`next-action: review_existing`). `root: demo` runs it against the bundled demo store with no setup; `fail-on: never` reports without failing; it only reads the store. Listed on the GitHub Marketplace under code quality / AI assisted: https://github.com/marketplace/actions/intent-memory-judgment-gate — docs: https://github.com/leongaooo/intent-memory/blob/main/docs/action.md
+A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @v0.7.36 for an immutable ref)`, checks a proposed line against the store and fails the job when it collides with a judgment already recorded (`next-action: review_existing`). `root: demo` runs it against the bundled demo store with no setup; `fail-on: never` reports without failing; it only reads the store. Listed on the GitHub Marketplace under code quality / AI assisted: https://github.com/marketplace/actions/intent-memory-judgment-gate — docs: https://github.com/leongaooo/intent-memory/blob/main/docs/action.md
 
 ## Pages
 
@@ -57,10 +57,12 @@ A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @
 - [Playground, Chinese](https://leongaooo.github.io/intent-memory/playground.html): eleven roles, six everyday tasks each, with and without the lookup, side by side
 - [Long form, English](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): why a conclusion alone is not enough, and three things the author got wrong
 - [Long form, Chinese](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html): the same story, written separately rather than translated
-- [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 244 unit tests, and a claims block stating what the project does not support
+- [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 252 unit tests, and a claims block stating what the project does not support
 - [Evidence, Chinese](https://leongaooo.github.io/intent-memory/evidence.html): same checks, Chinese narrative version
 - [One sentence with its exception](https://leongaooo.github.io/intent-memory/experiment-exception.en.html): the rule, its exception, a proposal only the exception answers, and what a rules file, a check and `gate` each return
 - [One sentence with its exception, Chinese](https://leongaooo.github.io/intent-memory/experiment-exception.html): the same case, written separately rather than translated
+- [Where rules stop holding, English](https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html): 228 rule files, 7,079 rules, 26.2% name a condition and 3.5% name an exception, both units, pinned to commits
+- [Where rules stop holding, Chinese](https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html): the same measurement, written separately rather than translated
 - [Demo store](https://github.com/leongaooo/intent-memory/tree/main/examples/demo-store): a real read-only store, revision 4, three judgments; two commands reproduce the 0.267 hit shown on the pages
 
 ## Agent wiring

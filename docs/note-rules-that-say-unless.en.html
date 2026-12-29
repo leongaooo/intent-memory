@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One rule in twenty-eight says where it stops holding — intent-memory</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<meta name="description" content="Measured 228 AGENTS.md/CLAUDE.md files from 167 repositories: 26% of rules say when they apply, 3.5% say where they stop. Pinned to commits, both units, numbers reproducible.">
+<link rel="canonical" href="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html">
+<link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="One rule in twenty-eight says where it stops holding">
+<meta property="og:description" content="228 rule files, 7,079 rules: a fifth say when they apply, one in twenty-eight says where they stop. What that costs when an agent quotes the rule back at you.">
+<meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.en.png">
+<meta property="og:url" content="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"One rule in twenty-eight says where it stops holding",
+"inLanguage":"en","datePublished":"2026-12-29","dateModified":"2026-12-29",
+"author":{"@type":"Person","name":"Leon Gao","url":"https://github.com/leongaooo"},
+"mainEntityOfPage":"https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html",
+"about":{"@type":"SoftwareApplication","name":"intent-memory","url":"https://leongaooo.github.io/intent-memory/"}}
+</script>
+
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./reading.css?v=4">
+</head>
+<body data-stars="quiet">
+<main class="wrap">
+  <div class="top"><a href="./en.html">intent-memory</a><span>2026-12-29 · Measurement · <a href="note-rules-that-say-unless.html" hreflang="zh-CN">中文</a></span></div>
+
+  <header>
+    <h1>One rule in twenty-eight<br><em>says where it stops holding.</em></h1>
+    <p class="lede">I measured 228 rule files from 167 repositories. Almost all of them say when a rule applies. Very few say when it does not.</p>
+  </header>
+
+  <p>The revert that costs you a day rarely looks like a mistake. It looks like a rule being followed.</p>
+  <p>Conversation from two weeks ago, agent explaining why it changed my page size back from 50 to 20: "defaults should be conservative; avoid pulling a large result set in one go." Every word of that is sound. The rule it was reading was sound. Nowhere did the rule say: <em>unless ops is exporting three thousand orders at a time, which is the reason this number is 50.</em></p>
+  <p>That is a boundary nobody wrote down. So I went looking for how often anyone writes it down at all — in the file an agent is told to read before touching a repository.</p>
+
+  <h2>What I measured</h2>
+  <p>Corpus: the root <code>AGENTS.md</code> or <code>CLAUDE.md</code> of repositories with at least 500 stars — the 300 most-starred repositories on GitHub, plus everything code search turned up for those two filenames. That gave 228 files across 167 repositories.</p>
+  <p>Every file is pinned to the HEAD commit it was read at, and the pins are committed with the data. Re-running the survey measures the same project list against newer commits; re-measuring the corpus reads the pins already stored. Neither needs a token or touches the rate limit — the text comes from the raw CDN.</p>
+  <p>Then every rule gets a mark: does it name a <b>condition</b> ("if", "when", "for X", "在…时"), an <b>exception</b> ("unless", "except", "only when", "除非", "不适用"), a <b>reason</b> ("because", "so that", "to avoid"), a <b>limit</b> (a number with a unit, or "at most")? A rule line means a list item, a numbered item or an all-caps imperative — headings, tables, code blocks and comments are skipped, as is anything shorter than twelve characters.</p>
+
+  <h2>What came back</h2>
+  <p>7,079 rules. A fifth of them name the situation they apply in. One in twenty-eight names the situation where they stop.</p>
+
+  <table class="t2">
+    <thead><tr><th>unit</th><th>rules</th><th>condition</th><th>exception</th><th>reason</th><th>limit</th><th>limit with exception</th></tr></thead>
+    <tbody>
+      <tr><td>bullets</td><td>7,079</td><td>1,854 (26.2%)</td><td>251 (3.5%)</td><td>134 (1.9%)</td><td>173 (2.4%)</td><td>15 (8.7%)</td></tr>
+      <tr><td>sentences</td><td>19,806</td><td>3,813 (19.3%)</td><td>424 (2.1%)</td><td>294 (1.5%)</td><td>275 (1.4%)</td><td>8 (2.9%)</td></tr>
+    </tbody>
+  </table>
+
+  <p>Two extractions over the same files, because a single unit invites the obvious objection. Split every line into sentences and all shares drop — but the shape does not move: in both, a condition outnumbers an exception by five to twelve. Median rules per file: 16. 52 of the 228 files contain no countable rule at all.</p>
+  <p>The number that surprised me most is in the last column. 173 rules carry a threshold — a timeout, a size, "at most three". Fifteen of them also say when that threshold does not apply. A number without a stated boundary is exactly the kind of rule that gets quoted back at an agent in a situation nobody wrote down, with total confidence and correct arithmetic.</p>
+
+  <h2>The objections I checked</h2>
+  <p><b>"Your exception vocabulary is too narrow."</b> Fair, so I ran a second, deliberately wider pattern: "only if", "provided that", "special case", "exemption", "override", "waive", "特例", "豁免". It adds 115 bullet hits the narrow one missed. Count every one of them as a real exception clause and the share becomes 366 / 7,079 = <b>5.2%</b>. The claim is bounded rather than assumed: the true share sits between 3.5% and 5.2%. Still one in twenty to one in twenty-eight.</p>
+  <p><b>"Rules are unconditional by nature."</b> Most are. A lint rule needs no exception. The interesting subset is the rule whose author <em>already knows</em> the exception: the page size with an export path behind it, the timeout with an offline batch job behind it. Nobody can count that subset directly. What can be counted is whether the file the agent reads first records it once, in the place the next agent will look.</p>
+  <p><b>"Stars are not quality."</b> True. Stars are a proxy for "someone else's agent is being steered by this file", which is the population I care about, not a claim about care taken.</p>
+  <p><b>"You only count stated exceptions."</b> Correct, and it is the honest limit of the measurement. Boundary knowledge also lives in review threads, issue templates and tests. This counts the file an agent is told to read first.</p>
+
+  <h2>Why this is not a moral point</h2>
+  <p>A low share is not negligence. Writing "unless" costs a sentence, and writers who never had the exception bite them have no reason to spend it. The cost lands on the reader who arrives later with no way to tell "this rule is absolute" from "this rule is a default someone chose" — and an agent is that reader, every time, with no memory of why.</p>
+  <p>Which is the whole reason I built <a href="./en.html">intent-memory</a>: one stored judgment is the decision, the reason, and the exception, kept together so the third field cannot be quietly dropped when the first two are quoted. The measurement above is less an argument for my tool than a description of the gap it sits in. A rules file with 3.5% exceptions is not wrong; it is simply not the place where a boundary can survive being re-read by an agent three months later.</p>
+
+  <h2>Reproduce it</h2>
+  <pre><code>git clone https://github.com/leongaooo/intent-memory
+cd intent-memory
+python evals/rules_survey/survey.py            # re-measure the pinned corpus
+python evals/rules_survey/survey.py --discover # rebuild the corpus from scratch</code></pre>
+  <p><code>corpus.json</code> holds repo, path, stars and commit for all 228 files; <code>rows.json</code> holds both units per file with up to four exception samples; <code>README.md</code> explains the extraction. <code>evals/test_rules_survey.py</code> fails the build if the totals quoted anywhere drift from the data, so a re-run that moves a number cannot leave prose behind.</p>
+  <p>If a rule file you maintain records a boundary a plain rules file cannot — because it has to say "50, but not for the export path" in a way the next agent will still find — send it. That is the shape I am collecting.</p>
+
+  <div class="hr"></div>
+  <p>The prior essay on this project is <a href="note-memory-of-judgement.en.html">It isn't short on brains, it's short on memory</a> — the 50-to-20 story in full, and three things I got wrong building the store. The comparison with Mem0, Zep and Cognee is one axis only: none of them stores the sentence after "unless".</p>
+
+  <div class="next">
+    <a href="en.html">Demo</a>
+    <a href="experiment-exception.en.html">One sentence, with its exception</a>
+    <a href="https://github.com/leongaooo/intent-memory/discussions/76">Discussion</a>
+    <a href="note-rules-that-say-unless.html">中文版</a>
+  </div>
+</main>
+<script src="./stars.js?v=20"></script>
+</body>
+</html>

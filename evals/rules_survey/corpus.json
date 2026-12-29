@@ -1,0 +1,1598 @@
+[
+ {
+  "repo": "morluto/rea",
+  "path": "AGENTS.md",
+  "stars": 513330,
+  "commit": "9d0e5c9a967e02e3cdfc69b4fe9dd83d37f48a25",
+  "chars": 16476
+ },
+ {
+  "repo": "openclaw/openclaw",
+  "path": "AGENTS.md",
+  "stars": 396959,
+  "commit": "94ad24f4144d9eaf68cb1f7b432a6cfb8b767ed5",
+  "chars": 10527
+ },
+ {
+  "repo": "mattpocock/skills",
+  "path": "AGENTS.md",
+  "stars": 358940,
+  "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+  "chars": 4206
+ },
+ {
+  "repo": "obra/superpowers",
+  "path": "AGENTS.md",
+  "stars": 344753,
+  "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+  "chars": 9937
+ },
+ {
+  "repo": "vinta/awesome-python",
+  "path": "AGENTS.md",
+  "stars": 343008,
+  "commit": "e222ecca8361bc2d6fa75d85df803ea027ec3548",
+  "chars": 2566
+ },
+ {
+  "repo": "affaan-m/ECC",
+  "path": "AGENTS.md",
+  "stars": 330685,
+  "commit": "b5aa19e15c8fd370319ea22f8d1104d42aa0af34",
+  "chars": 13154
+ },
+ {
+  "repo": "affaan-m/ECC",
+  "path": "CLAUDE.md",
+  "stars": 330685,
+  "commit": "b5aa19e15c8fd370319ea22f8d1104d42aa0af34",
+  "chars": 4419
+ },
+ {
+  "repo": "deepseek-ai/deepseek-harness",
+  "path": "AGENTS.md",
+  "stars": 301493,
+  "commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+  "chars": 16433
+ },
+ {
+  "repo": "deepseek-ai/deepseek-harness",
+  "path": "CLAUDE.md",
+  "stars": 301493,
+  "commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+  "chars": 9
+ },
+ {
+  "repo": "NousResearch/hermes-agent",
+  "path": "AGENTS.md",
+  "stars": 276793,
+  "commit": "9e9e8d7f93cbf2b105a8f394a168160d0a611796",
+  "chars": 11995
+ },
+ {
+  "repo": "torvalds/linux",
+  "path": "AGENTS.md",
+  "stars": 258174,
+  "commit": "ec4bfec84a86f7dc056c3d44d7bf27e394e2c2d7",
+  "chars": 6
+ },
+ {
+  "repo": "react/react",
+  "path": "CLAUDE.md",
+  "stars": 251678,
+  "commit": "599f5cd016e136d27f191af4312be13d20284397",
+  "chars": 359
+ },
+ {
+  "repo": "multica-ai/andrej-karpathy-skills",
+  "path": "CLAUDE.md",
+  "stars": 243555,
+  "commit": "2c606141936f1eeef17fa3043a72095b4765b9c2",
+  "chars": 2345
+ },
+ {
+  "repo": "anomalyco/opencode",
+  "path": "AGENTS.md",
+  "stars": 237067,
+  "commit": "6466e0bfad56d893a111948cc0db8a2e40aa5f9c",
+  "chars": 21209
+ },
+ {
+  "repo": "TheAlgorithms/Python",
+  "path": "AGENTS.md",
+  "stars": 227047,
+  "commit": "9059f70e80e3be3c987b9e7c20d63f5053b0d440",
+  "chars": 2892
+ },
+ {
+  "repo": "firecrawl/firecrawl",
+  "path": "AGENTS.md",
+  "stars": 224760,
+  "commit": "dc89231329ee47833ef13ef96e6f4bf87066a900",
+  "chars": 1480
+ },
+ {
+  "repo": "firecrawl/firecrawl",
+  "path": "CLAUDE.md",
+  "stars": 224760,
+  "commit": "dc89231329ee47833ef13ef96e6f4bf87066a900",
+  "chars": 1680
+ },
+ {
+  "repo": "DietrichGebert/ponytail",
+  "path": "AGENTS.md",
+  "stars": 220809,
+  "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+  "chars": 2721
+ },
+ {
+  "repo": "stablyai/orca",
+  "path": "AGENTS.md",
+  "stars": 218764,
+  "commit": "9aaae64caf86075a8d1599fcb8dccf12cbdd68e5",
+  "chars": 6363
+ },
+ {
+  "repo": "n8n-io/n8n",
+  "path": "AGENTS.md",
+  "stars": 215806,
+  "commit": "ca25871c6441f7f94dc135aec451136aafbcfd28",
+  "chars": 1831
+ },
+ {
+  "repo": "n8n-io/n8n",
+  "path": "CLAUDE.md",
+  "stars": 215806,
+  "commit": "ca25871c6441f7f94dc135aec451136aafbcfd28",
+  "chars": 11
+ },
+ {
+  "repo": "avelino/awesome-go",
+  "path": "AGENTS.md",
+  "stars": 202374,
+  "commit": "9cd6b056356545d118f4188dd9779a87399e25a6",
+  "chars": 5738
+ },
+ {
+  "repo": "microsoft/vscode",
+  "path": "AGENTS.md",
+  "stars": 194808,
+  "commit": "5a56265bc564145b0f4ca5a774abff090fe89144",
+  "chars": 485
+ },
+ {
+  "repo": "ultraworkers/claw-code",
+  "path": "AGENTS.md",
+  "stars": 194007,
+  "commit": "96467ebd5c4fb6e6f50c625c24fcf83910d9f678",
+  "chars": 6244
+ },
+ {
+  "repo": "ultraworkers/claw-code",
+  "path": "CLAUDE.md",
+  "stars": 194007,
+  "commit": "96467ebd5c4fb6e6f50c625c24fcf83910d9f678",
+  "chars": 1181
+ },
+ {
+  "repo": "ohmyzsh/ohmyzsh",
+  "path": "AGENTS.md",
+  "stars": 191754,
+  "commit": "e6e7b7e896247a4069081ed339c941a956b296e9",
+  "chars": 1504
+ },
+ {
+  "repo": "ollama/ollama",
+  "path": "AGENTS.md",
+  "stars": 191681,
+  "commit": "58d821d7b20f41fdc3f53c5e80f0d0eb7f8c4258",
+  "chars": 358
+ },
+ {
+  "repo": "ollama/ollama",
+  "path": "CLAUDE.md",
+  "stars": 191681,
+  "commit": "58d821d7b20f41fdc3f53c5e80f0d0eb7f8c4258",
+  "chars": 84
+ },
+ {
+  "repo": "Significant-Gravitas/AutoGPT",
+  "path": "AGENTS.md",
+  "stars": 188793,
+  "commit": "0de156f0ccd2f84cda08ad979c37db78a2aa5fc0",
+  "chars": 20021
+ },
+ {
+  "repo": "Significant-Gravitas/AutoGPT",
+  "path": "CLAUDE.md",
+  "stars": 188793,
+  "commit": "0de156f0ccd2f84cda08ad979c37db78a2aa5fc0",
+  "chars": 11
+ },
+ {
+  "repo": "f/prompts.chat",
+  "path": "AGENTS.md",
+  "stars": 181699,
+  "commit": "64bdd6e5c32ed6ebf7b0b21eb71b42a7308f49b9",
+  "chars": 8937
+ },
+ {
+  "repo": "f/prompts.chat",
+  "path": "CLAUDE.md",
+  "stars": 181699,
+  "commit": "64bdd6e5c32ed6ebf7b0b21eb71b42a7308f49b9",
+  "chars": 2244
+ },
+ {
+  "repo": "twbs/bootstrap",
+  "path": "AGENTS.md",
+  "stars": 175691,
+  "commit": "1ad03a13b2e7d34cee40289282ddbfe941108d06",
+  "chars": 7998
+ },
+ {
+  "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+  "path": "AGENTS.md",
+  "stars": 174220,
+  "commit": "336a501bafa5d34c3d91f39b45d35636d410252b",
+  "chars": 4866
+ },
+ {
+  "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+  "path": "CLAUDE.md",
+  "stars": 174220,
+  "commit": "336a501bafa5d34c3d91f39b45d35636d410252b",
+  "chars": 6331
+ },
+ {
+  "repo": "huggingface/transformers",
+  "path": "AGENTS.md",
+  "stars": 170444,
+  "commit": "4c65d3e7283797846c02152f6fcec1d8bc86823c",
+  "chars": 7169
+ },
+ {
+  "repo": "huggingface/transformers",
+  "path": "CLAUDE.md",
+  "stars": 170444,
+  "commit": "4c65d3e7283797846c02152f6fcec1d8bc86823c",
+  "chars": 11
+ },
+ {
+  "repo": "clash-verge-rev/clash-verge-rev",
+  "path": "AGENTS.md",
+  "stars": 168253,
+  "commit": "92a65dbb3833f583a7c47f7c0773cbeffa8baa6c",
+  "chars": 3913
+ },
+ {
+  "repo": "clash-verge-rev/clash-verge-rev",
+  "path": "CLAUDE.md",
+  "stars": 168253,
+  "commit": "92a65dbb3833f583a7c47f7c0773cbeffa8baa6c",
+  "chars": 1690
+ },
+ {
+  "repo": "Graphify-Labs/graphify",
+  "path": "AGENTS.md",
+  "stars": 165738,
+  "commit": "1ecd1cd3829bd02332ef0f11e3ea66ded9602560",
+  "chars": 563
+ },
+ {
+  "repo": "langgenius/dify",
+  "path": "AGENTS.md",
+  "stars": 163862,
+  "commit": "d37a0064d11d5fb757db547f48146ba9ab045bdd",
+  "chars": 2303
+ },
+ {
+  "repo": "anthropics/claude-code",
+  "path": "CLAUDE.md",
+  "stars": 160760,
+  "commit": "eef0ea50ba15195df025f50daacd2101719483bf",
+  "chars": 2218
+ },
+ {
+  "repo": "Snailclimb/JavaGuide",
+  "path": "AGENTS.md",
+  "stars": 160005,
+  "commit": "bd6e40051cc8d6213a579db0c31f17ddaed75d3e",
+  "chars": 3075
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "path": "AGENTS.md",
+  "stars": 157562,
+  "commit": "c81c0d109317f918628f286a96d063999f7b4ed7",
+  "chars": 13726
+ },
+ {
+  "repo": "langflow-ai/langflow",
+  "path": "CLAUDE.md",
+  "stars": 157562,
+  "commit": "c81c0d109317f918628f286a96d063999f7b4ed7",
+  "chars": 1400
+ },
+ {
+  "repo": "github/spec-kit",
+  "path": "AGENTS.md",
+  "stars": 157328,
+  "commit": "571736d35db0f0611f2faf90bc0703f2eb632670",
+  "chars": 3976
+ },
+ {
+  "repo": "Comfy-Org/ComfyUI",
+  "path": "AGENTS.md",
+  "stars": 153529,
+  "commit": "cf82f2ac9899a04303c1b7cdbbfb17e5c74d0733",
+  "chars": 25682
+ },
+ {
+  "repo": "langchain-ai/langchain",
+  "path": "AGENTS.md",
+  "stars": 151283,
+  "commit": "fa7da1c8db821b751c5a32814e9e89b2cba6ec54",
+  "chars": 20864
+ },
+ {
+  "repo": "harry0703/MoneyPrinterTurbo",
+  "path": "AGENTS.md",
+  "stars": 151125,
+  "commit": "932a990aa65378e9929ca6e7ebb8770c01ef170d",
+  "chars": 2198
+ },
+ {
+  "repo": "ripienaar/free-for-dev",
+  "path": "AGENTS.md",
+  "stars": 146642,
+  "commit": "f29b404be76b227b4f9291089499c5617b945ea4",
+  "chars": 392
+ },
+ {
+  "repo": "ripienaar/free-for-dev",
+  "path": "CLAUDE.md",
+  "stars": 146642,
+  "commit": "f29b404be76b227b4f9291089499c5617b945ea4",
+  "chars": 392
+ },
+ {
+  "repo": "garrytan/gstack",
+  "path": "AGENTS.md",
+  "stars": 146131,
+  "commit": "be7b4f55e4cc753053c10d79bdc355225bff40fa",
+  "chars": 4306
+ },
+ {
+  "repo": "garrytan/gstack",
+  "path": "CLAUDE.md",
+  "stars": 146131,
+  "commit": "be7b4f55e4cc753053c10d79bdc355225bff40fa",
+  "chars": 397
+ },
+ {
+  "repo": "yangshun/tech-interview-handbook",
+  "path": "AGENTS.md",
+  "stars": 144173,
+  "commit": "b182c5fe3ad05f4d162f0cbdea7ac2ec48ff6e3b",
+  "chars": 4153
+ },
+ {
+  "repo": "vercel/next.js",
+  "path": "AGENTS.md",
+  "stars": 144145,
+  "commit": "b199235d4386ee02d930d7ab25b471492e3de4d6",
+  "chars": 33808
+ },
+ {
+  "repo": "microsoft/PowerToys",
+  "path": "AGENTS.md",
+  "stars": 143141,
+  "commit": "c5366852da98f9f613794139d8a764a123681329",
+  "chars": 8674
+ },
+ {
+  "repo": "ggml-org/llama.cpp",
+  "path": "AGENTS.md",
+  "stars": 141023,
+  "commit": "4ce0974e706b419540b3b3e94d08210963761654",
+  "chars": 14916
+ },
+ {
+  "repo": "excalidraw/excalidraw",
+  "path": "AGENTS.md",
+  "stars": 138230,
+  "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+  "chars": 2189
+ },
+ {
+  "repo": "excalidraw/excalidraw",
+  "path": "CLAUDE.md",
+  "stars": 138230,
+  "commit": "65d0ecd9010eb5aaba3e504ca7c5bf851e36489e",
+  "chars": 1589
+ },
+ {
+  "repo": "rustdesk/rustdesk",
+  "path": "AGENTS.md",
+  "stars": 138074,
+  "commit": "c3ba6f9b8e82266c839e86d104966ec568eb5f5f",
+  "chars": 23394
+ },
+ {
+  "repo": "debpalash/VoiceStudio",
+  "path": "AGENTS.md",
+  "stars": 136828,
+  "commit": "0c527b08e73d432122eab130fbbca24714e18917",
+  "chars": 11632
+ },
+ {
+  "repo": "debpalash/VoiceStudio",
+  "path": "CLAUDE.md",
+  "stars": 136828,
+  "commit": "0c527b08e73d432122eab130fbbca24714e18917",
+  "chars": 28666
+ },
+ {
+  "repo": "pbakaus/impeccable",
+  "path": "AGENTS.md",
+  "stars": 131934,
+  "commit": "5b8a57f563a217cdae9328ffe7adaae972be7b5c",
+  "chars": 21295
+ },
+ {
+  "repo": "pbakaus/impeccable",
+  "path": "CLAUDE.md",
+  "stars": 131934,
+  "commit": "5b8a57f563a217cdae9328ffe7adaae972be7b5c",
+  "chars": 66572
+ },
+ {
+  "repo": "earendil-works/pi",
+  "path": "AGENTS.md",
+  "stars": 130132,
+  "commit": "d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+  "chars": 19301
+ },
+ {
+  "repo": "JuliusBrussee/caveman",
+  "path": "AGENTS.md",
+  "stars": 129131,
+  "commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+  "chars": 8937
+ },
+ {
+  "repo": "JuliusBrussee/caveman",
+  "path": "CLAUDE.md",
+  "stars": 129131,
+  "commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+  "chars": 11
+ },
+ {
+  "repo": "kubernetes/kubernetes",
+  "path": "AGENTS.md",
+  "stars": 127967,
+  "commit": "61b3841fb8dc311affbbc448a5a98760ee44a363",
+  "chars": 1885
+ },
+ {
+  "repo": "react/react-native",
+  "path": "AGENTS.md",
+  "stars": 127255,
+  "commit": "3cee9e8d4b21be6ee12da0522cd43524d90d0710",
+  "chars": 10278
+ },
+ {
+  "repo": "addyosmani/agent-skills",
+  "path": "AGENTS.md",
+  "stars": 127090,
+  "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+  "chars": 5414
+ },
+ {
+  "repo": "addyosmani/agent-skills",
+  "path": "CLAUDE.md",
+  "stars": 127090,
+  "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+  "chars": 4363
+ },
+ {
+  "repo": "microsoft/generative-ai-for-beginners",
+  "path": "AGENTS.md",
+  "stars": 126128,
+  "commit": "899f0de456385848e639b37ec639ad6ea097f97a",
+  "chars": 16161
+ },
+ {
+  "repo": "paperclipai/paperclip",
+  "path": "AGENTS.md",
+  "stars": 124904,
+  "commit": "bbcbc1bd103fcd7a5a8ac95498fb330e57b1f8ef",
+  "chars": 11608
+ },
+ {
+  "repo": "electron/electron",
+  "path": "CLAUDE.md",
+  "stars": 124693,
+  "commit": "54b8578b4db6f629df14f2ee884235863ef710c8",
+  "chars": 15319
+ },
+ {
+  "repo": "immich-app/immich",
+  "path": "AGENTS.md",
+  "stars": 124570,
+  "commit": "9fb8ce76f51f86d7d84e876dc7628e8fc3f00278",
+  "chars": 2450
+ },
+ {
+  "repo": "browser-use/browser-use",
+  "path": "AGENTS.md",
+  "stars": 124544,
+  "commit": "fb2d8d0d31b2ad1203c291c9f304a53e833d360f",
+  "chars": 3296
+ },
+ {
+  "repo": "browser-use/browser-use",
+  "path": "CLAUDE.md",
+  "stars": 124544,
+  "commit": "fb2d8d0d31b2ad1203c291c9f304a53e833d360f",
+  "chars": 3296
+ },
+ {
+  "repo": "thedotmack/claude-mem",
+  "path": "AGENTS.md",
+  "stars": 124386,
+  "commit": "7160f726928d504562edf00f2debef4520504c4c",
+  "chars": 3053
+ },
+ {
+  "repo": "thedotmack/claude-mem",
+  "path": "CLAUDE.md",
+  "stars": 124386,
+  "commit": "7160f726928d504562edf00f2debef4520504c4c",
+  "chars": 178
+ },
+ {
+  "repo": "mrdoob/three.js",
+  "path": "AGENTS.md",
+  "stars": 123153,
+  "commit": "3d66caa5ff0c627d69ec4f98b8e5760491fb960b",
+  "chars": 2925
+ },
+ {
+  "repo": "nodejs/node",
+  "path": "AGENTS.md",
+  "stars": 122768,
+  "commit": "d96d70a642de0c9bdd6f8fa505ef17e4e7321c19",
+  "chars": 2812
+ },
+ {
+  "repo": "rust-lang/rust",
+  "path": "AGENTS.md",
+  "stars": 122343,
+  "commit": "7c8af80cb69cbd9db48b3aa8bdb493fb21e2be41",
+  "chars": 14524
+ },
+ {
+  "repo": "supabase/supabase",
+  "path": "AGENTS.md",
+  "stars": 116538,
+  "commit": "a999533493fb15e2699f280eb032a0816e060b5a",
+  "chars": 6606
+ },
+ {
+  "repo": "supabase/supabase",
+  "path": "CLAUDE.md",
+  "stars": 116538,
+  "commit": "a999533493fb15e2699f280eb032a0816e060b5a",
+  "chars": 11
+ },
+ {
+  "repo": "heygen-com/hyperframes",
+  "path": "AGENTS.md",
+  "stars": 115294,
+  "commit": "41622fbc241384e547c81f9386d8616115a32138",
+  "chars": 330
+ },
+ {
+  "repo": "heygen-com/hyperframes",
+  "path": "CLAUDE.md",
+  "stars": 115294,
+  "commit": "41622fbc241384e547c81f9386d8616115a32138",
+  "chars": 11912
+ },
+ {
+  "repo": "tt-a1i/archify",
+  "path": "AGENTS.md",
+  "stars": 114831,
+  "commit": "4bf3d33a43a7f95e8c0af6c6194eafda4fcc8c87",
+  "chars": 2621
+ },
+ {
+  "repo": "tt-a1i/archify",
+  "path": "CLAUDE.md",
+  "stars": 114831,
+  "commit": "4bf3d33a43a7f95e8c0af6c6194eafda4fcc8c87",
+  "chars": 71
+ },
+ {
+  "repo": "pingdotgg/t3code",
+  "path": "AGENTS.md",
+  "stars": 114826,
+  "commit": "ef56518abbd6bee7f6624edf203a697ab697806a",
+  "chars": 20712
+ },
+ {
+  "repo": "pingdotgg/t3code",
+  "path": "CLAUDE.md",
+  "stars": 114826,
+  "commit": "ef56518abbd6bee7f6624edf203a697ab697806a",
+  "chars": 11
+ },
+ {
+  "repo": "nexu-io/open-design",
+  "path": "AGENTS.md",
+  "stars": 113782,
+  "commit": "84b2d940fc30b01360c2adf65c799c6c674f4d32",
+  "chars": 59195
+ },
+ {
+  "repo": "nexu-io/open-design",
+  "path": "CLAUDE.md",
+  "stars": 113782,
+  "commit": "84b2d940fc30b01360c2adf65c799c6c674f4d32",
+  "chars": 11
+ },
+ {
+  "repo": "papers-we-love/papers-we-love",
+  "path": "AGENTS.md",
+  "stars": 112811,
+  "commit": "b2caa76e5466844c7d0c361d692c0814fcf9f73d",
+  "chars": 2844
+ },
+ {
+  "repo": "microsoft/TypeScript",
+  "path": "AGENTS.md",
+  "stars": 112244,
+  "commit": "89f33179f4362995cc4a9d523e49493f52127b31",
+  "chars": 7639
+ },
+ {
+  "repo": "fatedier/frp",
+  "path": "AGENTS.md",
+  "stars": 111327,
+  "commit": "2e339561fc5964be95c461839e1917ebf32adbb6",
+  "chars": 1827
+ },
+ {
+  "repo": "fatedier/frp",
+  "path": "CLAUDE.md",
+  "stars": 111327,
+  "commit": "2e339561fc5964be95c461839e1917ebf32adbb6",
+  "chars": 9
+ },
+ {
+  "repo": "ruvnet/RuView",
+  "path": "AGENTS.md",
+  "stars": 110654,
+  "commit": "b7742c9e9a97eb34e34b38d21d6080c76a996e49",
+  "chars": 7929
+ },
+ {
+  "repo": "ruvnet/RuView",
+  "path": "CLAUDE.md",
+  "stars": 110654,
+  "commit": "b7742c9e9a97eb34e34b38d21d6080c76a996e49",
+  "chars": 9896
+ },
+ {
+  "repo": "axios/axios",
+  "path": "AGENTS.md",
+  "stars": 109620,
+  "commit": "f62b93b99eaaa19562792d22d249039ca8ec0d9a",
+  "chars": 15629
+ },
+ {
+  "repo": "denoland/deno",
+  "path": "CLAUDE.md",
+  "stars": 109130,
+  "commit": "5dc81de6790f4e801eb44cc78f2a313ed11b31f7",
+  "chars": 11862
+ },
+ {
+  "repo": "localsend/localsend",
+  "path": "AGENTS.md",
+  "stars": 106837,
+  "commit": "0ec50e5829e8cdb3e8b53379b25edccbdb42f47d",
+  "chars": 13002
+ },
+ {
+  "repo": "localsend/localsend",
+  "path": "CLAUDE.md",
+  "stars": 106837,
+  "commit": "0ec50e5829e8cdb3e8b53379b25edccbdb42f47d",
+  "chars": 268
+ },
+ {
+  "repo": "pytorch/pytorch",
+  "path": "AGENTS.md",
+  "stars": 106510,
+  "commit": "4ec71710b2b7a5417bdae0275034886f5d4baffc",
+  "chars": 9
+ },
+ {
+  "repo": "pytorch/pytorch",
+  "path": "CLAUDE.md",
+  "stars": 106510,
+  "commit": "4ec71710b2b7a5417bdae0275034886f5d4baffc",
+  "chars": 17747
+ },
+ {
+  "repo": "microsoft/terminal",
+  "path": "AGENTS.md",
+  "stars": 105800,
+  "commit": "105bb39c99541ebe0e3a52ba4e8815b6d2bac2b9",
+  "chars": 2264
+ },
+ {
+  "repo": "neovim/neovim",
+  "path": "AGENTS.md",
+  "stars": 104628,
+  "commit": "b6d09694754f73a74815cfb91f65f0da773a4598",
+  "chars": 242
+ },
+ {
+  "repo": "microsoft/playwright",
+  "path": "AGENTS.md",
+  "stars": 103681,
+  "commit": "94be646f14adbf51d3172a7b710dc532e4c47b8b",
+  "chars": 12376
+ },
+ {
+  "repo": "Ebony-Vinyl/dsh-our-free-model",
+  "path": "AGENTS.md",
+  "stars": 102566,
+  "commit": "f129b04a09442b6ca5b4aecf0f263fdd97993ebc",
+  "chars": 5866
+ },
+ {
+  "repo": "angular/angular",
+  "path": "AGENTS.md",
+  "stars": 101646,
+  "commit": "712a14a9a12f0ae80bfca94a35e28ce813f2f477",
+  "chars": 2229
+ },
+ {
+  "repo": "ant-design/ant-design",
+  "path": "AGENTS.md",
+  "stars": 100817,
+  "commit": "6f0f1de2c5125fdfde08ece263780bf450676af5",
+  "chars": 8499
+ },
+ {
+  "repo": "ant-design/ant-design",
+  "path": "CLAUDE.md",
+  "stars": 100817,
+  "commit": "6f0f1de2c5125fdfde08ece263780bf450676af5",
+  "chars": 9
+ },
+ {
+  "repo": "Stirling-Tools/Stirling-PDF",
+  "path": "AGENTS.md",
+  "stars": 100091,
+  "commit": "affceefd8c75e84da2ce8d84f16db5b45354bb69",
+  "chars": 33378
+ },
+ {
+  "repo": "Stirling-Tools/Stirling-PDF",
+  "path": "CLAUDE.md",
+  "stars": 100091,
+  "commit": "affceefd8c75e84da2ce8d84f16db5b45354bb69",
+  "chars": 9
+ },
+ {
+  "repo": "vllm-project/vllm",
+  "path": "AGENTS.md",
+  "stars": 99749,
+  "commit": "afef60639ded2f70969809d9d745e26d6392e138",
+  "chars": 7320
+ },
+ {
+  "repo": "vllm-project/vllm",
+  "path": "CLAUDE.md",
+  "stars": 99749,
+  "commit": "afef60639ded2f70969809d9d745e26d6392e138",
+  "chars": 11
+ },
+ {
+  "repo": "mui/material-ui",
+  "path": "AGENTS.md",
+  "stars": 99602,
+  "commit": "46f27bf0ae631184bfaa4b555e895129dc27b136",
+  "chars": 11101
+ },
+ {
+  "repo": "mui/material-ui",
+  "path": "CLAUDE.md",
+  "stars": 99602,
+  "commit": "46f27bf0ae631184bfaa4b555e895129dc27b136",
+  "chars": 174
+ },
+ {
+  "repo": "KnowifyLab/Understand-Anything",
+  "path": "CLAUDE.md",
+  "stars": 98001,
+  "commit": "c52a8315e7e6df3c56cac6313a3d3dd9cbd7900a",
+  "chars": 8799
+ },
+ {
+  "repo": "zed-industries/zed",
+  "path": "AGENTS.md",
+  "stars": 97733,
+  "commit": "a83ce67129ca2ba66addf5f5707cd2aa775f9f5b",
+  "chars": 11920
+ },
+ {
+  "repo": "oven-sh/bun",
+  "path": "AGENTS.md",
+  "stars": 97606,
+  "commit": "43ab102b1ac9af5b20e06553111791dacedea711",
+  "chars": 9
+ },
+ {
+  "repo": "oven-sh/bun",
+  "path": "CLAUDE.md",
+  "stars": 97606,
+  "commit": "43ab102b1ac9af5b20e06553111791dacedea711",
+  "chars": 18686
+ },
+ {
+  "repo": "microsoft/Web-Dev-For-Beginners",
+  "path": "AGENTS.md",
+  "stars": 97369,
+  "commit": "7e700814d51ec0ad2fad6e17283db404c1130733",
+  "chars": 4393
+ },
+ {
+  "repo": "cheaper-inference/OmniRoute",
+  "path": "AGENTS.md",
+  "stars": 97143,
+  "commit": "cbd4170c82572bf3967c65f4693313359d122bdb",
+  "chars": 26350
+ },
+ {
+  "repo": "cheaper-inference/OmniRoute",
+  "path": "CLAUDE.md",
+  "stars": 97143,
+  "commit": "cbd4170c82572bf3967c65f4693313359d122bdb",
+  "chars": 232
+ },
+ {
+  "repo": "nvm-sh/nvm",
+  "path": "AGENTS.md",
+  "stars": 96805,
+  "commit": "064cb7aef178755b5e680f947eb32efa466bc3f8",
+  "chars": 23012
+ },
+ {
+  "repo": "OpenHands/OpenHands",
+  "path": "AGENTS.md",
+  "stars": 96559,
+  "commit": "0451ea0a9d616bdd23297fc439e4b4eed999dc8a",
+  "chars": 10735
+ },
+ {
+  "repo": "koala73/worldmonitor",
+  "path": "AGENTS.md",
+  "stars": 96313,
+  "commit": "b318662c296ac02b8f6d74fc9cd22841a8390101",
+  "chars": 19381
+ },
+ {
+  "repo": "infiniflow/ragflow",
+  "path": "AGENTS.md",
+  "stars": 96096,
+  "commit": "7fb84ebc4ab085e1cf7d1352bab8b3d40d6d923a",
+  "chars": 18016
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "path": "AGENTS.md",
+  "stars": 96006,
+  "commit": "45eaf9d33836029ea6376b68468a2e744824db23",
+  "chars": 3114
+ },
+ {
+  "repo": "louislam/uptime-kuma",
+  "path": "CLAUDE.md",
+  "stars": 96006,
+  "commit": "45eaf9d33836029ea6376b68468a2e744824db23",
+  "chars": 11
+ },
+ {
+  "repo": "iluwatar/java-design-patterns",
+  "path": "AGENTS.md",
+  "stars": 95022,
+  "commit": "4cabb204f240240bea319605a5ffa46ded728001",
+  "chars": 3588
+ },
+ {
+  "repo": "astral-sh/uv",
+  "path": "AGENTS.md",
+  "stars": 93977,
+  "commit": "26bb5c78b06c26b55bf29f766eeb5ab703ad0f1d",
+  "chars": 4258
+ },
+ {
+  "repo": "home-assistant/core",
+  "path": "AGENTS.md",
+  "stars": 93375,
+  "commit": "2175b4e231e6f8101f51fde3a2faa1e1eb3f6468",
+  "chars": 11442
+ },
+ {
+  "repo": "modelcontextprotocol/servers",
+  "path": "AGENTS.md",
+  "stars": 93259,
+  "commit": "aeb33c4a7f9761f1428760579209344cbb7cb997",
+  "chars": 58242
+ },
+ {
+  "repo": "microsoft/ML-For-Beginners",
+  "path": "AGENTS.md",
+  "stars": 93083,
+  "commit": "8bc5d13acf7062099b8fdc9330bbe41253fdf132",
+  "chars": 9450
+ },
+ {
+  "repo": "opencv/opencv",
+  "path": "AGENTS.md",
+  "stars": 92223,
+  "commit": "16f4c7aef1524cb38dd9cfea8b82167116d648d0",
+  "chars": 2483
+ },
+ {
+  "repo": "storybookjs/storybook",
+  "path": "AGENTS.md",
+  "stars": 92111,
+  "commit": "3d6ef1aff4780e20614d22af7b9fe14a87c8a04b",
+  "chars": 4518
+ },
+ {
+  "repo": "mermaid-js/mermaid",
+  "path": "AGENTS.md",
+  "stars": 91669,
+  "commit": "8816152368322bfe6c617ceeafe4269b9c83e7ee",
+  "chars": 20752
+ },
+ {
+  "repo": "mermaid-js/mermaid",
+  "path": "CLAUDE.md",
+  "stars": 91669,
+  "commit": "8816152368322bfe6c617ceeafe4269b9c83e7ee",
+  "chars": 185
+ },
+ {
+  "repo": "OpenMontageInc/OpenMontage",
+  "path": "AGENTS.md",
+  "stars": 91534,
+  "commit": "cdf36a075870201b164c1d865c00dbf7243c9ac0",
+  "chars": 384
+ },
+ {
+  "repo": "OpenMontageInc/OpenMontage",
+  "path": "CLAUDE.md",
+  "stars": 91534,
+  "commit": "cdf36a075870201b164c1d865c00dbf7243c9ac0",
+  "chars": 402
+ },
+ {
+  "repo": "rtk-ai/rtk",
+  "path": "CLAUDE.md",
+  "stars": 91449,
+  "commit": "71ee8894753c3069f1d7170af8018e20cae2e998",
+  "chars": 9646
+ },
+ {
+  "repo": "career-ops-hq/career-ops",
+  "path": "AGENTS.md",
+  "stars": 91208,
+  "commit": "5570847d9199c67d0a92a4885189b4a288b4b348",
+  "chars": 27866
+ },
+ {
+  "repo": "career-ops-hq/career-ops",
+  "path": "CLAUDE.md",
+  "stars": 91208,
+  "commit": "5570847d9199c67d0a92a4885189b4a288b4b348",
+  "chars": 103
+ },
+ {
+  "repo": "gohugoio/hugo",
+  "path": "AGENTS.md",
+  "stars": 91097,
+  "commit": "40734c136b6fdaf62051806c3ff2bf225b3aab7c",
+  "chars": 2310
+ },
+ {
+  "repo": "sveltejs/svelte",
+  "path": "AGENTS.md",
+  "stars": 90496,
+  "commit": "3e8a773097f65885f6d8a9e7e006b4ac0663529c",
+  "chars": 4427
+ },
+ {
+  "repo": "mvanhorn/last30days-skill",
+  "path": "AGENTS.md",
+  "stars": 88276,
+  "commit": "d95277f2d684b4004383158cd71772e82dfd5cdb",
+  "chars": 19833
+ },
+ {
+  "repo": "mvanhorn/last30days-skill",
+  "path": "CLAUDE.md",
+  "stars": 88276,
+  "commit": "d95277f2d684b4004383158cd71772e82dfd5cdb",
+  "chars": 11
+ },
+ {
+  "repo": "opendatalab/MinerU",
+  "path": "AGENTS.md",
+  "stars": 87733,
+  "commit": "61a9969cc6090da503be4c00dd91b761ae31cad3",
+  "chars": 4952
+ },
+ {
+  "repo": "hugohe3/ppt-master",
+  "path": "AGENTS.md",
+  "stars": 87369,
+  "commit": "70c79e6f19d09583291b1c9bf26d406775ce210c",
+  "chars": 5820
+ },
+ {
+  "repo": "hugohe3/ppt-master",
+  "path": "CLAUDE.md",
+  "stars": 87369,
+  "commit": "70c79e6f19d09583291b1c9bf26d406775ce210c",
+  "chars": 303
+ },
+ {
+  "repo": "lobehub/lobehub",
+  "path": "AGENTS.md",
+  "stars": 86980,
+  "commit": "95da4b5d9ef8e3ecfd13d8448b123e718ad56b24",
+  "chars": 16014
+ },
+ {
+  "repo": "bytedance/deer-flow",
+  "path": "AGENTS.md",
+  "stars": 86889,
+  "commit": "3c1cfe46d01aeb26b5de173e7827baadb642abbf",
+  "chars": 5752
+ },
+ {
+  "repo": "bytedance/deer-flow",
+  "path": "CLAUDE.md",
+  "stars": 86889,
+  "commit": "3c1cfe46d01aeb26b5de173e7827baadb642abbf",
+  "chars": 184
+ },
+ {
+  "repo": "storytold/photocraft",
+  "path": "AGENTS.md",
+  "stars": 86427,
+  "commit": "f28f42f96e51a2d1154f264e3a6fbd54e867bb88",
+  "chars": 16302
+ },
+ {
+  "repo": "storytold/photocraft",
+  "path": "CLAUDE.md",
+  "stars": 86427,
+  "commit": "f28f42f96e51a2d1154f264e3a6fbd54e867bb88",
+  "chars": 11
+ },
+ {
+  "repo": "laravel/laravel",
+  "path": "AGENTS.md",
+  "stars": 85750,
+  "commit": "a61022aaf79c999f26d5e3054ec5cd59d7cce6a2",
+  "chars": 1446
+ },
+ {
+  "repo": "laravel/laravel",
+  "path": "CLAUDE.md",
+  "stars": 85750,
+  "commit": "a61022aaf79c999f26d5e3054ec5cd59d7cce6a2",
+  "chars": 1446
+ },
+ {
+  "repo": "ruvnet/ruflo",
+  "path": "AGENTS.md",
+  "stars": 85494,
+  "commit": "497369ce8b090225285708bc6aaa2e2f89926465",
+  "chars": 23574
+ },
+ {
+  "repo": "ruvnet/ruflo",
+  "path": "CLAUDE.md",
+  "stars": 85494,
+  "commit": "497369ce8b090225285708bc6aaa2e2f89926465",
+  "chars": 71916
+ },
+ {
+  "repo": "blader/humanizer",
+  "path": "AGENTS.md",
+  "stars": 85184,
+  "commit": "897c4c2d4ba6af94e842382c0a1df9fea419e121",
+  "chars": 3412
+ },
+ {
+  "repo": "jesseduffield/lazygit",
+  "path": "AGENTS.md",
+  "stars": 84762,
+  "commit": "83fcbc5b0beba0f04a6525faa8f06b3d93f67ea2",
+  "chars": 13706
+ },
+ {
+  "repo": "jesseduffield/lazygit",
+  "path": "CLAUDE.md",
+  "stars": 84762,
+  "commit": "83fcbc5b0beba0f04a6525faa8f06b3d93f67ea2",
+  "chars": 11
+ },
+ {
+  "repo": "realworld-apps/realworld",
+  "path": "CLAUDE.md",
+  "stars": 84465,
+  "commit": "4248dbe042138a357578c15a655a38c12abba353",
+  "chars": 2730
+ },
+ {
+  "repo": "rohitg00/ai-engineering-from-scratch",
+  "path": "AGENTS.md",
+  "stars": 84435,
+  "commit": "9aea51d1da44431424bd1198e59ce25a63db3a5a",
+  "chars": 19379
+ },
+ {
+  "repo": "cathrynlavery/diagram-design",
+  "path": "AGENTS.md",
+  "stars": 84421,
+  "commit": "917cb1c9ad547d7a30fa8be2cfbc2e94ec5c49cb",
+  "chars": 2856
+ },
+ {
+  "repo": "cathrynlavery/diagram-design",
+  "path": "CLAUDE.md",
+  "stars": 84421,
+  "commit": "917cb1c9ad547d7a30fa8be2cfbc2e94ec5c49cb",
+  "chars": 11
+ },
+ {
+  "repo": "microsoft/ai-agents-for-beginners",
+  "path": "AGENTS.md",
+  "stars": 84244,
+  "commit": "f0de570ad689264df1af32b379bc1c1fce498363",
+  "chars": 11533
+ },
+ {
+  "repo": "usestrix/strix",
+  "path": "AGENTS.md",
+  "stars": 82878,
+  "commit": "1435efc26a73d0fcf7f8f2e572c610980716d71d",
+  "chars": 7300
+ },
+ {
+  "repo": "headroomlabs-ai/headroom",
+  "path": "AGENTS.md",
+  "stars": 82685,
+  "commit": "3249bb0de80f23eec91e6c68a50ac537c7b05844",
+  "chars": 3494
+ },
+ {
+  "repo": "ccch1mneyyy/dsh-Go",
+  "path": "AGENTS.md",
+  "stars": 82678,
+  "commit": "8d197d8a9f0f77bdcaf953cc5c05e514425a1032",
+  "chars": 3108
+ },
+ {
+  "repo": "ccch1mneyyy/dsh-Go",
+  "path": "CLAUDE.md",
+  "stars": 82678,
+  "commit": "8d197d8a9f0f77bdcaf953cc5c05e514425a1032",
+  "chars": 9
+ },
+ {
+  "repo": "spring-projects/spring-boot",
+  "path": "AGENTS.md",
+  "stars": 82157,
+  "commit": "f92bec5ab820fa1a8792bcae369f93748d67206e",
+  "chars": 3487
+ },
+ {
+  "repo": "netdata/netdata",
+  "path": "AGENTS.md",
+  "stars": 82068,
+  "commit": "77c04a5c5e10cdc439ec703dc9d9083c38533328",
+  "chars": 5643
+ },
+ {
+  "repo": "netdata/netdata",
+  "path": "CLAUDE.md",
+  "stars": 82068,
+  "commit": "77c04a5c5e10cdc439ec703dc9d9083c38533328",
+  "chars": 9
+ },
+ {
+  "repo": "remotion-dev/remotion",
+  "path": "AGENTS.md",
+  "stars": 82019,
+  "commit": "dbbe0def7cdfc38a012cd9389863c5fc32797733",
+  "chars": 1768
+ },
+ {
+  "repo": "abi/screenshot-to-code",
+  "path": "AGENTS.md",
+  "stars": 81960,
+  "commit": "f2e5bbdd1dd5d93c259548d9bccf54e2a5f06a30",
+  "chars": 3375
+ },
+ {
+  "repo": "abi/screenshot-to-code",
+  "path": "CLAUDE.md",
+  "stars": 81960,
+  "commit": "f2e5bbdd1dd5d93c259548d9bccf54e2a5f06a30",
+  "chars": 9
+ },
+ {
+  "repo": "colbymchenry/codegraph",
+  "path": "AGENTS.md",
+  "stars": 81347,
+  "commit": "c0cf8180a8b519dff4b5ffdc075dd1e5fff50f9b",
+  "chars": 54923
+ },
+ {
+  "repo": "colbymchenry/codegraph",
+  "path": "CLAUDE.md",
+  "stars": 81347,
+  "commit": "c0cf8180a8b519dff4b5ffdc075dd1e5fff50f9b",
+  "chars": 731
+ },
+ {
+  "repo": "dair-ai/Prompt-Engineering-Guide",
+  "path": "CLAUDE.md",
+  "stars": 81058,
+  "commit": "57673726396dd94acb23bdb1e67f27c78ee85a8e",
+  "chars": 629
+ },
+ {
+  "repo": "caddyserver/caddy",
+  "path": "AGENTS.md",
+  "stars": 80552,
+  "commit": "2b4e8f708e8ad7072101992182f7bc6383bc89da",
+  "chars": 9430
+ },
+ {
+  "repo": "eternity4719/HowToLiveBetter",
+  "path": "AGENTS.md",
+  "stars": 80294,
+  "commit": "f47ddcde08955b6d89d22a3723bab213d01a6082",
+  "chars": 377
+ },
+ {
+  "repo": "eternity4719/HowToLiveBetter",
+  "path": "CLAUDE.md",
+  "stars": 80294,
+  "commit": "f47ddcde08955b6d89d22a3723bab213d01a6082",
+  "chars": 53907
+ },
+ {
+  "repo": "elastic/elasticsearch",
+  "path": "AGENTS.md",
+  "stars": 79680,
+  "commit": "5a9caa10234cc9584875c6824bad22e510ff11d7",
+  "chars": 18003
+ },
+ {
+  "repo": "elastic/elasticsearch",
+  "path": "CLAUDE.md",
+  "stars": 79680,
+  "commit": "5a9caa10234cc9584875c6824bad22e510ff11d7",
+  "chars": 10
+ },
+ {
+  "repo": "tw93/Mole",
+  "path": "AGENTS.md",
+  "stars": 79286,
+  "commit": "13c6612e21ca0a2cc89addc51c91febe87afa641",
+  "chars": 22644
+ },
+ {
+  "repo": "ZhuLinsen/daily_stock_analysis",
+  "path": "AGENTS.md",
+  "stars": 78898,
+  "commit": "f697714e94d5c9715a06282d2960ef4da29dd4ae",
+  "chars": 7218
+ },
+ {
+  "repo": "ZhuLinsen/daily_stock_analysis",
+  "path": "CLAUDE.md",
+  "stars": 78898,
+  "commit": "f697714e94d5c9715a06282d2960ef4da29dd4ae",
+  "chars": 9
+ },
+ {
+  "repo": "openai/openai-cookbook",
+  "path": "AGENTS.md",
+  "stars": 78794,
+  "commit": "734cbd73bdef658cfbaae403aaa4232244d5beab",
+  "chars": 10169
+ },
+ {
+  "repo": "grafana/grafana",
+  "path": "AGENTS.md",
+  "stars": 78626,
+  "commit": "2f2eb3815b2b2dbbae18a267ff95eb6c18d72a98",
+  "chars": 12176
+ },
+ {
+  "repo": "grafana/grafana",
+  "path": "CLAUDE.md",
+  "stars": 78626,
+  "commit": "2f2eb3815b2b2dbbae18a267ff95eb6c18d72a98",
+  "chars": 11
+ },
+ {
+  "repo": "Fission-AI/OpenSpec",
+  "path": "AGENTS.md",
+  "stars": 77967,
+  "commit": "a408ed5485437c7eaa07e98679c0c6a7f4e12f99",
+  "chars": 294
+ },
+ {
+  "repo": "ai-job-search-dev/ai-job-search",
+  "path": "AGENTS.md",
+  "stars": 77276,
+  "commit": "1f9f4ec3d86d32b031a31720131b2a6552b2b668",
+  "chars": 1699
+ },
+ {
+  "repo": "ai-job-search-dev/ai-job-search",
+  "path": "CLAUDE.md",
+  "stars": 77276,
+  "commit": "1f9f4ec3d86d32b031a31720131b2a6552b2b668",
+  "chars": 9806
+ },
+ {
+  "repo": "python/cpython",
+  "path": "AGENTS.md",
+  "stars": 76997,
+  "commit": "2d27d356d856866898e7f3ae4475054a0fef023a",
+  "chars": 1007
+ },
+ {
+  "repo": "hindsightai/hindsight",
+  "path": "AGENTS.md",
+  "stars": 76825,
+  "commit": "f96517530ee95852d5a47dcee320c6f61d1c493a",
+  "chars": 92
+ },
+ {
+  "repo": "hindsightai/hindsight",
+  "path": "CLAUDE.md",
+  "stars": 76825,
+  "commit": "f96517530ee95852d5a47dcee320c6f61d1c493a",
+  "chars": 26722
+ },
+ {
+  "repo": "hiyouga/LlamaFactory",
+  "path": "CLAUDE.md",
+  "stars": 76734,
+  "commit": "6f0ec85c4aca070985c00aaf9f4984f6d84bc759",
+  "chars": 13
+ },
+ {
+  "repo": "shanraisshan/claude-code-best-practice",
+  "path": "CLAUDE.md",
+  "stars": 76534,
+  "commit": "a2e1be29a9568a2a8e49271e9c67d99677cde53f",
+  "chars": 8077
+ },
+ {
+  "repo": "apache/superset",
+  "path": "AGENTS.md",
+  "stars": 76158,
+  "commit": "eee879b7f29b9c378492a559699ba1d79c54ac74",
+  "chars": 20371
+ },
+ {
+  "repo": "apache/superset",
+  "path": "CLAUDE.md",
+  "stars": 76158,
+  "commit": "eee879b7f29b9c378492a559699ba1d79c54ac74",
+  "chars": 9
+ },
+ {
+  "repo": "thedaviddias/Front-End-Checklist",
+  "path": "AGENTS.md",
+  "stars": 75102,
+  "commit": "4bab469fa87246679a299596e619e730a174e1f9",
+  "chars": 21164
+ },
+ {
+  "repo": "thedaviddias/Front-End-Checklist",
+  "path": "CLAUDE.md",
+  "stars": 75102,
+  "commit": "4bab469fa87246679a299596e619e730a174e1f9",
+  "chars": 211
+ },
+ {
+  "repo": "concord-net/FlClash",
+  "path": "AGENTS.md",
+  "stars": 73858,
+  "commit": "3bd22c49e67c1ae805a6278d102bd317435ad844",
+  "chars": 5150
+ },
+ {
+  "repo": "strapi/strapi",
+  "path": "AGENTS.md",
+  "stars": 73665,
+  "commit": "862c8f90d601e750d03f7453a6ccdc7daedacc40",
+  "chars": 16002
+ },
+ {
+  "repo": "strapi/strapi",
+  "path": "CLAUDE.md",
+  "stars": 73665,
+  "commit": "862c8f90d601e750d03f7453a6ccdc7daedacc40",
+  "chars": 11
+ },
+ {
+  "repo": "Nutlope/hallmark",
+  "path": "AGENTS.md",
+  "stars": 73310,
+  "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+  "chars": 3947
+ },
+ {
+  "repo": "nektos/act",
+  "path": "AGENTS.md",
+  "stars": 73043,
+  "commit": "9ae6f10002ba61c3af7112d2a2df1458e22d872a",
+  "chars": 6122
+ },
+ {
+  "repo": "nWidart/laravel-modules",
+  "path": "AGENTS.md",
+  "stars": 6250,
+  "commit": "bb070659cf9eceac49246bc77dc3c30a5088f202",
+  "chars": 11806
+ },
+ {
+  "repo": "walkccc/CLRS",
+  "path": "AGENTS.md",
+  "stars": 5138,
+  "commit": "8d0e39d7f26c65a46e04b6bca3c9b4f4169eddcb",
+  "chars": 3149
+ },
+ {
+  "repo": "firebase/FirebaseUI-Android",
+  "path": "CLAUDE.md",
+  "stars": 4820,
+  "commit": "a794cf4921e5a11f1e3bb5b87b94470cee24621e",
+  "chars": 66
+ },
+ {
+  "repo": "marcobambini/gravity",
+  "path": "CLAUDE.md",
+  "stars": 4603,
+  "commit": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+  "chars": 3722
+ },
+ {
+  "repo": "yanyiwu/nodejieba",
+  "path": "AGENTS.md",
+  "stars": 3233,
+  "commit": "99a3e8147237b983c9068213405a8f0edb340421",
+  "chars": 211
+ },
+ {
+  "repo": "ShenSeanChen/waku-agent",
+  "path": "AGENTS.md",
+  "stars": 2544,
+  "commit": "19a2b291c2dc6fb268c4fd1238dc552ca8179627",
+  "chars": 6498
+ },
+ {
+  "repo": "Automattic/simplenote-android",
+  "path": "AGENTS.md",
+  "stars": 1923,
+  "commit": "2e064cd844526325e9553cf3cb3c333574442b08",
+  "chars": 7809
+ },
+ {
+  "repo": "Andersbakken/rtags",
+  "path": "AGENTS.md",
+  "stars": 1850,
+  "commit": "dcb39935a7a5d83caa5940d9584f8a16d0fe434f",
+  "chars": 8045
+ },
+ {
+  "repo": "firebase/FirebaseUI-iOS",
+  "path": "CLAUDE.md",
+  "stars": 1595,
+  "commit": "cacd2aee0fa405c825d5b3c314bef7d96163dd2a",
+  "chars": 66
+ },
+ {
+  "repo": "jonwiggins/optio",
+  "path": "AGENTS.md",
+  "stars": 1173,
+  "commit": "9abc15e0f9ac0d08bda12936b98ca9371995e002",
+  "chars": 81987
+ },
+ {
+  "repo": "amchii/tg-signer",
+  "path": "AGENTS.md",
+  "stars": 1137,
+  "commit": "0bda75d2db468bdeb5b64cafe6039c4e70544abb",
+  "chars": 3498
+ },
+ {
+  "repo": "element-hq/element-call",
+  "path": "AGENTS.md",
+  "stars": 1043,
+  "commit": "14ffeb69541eddc261052776be66dfcb386d726a",
+  "chars": 4494
+ },
+ {
+  "repo": "cabloy/cabloy",
+  "path": "CLAUDE.md",
+  "stars": 987,
+  "commit": "70ee3dea16c47b5cf4266eabb6e2af39604b96dd",
+  "chars": 39142
+ },
+ {
+  "repo": "Roznoshchik/Lurnby",
+  "path": "CLAUDE.md",
+  "stars": 705,
+  "commit": "5479480fa6f681de5524a206f4ae32932f82b81f",
+  "chars": 10082
+ },
+ {
+  "repo": "DamianB-BitFlipper/proton-drive-sync",
+  "path": "AGENTS.md",
+  "stars": 694,
+  "commit": "9e93d2b65afc77c9c19ab0ec59f3ef4ebf29be0b",
+  "chars": 6755
+ },
+ {
+  "repo": "jinja2cpp/Jinja2Cpp",
+  "path": "AGENTS.md",
+  "stars": 607,
+  "commit": "bfd8fc00ec07edba8184b3c11831736d71367953",
+  "chars": 11982
+ },
+ {
+  "repo": "spaceamoeba-t/tapq",
+  "path": "CLAUDE.md",
+  "stars": 573,
+  "commit": "ada0cbb2a73730adceb8ffb2e89eb25791d316ae",
+  "chars": 3570
+ },
+ {
+  "repo": "akitaonrails/distrobox-gaming",
+  "path": "AGENTS.md",
+  "stars": 518,
+  "commit": "733f6875405aee4006ecc740070708ad85c45623",
+  "chars": 24426
+ },
+ {
+  "repo": "BrowserOperator/browser-operator-core",
+  "path": "CLAUDE.md",
+  "stars": 514,
+  "commit": "85da86c2a9421c44d682af0e627243b76d3df0ef",
+  "chars": 8049
+ }
+]

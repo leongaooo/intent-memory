@@ -3501,6 +3501,12 @@ def main() -> int:
     brief.add_argument("--query", default="")
     brief.add_argument("--project")
     brief.add_argument("--workspace")
+    brief.add_argument(
+        "--global",
+        dest="only_global",
+        action="store_true",
+        help="只看跨项目都成立的判断，不按当前目录认项目（宿主集成用）",
+    )
     brief.add_argument("--limit", type=int, choices=range(1, 21), default=5)
     brief.add_argument(
         "--budget", type=int, default=6000, help="紧凑 JSON 字符预算，非 token"
@@ -3791,16 +3797,22 @@ def main() -> int:
             if args.command == "brief":
                 # 站在已登记的仓库里问 brief，就该按这个仓库答；不然项目相关的
                 # 判断一条都不出现，人只会以为库里没东西。--project 明确指名时
-                # 不拿当前目录去冲撞它。
+                # 不拿当前目录去冲撞它。--global 是显式的「只看跨项目」：宿主按
+                # 自己的说明书只交全局判断时用它，不能替人从目录里猜项目。
+                if args.only_global and (args.project or args.workspace):
+                    raise ValueError(
+                        "--global 与 --project/--workspace 二选一："
+                        "前者只看跨项目判断，后者指名某个项目。"
+                    )
                 here = current_directory()
-                project_id = resolve_project(
+                project_id = None if args.only_global else resolve_project(
                     state,
                     args.project,
                     args.workspace
                     if args.workspace
                     else (None if args.project else (str(here) if here else None)),
                 )
-                if project_id is None and sys.stderr.isatty():
+                if project_id is None and not args.only_global and sys.stderr.isatty():
                     print(
                         "没认出这个目录属于哪个项目：站到已登记的目录里，或加 "
                         "--project <id>。",
@@ -3811,7 +3823,13 @@ def main() -> int:
                 )
                 result = attach_capabilities(root, state, result, args.query)
             elif args.command == "show":
-                result = show_items(state, events, args.id, args.project)
+                # 站在已登记的仓库里查刚学的那条判断，就该按这个仓库找；不然同一
+                # 目录里 brief 给得出、show 说"不在所选项目里"，而人根本没选过
+                # 项目，id 还是 learn 亲手给的。--project 明确指名时按指名的来。
+                project_id = args.project or resolve_project(
+                    state, None, os.getcwd()
+                )
+                result = show_items(state, events, args.id, project_id)
             else:
                 result = assess_feedback(
                     state,

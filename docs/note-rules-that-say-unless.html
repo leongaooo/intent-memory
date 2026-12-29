@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每二十八个规则，只有一个写了它什么时候不成立 — intent-memory</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<meta name="description" content="量了 167 个仓库的 228 个 AGENTS.md / CLAUDE.md：26% 的规则写了适用条件，3.5% 写了失效边界。按 commit 钉点，两种口径，数字可复现。">
+<link rel="canonical" href="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html">
+<link rel="alternate" hreflang="zh-CN" href="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html">
+<link rel="alternate" hreflang="en" href="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="每二十八个规则，只有一个写了它什么时候不成立">
+<meta property="og:description" content="228 个规则文件、7079 条规则：五分之一写了适用条件，二十八个里只有一个写了失效边界。">
+<meta property="og:image" content="https://leongaooo.github.io/intent-memory/og.png">
+<meta property="og:url" content="https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"每二十八个规则，只有一个写了它什么时候不成立",
+"inLanguage":"zh-CN","datePublished":"2026-12-29","dateModified":"2026-12-29",
+"author":{"@type":"Person","name":"Leon Gao","url":"https://github.com/leongaooo"},
+"mainEntityOfPage":"https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html",
+"about":{"@type":"SoftwareApplication","name":"intent-memory","url":"https://leongaooo.github.io/intent-memory/"}}
+</script>
+
+<meta name="theme-color" content="#070a12">
+<link rel="stylesheet" href="./theme.css?v=5">
+<link rel="stylesheet" href="./reading.css?v=4">
+</head>
+<body data-stars="quiet">
+<main class="wrap">
+  <div class="top"><a href="./index.html">intent-memory</a><span>2026-12-29 · 实测 · <a href="note-rules-that-say-unless.en.html" hreflang="en">English</a></span></div>
+
+  <header>
+    <h1>每二十八个规则，<br><em>只有一个写了它什么时候不成立。</em></h1>
+    <p class="lede">我量了 167 个仓库的 228 个规则文件。绝大多数规则都写了什么时候适用，极少数写了什么时候不适用。</p>
+  </header>
+
+  <p>让人白干一天的返工，看上去通常不像事故，像在遵守规则。</p>
+  <p>两周前那次对话：agent 把我改过的分页大小从 50 改回 20，理由是「默认值要保守，不要一次拉太大的结果集」。每个字都对，它读的那条规则也对。那条规则里没写的是：运营一次导出三千单，50 这个数就是这么来的。</p>
+  <p>这个边界没人写下来过。于是我去量了一下：写在规则文件里的边界，到底有多常见。</p>
+
+  <h2>量的是什么</h2>
+  <p>语料是 500 星以上仓库根目录的 <code>AGENTS.md</code> 或 <code>CLAUDE.md</code>：GitHub 上最受关注的 300 个仓库逐一探过，加上 code search 两个文件名搜到的全部。合起来 167 个仓库、228 个文件。</p>
+  <p>每个文件都钉在当时读到的那次 commit 上，钉点和数据一起入库。重跑调查是拿同一批项目量更新的 commit；复算已存语料则读回钉点。两条路径都不吃 API 配额，正文走 raw CDN。</p>
+  <p>每条规则打四个标：写没写<b>条件</b>（如果、当、在…时、for X）、写没写<b>例外</b>（除非、例外、不适用、unless、only when）、写没写<b>理由</b>（因为、避免、otherwise）、写没写<b>阈值</b>（带单位的数、不超过、at most）。规则行指列表项、编号项和全大写祈使句；标题、表格、代码块、注释跳过，短于 12 个字符的不算。</p>
+
+  <h2>结果</h2>
+  <p>7079 条规则。五分之一写了适用条件；二十八个里只有一个写了失效边界。</p>
+
+  <table class="t2">
+    <thead><tr><th>口径</th><th>规则</th><th>条件</th><th>例外</th><th>理由</th><th>阈值</th><th>阈值带例外</th></tr></thead>
+    <tbody>
+      <tr><td>列表项</td><td>7079</td><td>1854（26.2%）</td><td>251（3.5%）</td><td>134（1.9%）</td><td>173（2.4%）</td><td>15（8.7%）</td></tr>
+      <tr><td>句子</td><td>19806</td><td>3813（19.3%）</td><td>424（2.1%）</td><td>294（1.5%）</td><td>275（1.4%）</td><td>8（2.9%）</td></tr>
+    </tbody>
+  </table>
+
+  <p>同一个语料跑两种口径，是为了先堵住「换个切分单位数就变了」这句反驳。切成句子，所有比例都降，但形状没变：两种口径下，条件都是例外的五到十二倍。每个文件中位数 16 条规则；228 个文件里有 52 个一条可数的规则都没有。</p>
+  <p>最扎眼的是最后一列。173 条规则带阈值——超时、大小、「最多三条」。其中 15 条同时说了这个数什么时候不适用。没有边界的数字，恰恰是最容易被 agent 在某个没人写下来的场景里引用回来的那种规则，还引用得理直气壮、算术全对。</p>
+
+  <h2>我替它挡掉的几刀</h2>
+  <p><b>「你的例外词表太窄。」</b> 认。所以又跑了一遍故意放宽的词表：only if、provided that、special case、exemption、override、waive、特例、豁免。比窄词表多出 115 条命中。把这 115 条全当成真例外，比例变成 366 / 7079 = <b>5.2%</b>。所以结论是被夹出来的，不是假设出来的：真实比例在 3.5% 到 5.2% 之间，也就是二十分之一到二十八分之一。</p>
+  <p><b>「规则本来就不该有条件。」</b> 大部分确实不该。lint 规则不需要例外。有意思的是作者<b>已经知道</b>有例外的那一类：背后压着导出路径的分页大小，背后压着离线批处理任务的超时。这类规则没法直接数。能数的是：agent 最先读的那个文件，有没有把它写在那句话旁边。</p>
+  <p><b>「星数不等于质量。」</b> 对。星数只是「这个文件真的在指挥别人的 agent」的代理指标，不是关于用心程度的结论。</p>
+  <p><b>「你只数了写出来的例外。」</b> 对，这是测量的边界。边界知识也活在评审记录、issue 模板和测试里。这里数的只是 agent 被要求先读的那一个文件。</p>
+
+  <h2>这不是道德批评</h2>
+  <p>比例低不是失职。写一句「除非」要花一句话，而没被例外咬过的人没有理由花这句话。代价落在后来的人身上：他没法从这句话里分辨「这是硬规则」还是「这是某人挑的默认值」——而 agent 每次都是那个后来的人，还完全没有「当初为什么」的记忆。</p>
+  <p>这也是我做 <a href="./index.html">intent-memory</a> 的全部理由：一条判断存三样东西——决定、理由、例外，绑在一起，让引用前两样的时候第三样没法被悄悄丢掉。上面这份测量，与其说是在给工具辩护，不如说是在描述它所处的那道缝：例外只占 3.5% 的规则文件没有错，只是那种地方留不住三个月后还要被 agent 重读一遍的边界。</p>
+
+  <h2>复现</h2>
+  <pre><code>git clone https://github.com/leongaooo/intent-memory
+cd intent-memory
+python evals/rules_survey/survey.py            # 用已存钉点重量一遍
+python evals/rules_survey/survey.py --discover # 从零重建语料</code></pre>
+  <p><code>corpus.json</code> 存 228 个文件的仓库、路径、星数、commit；<code>rows.json</code> 存每个文件两种口径的计数和最多四条例外样本；<code>README.md</code> 写清抽取口径。<code>evals/test_rules_survey.py</code> 盯着：任何一处引用的总数和数据对不上，构建就红，所以重跑改了数字也留不下旧文案。</p>
+  <p>如果你维护的规则文件里有一条边界，是普通规则文件装不下的——它必须这样说「50，但导出这条路径除外」，而且要让下一个 agent 还找得到——发给我。我正在收的就是这个形状。</p>
+
+  <div class="hr"></div>
+  <p>上一篇是 <a href="note-memory-of-judgement.html">它不是脑子不够，是记性不够</a>：50 改回 20 的完整故事，以及我做这个存储时搞错的三件事。和 Mem0、Zep、Cognee 的对比只有一条轴：它们都不存「除非」后面那半句。</p>
+
+  <div class="next">
+    <a href="index.html">看演示</a>
+    <a href="experiment-exception.html">一句话，和它的例外</a>
+    <a href="https://github.com/leongaooo/intent-memory/discussions/76">Discussion</a>
+    <a href="note-rules-that-say-unless.en.html">English</a>
+  </div>
+</main>
+<script src="./stars.js?v=20"></script>
+</body>
+</html>

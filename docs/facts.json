@@ -74,7 +74,9 @@
     "essay_en": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html",
     "essay_zh": "https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html",
     "case_zh": "https://leongaooo.github.io/intent-memory/experiment-exception.html",
-    "case_en": "https://leongaooo.github.io/intent-memory/experiment-exception.en.html"
+    "case_en": "https://leongaooo.github.io/intent-memory/experiment-exception.en.html",
+    "survey_zh": "https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.html",
+    "survey_en": "https://leongaooo.github.io/intent-memory/note-rules-that-say-unless.en.html"
   },
   "listed_on": {
     "mcp_registry": "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.leongaooo",
@@ -83,5 +85,5 @@
     "github_marketplace": "https://github.com/marketplace/actions/intent-memory-judgment-gate"
   },
   "verify_install": "intent check prints four rows (store / project / hook / skill); any row that is not 通过 is the one to fix next",
-  "updated": "2026-12-28"
+  "updated": "2026-12-29"
 }
