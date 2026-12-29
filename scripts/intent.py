@@ -1204,6 +1204,70 @@ def importer_tools():
     return module
 
 
+def scan_skip_reason(reason: str) -> str:
+    """跳过原因说成人话；`too_large` 这种内部串直接印出去等于没说。"""
+    if reason == "too_large":
+        return "超过单文件上限"
+    return reason
+
+
+def scan_skip_note(result: dict) -> str:
+    """扫描里没读到的部分单独说一句：路径没找到、文件被跳过，都要点名。"""
+    parts = []
+    if result.get("missing"):
+        parts.append("没找到：" + "、".join(result["missing"]))
+    skipped = [
+        f"{item['path']}（{scan_skip_reason(item['skipped'])}）"
+        for item in result.get("files", [])
+        if item.get("skipped")
+    ]
+    if skipped:
+        parts.append("没扫成：" + "、".join(skipped))
+    return "；".join(parts) + "。" if parts else ""
+
+
+def scan_empty_advice(tools, sources: list[Path], result: dict) -> str:
+    """一条候选都没有时，说清到底卡在哪一步。
+
+    把「文件没找到」「目录里没有可扫的文件名」「文件被跳过」混成一句
+    「没认出可沉淀的句子」，人就会照那句话去改写自己的规则文件——改一百遍
+    也不会变绿，因为那几份文件从头到尾没被读过。
+    """
+    where = "、".join(str(path) for path in sources[:3])
+    files = result.get("files", [])
+    scanned = [item for item in files if "candidates" in item]
+    if not files:
+        if result.get("missing"):
+            return (
+                f"这些路径没找到：{'、'.join(result['missing'])}。相对路径按当前目录算，"
+                "确认真实位置再扫；--from 也可以直接给一个文件或一个目录。"
+            )
+        names = "、".join(tools.DEFAULT_NAMES)
+        dirs = "、".join(tools.DEFAULT_DIRS)
+        return (
+            f"{where} 里没有可扫的规则文件：目录只认 {names} 这几个文件名，"
+            f"以及 {dirs} 目录下的 .md/.mdc/.txt。"
+            "用 --from 指定具体文件，或把规则放进上面这些文件名之一。"
+        )
+    if not scanned:
+        detail = "、".join(
+            f"{item['path']}（{scan_skip_reason(item['skipped'])}）"
+            for item in files
+            if item.get("skipped")
+        )
+        return (
+            f"这些文件一个都没扫成：{detail}。拆小超限的文件再扫，"
+            "或直接 intent record --input 手写一条。"
+        )
+    note = scan_skip_note(result)
+    return (
+        "这次没认出可沉淀的句子：扫描只认明确的规则表述"
+        "（如「以后…」「一律…」「不要…」），说明文和清单不算。"
+        "换一份文件用 --from 重扫，或直接 intent record --input 手写一条。"
+        + (f"（{note.rstrip('。')}）" if note else "")
+    )
+
+
 def import_scan(
     root: Path,
     sources: list[Path],
@@ -1262,13 +1326,12 @@ def import_scan(
         "原文只有结论时这三项只能由人给，编出来的理由比没有理由更危险。"
     )
     if not result["candidates"]:
-        # 一条都没认出来时说清是「文件里没有」而不是「工具坏了」：能认的是
-        # 明确的规则表述，散文和清单本来就不算。
-        advice = (
-            "这次没认出可沉淀的句子：扫描只认明确的规则表述"
-            "（如「以后…」「一律…」「不要…」），说明文和清单不算。"
-            "换一份文件用 --from 重扫，或直接 intent record --input 手写一条。"
-        )
+        # 一条都没认出来时说清卡在哪一步：文件没找到、目录里没有可扫的文件名、
+        # 文件被跳过，都不等于「你的规则不算规矩」。
+        advice = scan_empty_advice(tools, sources or [Path.cwd()], result)
+    elif result["missing"] or any(item.get("skipped") for item in result["files"]):
+        # 有候选也不代表全都读到了：漏掉的那几份要点名，否则人以为扫完了。
+        advice = scan_skip_note(result) + advice
     if not result["candidates"]:
         # 一条都没认出来就没什么可改的：说清是文件里没有，也不必落一份空候选。
         result["next"] = advice
