@@ -707,7 +707,7 @@ class IntentTests(unittest.TestCase):
     def test_learn_conflict_and_invalid_project_do_not_publish(self) -> None:
         with self.assertRaisesRegex(ValueError, "Revision conflict"):
             intent.learn(self.root, feedback(), 3)
-        with self.assertRaisesRegex(ValueError, "Register the project"):
+        with self.assertRaisesRegex(ValueError, "库里没登记这个项目"):
             intent.learn(self.root, feedback(scope="project", project_id="unknown"), 0)
         self.assertEqual(list((self.root / "data/inbox").glob("*.json")), [])
 

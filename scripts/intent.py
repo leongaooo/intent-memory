@@ -293,7 +293,20 @@ def plan_event(state: dict, event: dict) -> dict:
     if event["event_id"] in state["applied_events"]:
         return deepcopy(state)
     if event["scope"] == "project" and event["project_id"] not in state["projects"]:
-        raise ValueError("Register the project before applying this event")
+        listed = "、".join(
+            f"{pid}（{info.get('name')}）"
+            if isinstance(info, dict) and info.get("name")
+            else pid
+            for pid, info in sorted(state["projects"].items())
+        )
+        known = f"登记过的是：{listed}" if listed else "库里还没有项目"
+        raise ValueError(
+            f"这个事件要记到项目 {event['project_id']}，但库里没登记这个项目；{known}。\n"
+            f"  两条出路：把 --input 里的 project_id 改成上面某个；"
+            f"或先登记：intent project --id {event['project_id']} --name <名字> "
+            f"--intent <一句话> --workspace <绝对目录>。"
+            f"（照 templates/ 里的样例跑时，example-product 就是占位，换成你自己的 id。）"
+        )
     result = deepcopy(state)
     operation = event.get("operation", "upsert")
     if operation == "withdraw" or event.get("supersedes"):

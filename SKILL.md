@@ -34,6 +34,8 @@ intent import apply --input import.json --expected-revision REVISION
 
 `brief` 默认 5 条项目判断、6000 字符软预算，延后条目会标出来；影响选择就缩小查询或提高预算再展开。search 是原始词匹配，brief 带条件和例外。项目未知不猜：按已登记 workspace 识别，未映射只查 global。命令报「这个库还没建」时，先 `intent init` 建库、`intent project --workspace .` 登记仓库，再回来查——只有文档、没有库时，第一条 brief 一定是这句。
 
+`templates/` 里的 JSON 是**占位样例**：`example-product`、`e-example-rule` 要换成你 `intent project --id ...` 登记过的项目 id 和库里真有的判断 id。原样跑会回「库里没登记这个项目」，报错会点名是哪个 id、库里现有哪些。
+
 ## 写入
 
 首次写入先读 `references/learning-policy.md`，用 `intent authorize --source ... --quote "..."` 打开授权（缺一项即拒）。授权只覆盖本技能 data 内的记录与判断维护，不覆盖程序、宿主规则、其他技能、平台个人记忆和外发。

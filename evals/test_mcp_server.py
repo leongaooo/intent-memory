@@ -373,7 +373,7 @@ class McpLearnTest(unittest.TestCase):
         self.authorize()
         with self.assertRaises(RuntimeError) as caught:
             self.learn(project="nowhere")
-        self.assertIn("Register the project", str(caught.exception))
+        self.assertIn("库里没登记这个项目", str(caught.exception))
 
 
 if __name__ == "__main__":
