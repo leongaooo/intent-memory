@@ -60,6 +60,27 @@ class ImporterTests(unittest.TestCase):
     def scan(self) -> dict:
         return intent.import_scan(self.root, [self.sources], None)
 
+    def test_scan_reports_lines_it_left_alone(self) -> None:
+        # 一页 40 行只认出 3 条时，人得知道另外那些是「没有强制语气」被筛掉的，
+        # 而不是工具坏了；数字要落在 JSON 里，文案里也要有一句手写入口。
+        with tempfile.TemporaryDirectory(dir=self.root) as directory:
+            out = Path(directory) / "candidates.json"
+            result = intent.import_scan(self.root, [self.sources], None, out)
+        self.assertEqual(result["ignored_lines"], sum(
+            item["ignored_lines"] for item in result["files"]
+        ))
+        self.assertGreaterEqual(result["ignored_lines"], 1)
+        self.assertIn(f"另有 {result['ignored_lines']} 行不像规矩", result["next"])
+        self.assertIn("intent learn --input", result["next"])
+
+    def test_scan_without_ignored_lines_does_not_boast_about_them(self) -> None:
+        with tempfile.TemporaryDirectory(dir=self.root) as directory:
+            source = Path(directory) / "ONLY.md"
+            source.write_bytes("必须整句读完再回\n".encode("utf-8"))
+            result = intent.import_scan(self.root, [source], None)
+        self.assertEqual(result["ignored_lines"], 0)
+        self.assertNotIn("不像规矩", result["next"])
+
     def test_scan_keeps_rules_and_drops_noise(self) -> None:
         result = self.scan()
         statements = [item["statement"] for item in result["candidates"]]

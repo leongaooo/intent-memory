@@ -75,6 +75,7 @@ def scan_text(text: str, source: str, offset: int = 0) -> dict:
     body, skipped = strip_frontmatter(text)
     offset += skipped
     stack: list[tuple[int, str]] = []
+    ignored = 0
     candidates: list[dict] = []
     seen: dict[str, int] = {}
     duplicates = 0
@@ -96,6 +97,10 @@ def scan_text(text: str, source: str, offset: int = 0) -> dict:
         bullet = BULLET.match(raw)
         statement = (bullet.group(1) if bullet else raw).strip()
         if not looks_like_rule(statement):
+            # 数字报出去：一页 40 行只认出 3 条时，人得知道另外 37 行是被
+            # 「没有强制/禁止语气」筛掉的，而不是工具坏了。
+            if statement:
+                ignored += 1
             continue
         total += 1
         key = normalize(statement)
@@ -116,6 +121,7 @@ def scan_text(text: str, source: str, offset: int = 0) -> dict:
         "candidates": candidates,
         "matched_lines": total,
         "repeated_lines": duplicates,
+        "ignored_lines": ignored,
     }
 
 
@@ -159,6 +165,7 @@ def scan_paths(paths: list[Path], cwd: Path | None = None) -> dict:
     scanned: list[dict] = []
     report: list[dict] = []
     candidates: list[dict] = []
+    ignored = 0
     for path in files:
         try:
             if path.stat().st_size > MAX_BYTES:
@@ -179,8 +186,10 @@ def scan_paths(paths: list[Path], cwd: Path | None = None) -> dict:
                 "candidates": len(result["candidates"]),
                 "matched_lines": result["matched_lines"],
                 "repeated_lines": result["repeated_lines"],
+                "ignored_lines": result["ignored_lines"],
             }
         )
+        ignored += result["ignored_lines"]
         candidates.extend(result["candidates"])
     for index, item in enumerate(candidates, start=1):
         item["index"] = index
@@ -193,6 +202,7 @@ def scan_paths(paths: list[Path], cwd: Path | None = None) -> dict:
         "files": report,
         "missing": missing,
         "candidates": candidates,
+        "ignored_lines": ignored,
     }
 
 

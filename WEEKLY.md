@@ -166,7 +166,8 @@
 - 演示仓库的第三个 job 同步改 `@v0`（run 51742523548：pointer success / fresh success / collision failure）。
 ## 2026-12-25 · 0.7.5
 
-- 缺库不再红：新仓库第一次接 oot: .intent 还是空目录，以前直接 ::error:: 退出 1，看起来像门禁坏了；现在写一条 `no_store` 说明并成功退出，要严就写 `fail-on: strict`。
+- 缺库不再红：新仓库第一次接 
+oot: .intent 还是空目录，以前直接 ::error:: 退出 1，看起来像门禁坏了；现在写一条 `no_store` 说明并成功退出，要严就写 `fail-on: strict`。
 - 版本号 0.7.5（`pyproject` / `version.json` / `server.json` 两处 / `llms.txt` / `facts.json`）。
 ## 2026-12-25 · 曝光自动化（不再靠我记得提交）
 
@@ -246,7 +247,7 @@
 建库时踩到两件写代码时才看得见的事，记下来免得下次重踩：
 
 1. `intent.initialize()` 不会替你建父目录，`root` 得先 `mkdir(parents=True)`；
-2. 先 `set_authorization()` 再 `register_project()`——反过来会在 `authorize` 那一步抛 "Learning disabled"。
+2. 先 `set_authorization()` 再 `register_project()`——反过来会在 `authorize` 那一步抛「写入还是关着的」（0.7.33 起；0.7.32 及更早是英文 `Learning disabled`）。
 
 还有一条产品语义：项目级提议只跟同项目的判断比，**全局判断不参与项目提议的比对**。所以演示库必须把三条判断建成项目级（`scope: project` + `project_id`），否则 `text:` 那条路永远返回空候选。
 

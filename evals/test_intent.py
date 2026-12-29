@@ -362,6 +362,40 @@ class IntentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             intent.resolve_project(state, None, workspace)
 
+    def test_relative_workspace_is_stored_absolute_and_claims_one_dir_only(self) -> None:
+        """`--workspace .` 原来是「任何目录」：登记时按当时的 cwd 落成绝对路径。"""
+        here = os.getcwd()
+        folder = self.root / "orders"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chdir(folder)
+            intent.register_project(
+                self.root,
+                argparse.Namespace(
+                    id="orders",
+                    name="订单后台",
+                    intent="订单后台",
+                    workspace=["."],
+                    expected_revision=intent.load_state(self.root)["revision"],
+                ),
+            )
+        finally:
+            os.chdir(here)
+        stored = intent.load_state(self.root)["projects"]["orders"]["workspaces"]
+        self.assertEqual(stored, [str(folder)])
+        state = intent.load_state(self.root)
+        self.assertEqual(intent.resolve_project(state, None, str(folder)), "orders")
+        self.assertIsNone(
+            intent.resolve_project(state, None, str(self.root / "unrelated"))
+        )
+
+    def test_relative_workspace_left_in_an_old_store_is_not_a_wildcard(self) -> None:
+        """老库里已经存成 `.` 的条目还原不了原意，宁可不说也不贴错项目。"""
+        self.project("orders", 0)
+        state = intent.load_state(self.root)
+        state["projects"]["orders"]["workspaces"] = ["."]
+        self.assertIsNone(intent.resolve_project(state, None, str(self.root / "elsewhere")))
+
     def test_assess_duplicate_is_advisory_and_defect_keeps_receipt(self) -> None:
         rule_id = intent.learn(self.root, feedback(), 0)["event_id"]
         event = feedback(kind="technical-defect")
@@ -391,6 +425,43 @@ class IntentTests(unittest.TestCase):
             intent.show_items(
                 state, intent.read_events(self.root, state), [local_id], None
             )
+
+    def test_showing_a_project_judgment_without_the_project_names_it(self) -> None:
+        self.project("alpha", 0)
+        local_id = intent.learn(
+            self.root, feedback(scope="project", project_id="alpha"), 1
+        )["event_id"]
+        state = intent.load_state(self.root)
+        with self.assertRaises(ValueError) as caught:
+            intent.show_items(
+                state, intent.read_events(self.root, state), [local_id], None
+            )
+        message = str(caught.exception)
+        self.assertIn("属于项目「alpha」", message)
+        self.assertIn("--project alpha", message)
+
+    def test_showing_a_missing_id_points_at_brief_and_search(self) -> None:
+        state = intent.load_state(self.root)
+        with self.assertRaises(ValueError) as caught:
+            intent.show_items(
+                state, intent.read_events(self.root, state), ["e-missing"], None
+            )
+        message = str(caught.exception)
+        self.assertIn("没有这个 ID", message)
+        self.assertIn("intent brief", message)
+        self.assertIn("intent search", message)
+
+    def test_showing_an_unknown_project_lists_the_registered_ones(self) -> None:
+        self.project("alpha", 0)
+        rule_id = intent.learn(self.root, feedback(), 1)["event_id"]
+        state = intent.load_state(self.root)
+        with self.assertRaises(ValueError) as caught:
+            intent.show_items(
+                state, intent.read_events(self.root, state), [rule_id], "beta"
+            )
+        message = str(caught.exception)
+        self.assertIn("没有这个项目", message)
+        self.assertIn("alpha", message)
 
     def test_outcome_requires_evidence_and_existing_rule(self) -> None:
         rule_id = intent.learn(self.root, feedback(), 0)["event_id"]
@@ -651,7 +722,7 @@ class IntentTests(unittest.TestCase):
             intent.search_state(intent.load_state(self.root), "", None, 6), []
         )
         event["status"] = "active"
-        with self.assertRaisesRegex(ValueError, "cannot become active"):
+        with self.assertRaisesRegex(ValueError, r"只有 explicit_user 才能直接定成 active"):
             self.save(event)
 
     def test_project_rules_do_not_leak_into_other_projects(self) -> None:
@@ -764,6 +835,53 @@ class IntentTests(unittest.TestCase):
         receipt = intent.review(self.root, "synthetic-fixture", [result["event_id"]])
         self.assertEqual(receipt["receipts"][0]["status"], "candidate")
 
+    def test_search_takes_the_words_without_a_flag(self) -> None:
+        rule_id = self.save(feedback())
+        intent.apply(self.root, rule_id, 0)
+        out = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search", "复用"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        separate = json.loads(out.getvalue())
+        self.assertEqual(separate["matches"][0]["rule"]["id"], rule_id)
+        # --query 仍然可用，两种写法结果一致。
+        out = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search", "--query", "复用"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        self.assertEqual(json.loads(out.getvalue()), separate)
+
+    def test_search_points_at_the_project_that_holds_the_match(self) -> None:
+        self.project("alpha", 0)
+        intent.learn(
+            self.root,
+            feedback(
+                scope="project",
+                project_id="alpha",
+                kind="project-decision",
+                statement="金额一律用分做整数",
+            ),
+            1,
+        )
+        out = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search", "金额"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(out):
+            self.assertEqual(intent.main(), 0)
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["matches"], [])
+        self.assertEqual(
+            result["note"], "全局没有，项目里有：alpha（alpha）1 条，加 --project alpha 看"
+        )
+
+    def test_search_says_what_to_search_for_when_asked_for_nothing(self) -> None:
+        err = io.StringIO()
+        argv = ["intent", "--root", str(self.root), "search"]
+        with patch("sys.argv", argv), contextlib.redirect_stdout(
+            io.StringIO()
+        ), contextlib.redirect_stderr(err):
+            self.assertEqual(intent.main(), 1)
+        self.assertIn("要说找什么", json.loads(err.getvalue())["error"])
+
     def test_superseding_is_atomic_and_old_rule_excluded(self) -> None:
         old_id = self.save(feedback())
         intent.apply(self.root, old_id, 0)
@@ -786,7 +904,7 @@ class IntentTests(unittest.TestCase):
         new_id = self.save(
             feedback(scope="project", project_id="alpha", supersedes=old_id)
         )
-        with self.assertRaisesRegex(ValueError, "Scope change"):
+        with self.assertRaisesRegex(ValueError, r"替换不能顺带换范围"):
             intent.apply(self.root, new_id, 2)
         self.assertEqual(intent.load_state(self.root)["rules"][0]["status"], "active")
 
@@ -822,7 +940,8 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_malicious_event_id_cannot_escape_inbox(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Invalid event ID"):
+        # 文案换成中文后仍钉住「这是 event 那一格、且写错了」，别放宽成泛泛的 ValueError。
+        with self.assertRaisesRegex(ValueError, r"「--event（判断 id）」写错了"):
             intent.apply(self.root, "../../state", 0)
         with self.assertRaises(ValueError):
             intent.safe_path(self.root, self.root / "../outside.json")
@@ -840,6 +959,67 @@ class IntentTests(unittest.TestCase):
         before = deepcopy(state)
         intent.plan_event(state, {**feedback(), "event_id": "e-test"})
         self.assertEqual(state, before)
+
+    def test_export_works_on_a_store_that_only_init_made(self) -> None:
+        """用户库由 init 建出来只有 data/：白名单文件不在，也不能整包导不出来。"""
+        for mode in ("public", "private"):
+            output = self.root / f"exports/{mode}.zip"
+            result = intent.export_bundle(self.root, mode, output)
+            self.assertGreater(result["missing"], 0)
+            with zipfile.ZipFile(output) as archive:
+                manifest = json.loads(archive.read("intent-memory/manifest.json"))
+                self.assertIn("skill_version", manifest["version"])
+        relocated = self.root / "relocated-fresh"
+        with zipfile.ZipFile(self.root / "exports/private.zip") as archive:
+            archive.extractall(relocated)
+        self.assertTrue(intent.check(relocated / "intent-memory")["ok"])
+
+    def test_export_twice_names_the_next_move_instead_of_errno(self) -> None:
+        """拒绝覆盖这条不变；但同一份内容重导要给「不用重导 / 换个名字」。"""
+        output = self.root / "exports/public.zip"
+        intent.export_bundle(self.root, "public", output)
+        with self.assertRaises(FileExistsError) as caught:
+            intent.export_bundle(self.root, "public", output)
+        message = str(caught.exception)
+        self.assertIn("已经在了", message)
+        self.assertIn("不用重导", message)
+        self.assertIn("exports/public-2.zip", message)
+        self.assertNotIn("Errno", message)
+        with zipfile.ZipFile(output) as archive:
+            self.assertIn("intent-memory/manifest.json", archive.namelist())
+
+    def test_export_is_byte_identical_when_the_store_did_not_change(self) -> None:
+        """同一个库隔一会儿再导，字节要一样——不然「内容没变」这条判断会看走眼。"""
+        first = self.root / "exports/one.zip"
+        intent.export_bundle(self.root, "public", first)
+        second = self.root / "exports/two.zip"
+        intent.export_bundle(self.root, "public", second)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+        with zipfile.ZipFile(second) as archive:
+            for info in archive.infolist():
+                self.assertEqual(info.date_time, (1980, 1, 1, 0, 0, 0), info.filename)
+
+    def test_export_of_a_changed_store_names_the_next_name(self) -> None:
+        """内容变了就不覆盖，但要给出能直接抄的换名写法，别摊 File exists。"""
+        output = self.root / "exports/private.zip"
+        intent.export_bundle(self.root, "private", output)
+        before = output.read_bytes()
+        event_id = self.save(feedback(statement="导出二次要给人话，别抛 raw Errno"))
+        intent.apply(self.root, event_id, intent.load_state(self.root)["revision"])
+        with self.assertRaises(FileExistsError) as caught:
+            intent.export_bundle(self.root, "private", output)
+        message = str(caught.exception)
+        self.assertIn("--output", message)
+        self.assertIn("新东西", message)
+        self.assertNotIn("Errno", message)
+        self.assertEqual(output.read_bytes(), before)
+
+    def test_export_says_where_it_can_write(self) -> None:
+        """导出只认库里的 exports/：两种情况都要给出能直接抄的路径。"""
+        with self.assertRaisesRegex(ValueError, "exports/"):
+            intent.export_bundle(self.root, "public", self.root.parent / "outside.zip")
+        with self.assertRaisesRegex(ValueError, "exports/"):
+            intent.export_bundle(self.root, "public", self.root / "data/inside.zip")
 
     def test_public_export_excludes_personal_data_and_runs(self) -> None:
         self.prepare_public_files()
@@ -1022,7 +1202,7 @@ class IntentTests(unittest.TestCase):
         )
 
     def test_non_decision_cannot_withdraw_rule(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Only decision events"):
+        with self.assertRaisesRegex(ValueError, r"只对判断类事件有效"):
             self.save(
                 feedback(kind="business-fact", operation="withdraw", target="g-test")
             )
@@ -1103,6 +1283,70 @@ class IntentTests(unittest.TestCase):
         self.assertIn("结论", text)
         self.assertIn("下一步", text)
 
+    def test_a_dir_claimed_by_two_projects_says_which_and_how(self) -> None:
+        """同一个目录被两个项目登记时，得说清是哪两个，也得给出对的下一步。
+
+        原先是英文一句 "Ambiguous workspace/project mapping; confirm identity"，
+        而 check 的下一步会让人在这个目录再登记一个新项目——只是多一个抢占者。
+        """
+        workspace = Path(self.temporary.name) / "shared"
+        workspace.mkdir()
+        for project_id, revision in (("orders", 0), ("billing", 1)):
+            intent.register_project(
+                self.root,
+                argparse.Namespace(
+                    id=project_id,
+                    name=project_id,
+                    intent="合成项目目标",
+                    workspace=[str(workspace)],
+                    expected_revision=revision,
+                ),
+            )
+        with self.assertRaises(intent.ProjectAmbiguity) as caught:
+            intent.resolve_project(intent.load_state(self.root), None, str(workspace))
+        message = str(caught.exception)
+        self.assertIn("orders", message)
+        self.assertIn("billing", message)
+        self.assertIn("--project", message)
+        self.assertNotIn("Ambiguous", message)
+        report = intent.integration_report(self.root, str(workspace), dirs=[])
+        row = next(row for row in report["rows"] if row["step"] == "项目")
+        self.assertFalse(row["ok"])
+        self.assertIn("orders", row["detail"])
+        self.assertNotIn("intent project --name", row["next"])
+
+    def test_a_named_project_that_does_not_own_the_cwd_says_so(self) -> None:
+        """指名了项目、但这个目录登记在别人名下时，要说清归属，而不是笼统一句冲突。"""
+        workspace = Path(self.temporary.name) / "orders-only"
+        workspace.mkdir()
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="orders",
+                name="orders",
+                intent="合成项目目标",
+                workspace=[str(workspace)],
+                expected_revision=0,
+            ),
+        )
+        intent.register_project(
+            self.root,
+            argparse.Namespace(
+                id="billing",
+                name="billing",
+                intent="合成项目目标",
+                workspace=[],
+                expected_revision=1,
+            ),
+        )
+        with self.assertRaises(intent.ProjectAmbiguity) as caught:
+            intent.resolve_project(
+                intent.load_state(self.root), "billing", str(workspace)
+            )
+        message = str(caught.exception)
+        self.assertIn("orders", message)
+        self.assertIn("billing", message)
+
     def test_init_write_hint_shows_the_authorize_shape(self) -> None:
         """写入关着是设计，但第一次 init 的人得看到到底怎么打开。"""
         self.assertIn("intent authorize --source", intent.INIT_WRITE_HINT)
@@ -1166,6 +1410,48 @@ class IntentTests(unittest.TestCase):
         fresh = intent.format_gate(miss)
         self.assertIn("漏判", fresh, "不会红时得告诉人这就是漏判")
         self.assertIn("--report", fresh, "并给出生成报告的下一步")
+
+    def test_gate_ignores_word_fragments_that_straddle_two_chinese_words(self) -> None:
+        """「的报」「个月」是滑窗下脚料：它不算专指词，也就不能拿来开红。"""
+        project_id = self.register_demo_project()
+        contract_rule = feedback(
+            scope="project",
+            project_id=project_id,
+            statement="单笔超过 5000 的报销必须附合同",
+            exclusions=["差旅住宿在标准内免合同"],
+        )
+        intent.learn(
+            self.root, contract_rule, intent.load_state(self.root)["revision"]
+        )
+        result = intent.gate(self.root, "把这个月的报销单按部门汇总", project_id)
+        self.assertNotEqual(result["next_action"], "review_existing")
+
+    def test_gate_says_when_the_project_name_was_used_instead_of_the_id(self) -> None:
+        """项目名当 id 敲是最容易犯的一步：得当场把 id 给出来，别只回一句认不出。"""
+        project_id = self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.gate(self.root, "订单列表一页放 20 条", "订单后台")
+        message = str(caught.exception)
+        self.assertIn(f"id 是 {project_id}", message, "认出是项目名时要直接给出 id")
+        self.assertIn(f"--project {project_id}", message, "并给能直接抄的命令片段")
+
+    def test_gate_lists_the_registered_projects_when_the_id_is_wrong(self) -> None:
+        """id 打错和项目名打错是两回事：这里要把库里登记过的项目都列出来。"""
+        self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.gate(self.root, "订单列表一页放 20 条", "nope")
+        message = str(caught.exception)
+        self.assertIn("nope", message)
+        self.assertIn("p1（订单后台）", message, "登记过哪些要一次说全，人不用再猜")
+
+    def test_gate_says_which_scope_it_compared_when_no_project_rule_applies(self) -> None:
+        """站在没登记的目录里跑 gate，是按全局判断比的；不说这句，人会把「不会红」当成项目规矩的结论。"""
+        self.register_demo_project()
+        result = intent.gate(self.root, "订单列表一页放 20 条", None)
+        self.assertIsNone(result["project_id"])
+        self.assertIn("全局判断", result["note"], "得说清这次比的是全局，不是项目规矩")
+        self.assertIn("订单后台", result["note"], "并列出库里已有的项目，方便补 --project")
+        self.assertIn("范围", intent.format_gate(result), "人在终端里也要看到这一行")
 
     def test_gate_can_run_on_the_bundled_demo_without_a_store(self) -> None:
         """README 首屏那句得能跑：没建库、不知道项目叫什么，也能试一句。"""
@@ -1239,6 +1525,35 @@ class IntentTests(unittest.TestCase):
             self.assertIn(field, message, f"{field} 缺了得点名，别只说一句 error")
         self.assertIn("intent learn --example", message)
         self.assertEqual(intent.load_state(self.root)["rules"], [], "被拒的时候不该留半条")
+
+    def test_revision_conflict_names_the_number_and_how_to_read_it(self) -> None:
+        """照文档把 --expected-revision 抄大一号是首跑常事：得报当前号，并指回 intent check。"""
+        self.register_demo_project()
+        with self.assertRaises(ValueError) as caught:
+            intent.learn_from_flags(self.root, self.learn_flags(expected_revision=99))
+        message = str(caught.exception)
+        self.assertIn("revision 1", message, "得说库里现在是几号")
+        self.assertIn("99", message, "得说人给的是几号")
+        self.assertIn("intent check", message, "得指回抄号的那条命令")
+
+    def test_a_global_judgment_is_told_which_two_switches_to_flip(self) -> None:
+        """全局判断带 project_id 被拒时，得说清是去掉 --project 还是改成项目判断。"""
+        event = {
+            "kind": "preference",
+            "scope": "global",
+            "project_id": "p1",
+            "status": "active",
+            "statement": "跨项目都按这条",
+            "reason": "两边的口径本来该一样",
+            "conditions": ["两个仓库都由我一个人维护"],
+            "exclusions": ["客户另有约定"],
+            "source": {"type": "explicit_user", "reference": "2026-12-26 本机对话", "quote": "这条对哪个项目都算"},
+        }
+        with self.assertRaises(ValueError) as caught:
+            intent.validate_event(event)
+        message = str(caught.exception)
+        self.assertIn("--project", message)
+        self.assertIn("--scope project", message)
 
     def test_learn_from_flags_says_which_projects_it_could_pick(self) -> None:
         """库里有多个项目就别替人挑。"""

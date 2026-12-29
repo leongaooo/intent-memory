@@ -65,7 +65,7 @@ python3 -X utf8 scripts/intent.py --root examples/demo-store assess --input exam
 
 中文体验页用预算好的 `assess` 结果，英文测试体验按脚本展示；预估返工时间不代表实测收益。
 
-**给你的职业加一套，一个文件。** 现在十一套里有四套是别人提的（测试、法务、AI 产品实习生、数据分析师），提交里带着名字。起骨架、填、跑自检——自检会一件一件跑真实 `assess`，把没命中的点出来：
+**给你的职业加一套，一个文件加一张卡。** 现在十一套里有四套是别人提的（测试、法务、AI 产品实习生、数据分析师），提交里带着名字。`new_preset.py` 打印三段直接粘进 `evals/playground_lab.py` 的代码（场景、第三结局、关键词），填完跑自检——自检会一件一件跑真实 `assess`，把没命中的点出来：
 
 ```bash
 python -X utf8 evals/new_preset.py --key nurse --role 护士 --sub 排班
@@ -206,7 +206,7 @@ intent import scan --from CLAUDE.md --project checkout --out import.json   # 库
 intent import apply --input import.json --expected-revision 12
 ```
 
-`scan` 不写任何文件，并标出已经和库内生效判断撞上的候选。`apply` 只要有一条候选缺理由或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
+`scan` 不写任何文件，并标出已经和库内生效判断撞上的候选；它还会告诉你筛掉了多少行（`ignored_lines`）——只收带「必须 / 不要 / 一律」这类语气的行，所以一页规矩只出两三条是正常结果，剩下的照 `intent learn --example` 手写一条、用 `intent learn --input` 写进去。`apply` 只要有一条候选缺理由、缺条件或缺例外就整批拒绝——只有结论的规则正是这个库不收的东西。同一个文件跑两次是幂等的。
 
 **`intent init` 会替你说这句话。** 在有 `AGENTS.md`、`CLAUDE.md`、`.cursorrules` 或 `.cursor/rules` 的目录里跑它，它会直接打出扫描那一条命令——空库本身没法用，你早就写下的东西才是第一份值得读的素材。
 
@@ -329,7 +329,7 @@ python -X utf8 -m unittest discover -s evals -p "test_*.py" -v
 
 ## 想加一套你职业的六件事
 
-体验页十一套预设大部分是我一个人写的，覆盖不了多少行业。给你的职业加一套，改一个文件、跑两条命令，不用碰前端——格式和踩坑说明在 [CONTRIBUTING.md](CONTRIBUTING.md)。不想从零想：[#2](https://github.com/leongaooo/intent-memory/issues/2) 里有一个能直接抄的骨架；目前有四套是外面的人提的：法务套（PR #5）、测试套（PR #8）、AI 产品实习生套（PR #10）、数据分析师套（PR #13），都成了岗位卡。
+体验页十一套预设大部分是我一个人写的，覆盖不了多少行业。给你的职业加一套，改一个文件、跑两条命令——格式和踩坑说明在 [CONTRIBUTING.md](CONTRIBUTING.md)。体验页那张岗位卡是手写的（不在生成器里），所以这一处你不用碰前端：PR 里说一声、或者开个 issue，我来加。不想从零想：[#2](https://github.com/leongaooo/intent-memory/issues/2) 里有一个能直接抄的骨架；目前有四套是外面的人提的：法务套（PR #5）、测试套（PR #8）、AI 产品实习生套（PR #10）、数据分析师套（PR #13），都成了岗位卡。
 
 ## 设计约束
 

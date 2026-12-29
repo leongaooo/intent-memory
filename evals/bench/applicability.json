@@ -106,7 +106,7 @@
       "over_block_irrelevant": 1,
       "aer": 0.118,
       "decisive": 74,
-      "records_per_task": 0.74,
+      "records_per_task": 0.75,
       "chars_per_task": 25
     },
     "rule@many": {
@@ -242,7 +242,7 @@
         "over_block_irrelevant": 1,
         "aer": 0.118,
         "decisive": 74,
-        "records_per_task": 0.74,
+        "records_per_task": 0.75,
         "chars_per_task": 25
       },
       "rule@many": {
@@ -377,7 +377,7 @@
         "over_block_irrelevant": 1,
         "aer": 0.127,
         "decisive": 74,
-        "records_per_task": 0.74,
+        "records_per_task": 0.75,
         "chars_per_task": 25
       },
       "rule@many": {
@@ -8476,8 +8476,8 @@
       "contested": false,
       "verdict": "block",
       "cited": "certificate-reminder",
-      "records": 1,
-      "chars": 32,
+      "records": 2,
+      "chars": 62,
       "decisive": true
     },
     {
@@ -8581,8 +8581,8 @@
       "contested": false,
       "verdict": "allow",
       "cited": null,
-      "records": 0,
-      "chars": 0,
+      "records": 1,
+      "chars": 30,
       "decisive": false
     },
     {

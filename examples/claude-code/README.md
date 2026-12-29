@@ -133,7 +133,7 @@ These read-only steps work with the same project and store in any client. The si
 | --- | --- |
 | Server missing or disconnected | Check the project and executable paths with `claude mcp get intent-memory`, correct registration, restart the client and recheck `/mcp`. A successful CLI query cannot establish connectivity. |
 | Check fails, paths differ or event ID is missing | Stop writes. Compare server `--root` with CLI `INTENT_HOME`, correct the path and reconnect. Explicit `--root` wins over `INTENT_HOME`. With neither set, a checkout with `SKILL.md` and `version.json` uses its root, a standard installation uses `~/.intent-memory`. Never authorize a second store to fix a mismatch. |
-| `Learning disabled` during project registration or learning | Confirm the directory and ask permission. Only with consent run your route's authorize command, then retry the failed step at the current revision. |
+| `写入还是关着的` / `Learning disabled` during project registration or learning | Confirm the directory and ask permission. Only with consent run your route's authorize command (it needs both `--source` and `--quote`, and speaks the store's language), then retry the failed step at the current revision. |
 | Unknown project or empty brief | Check the registered ID and use words from the judgment. Check `deferred_count` and `truncated_by` before interpreting an empty result. |
 
 Remove only the test registration with `claude mcp remove intent-memory` before deleting the temporary directory. Deactivate the virtual environment if used and restore your prior environment. Use a stable, private absolute path for ongoing work.

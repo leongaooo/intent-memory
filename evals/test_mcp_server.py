@@ -226,9 +226,12 @@ class McpLearnTest(unittest.TestCase):
         )
         result = json.loads(process.stdout)["result"]
         self.assertTrue(result["isError"], "error 载荷不能报成一次成功")
-        self.assertEqual(
-            result["content"][0]["text"], "Unknown project; confirm identity before consulting"
+        text = result["content"][0]["text"]
+        # CLI 的原话仍是第一行（客户端按它判断「项目没登记」），后面才补「该用哪个 id」。
+        self.assertTrue(
+            text.startswith("Unknown project; confirm identity before consulting"), text
         )
+        self.assertIn("库里还没有登记项目", text)
 
     def test_tools_list_carries_a_write_tool(self):
         names = [tool["name"] for tool in mcp.TOOLS]
@@ -238,9 +241,13 @@ class McpLearnTest(unittest.TestCase):
         )
 
     def test_learn_is_refused_until_writes_are_enabled(self):
+        """CLI 侧已改说中文；MCP 这边要额外说清「授权只能在终端做」。"""
         with self.assertRaises(RuntimeError) as caught:
             self.learn()
-        self.assertIn("Learning disabled", str(caught.exception))
+        text = str(caught.exception)
+        self.assertIn("写入还是关着的", text)
+        self.assertIn("终端", text)
+        self.assertIn("--quote", text)
 
     def test_learn_then_brief_finds_the_rule_it_just_wrote(self):
         self.authorize()
@@ -353,21 +360,102 @@ class McpLearnTest(unittest.TestCase):
         self.assertEqual(event["source"]["quote"], quote)
         for event_id in (original_id, middle_id, current_id, withdrawal["event_id"]):
             with self.subTest(event_id=event_id):
-                with self.assertRaisesRegex(RuntimeError, "outside the selected project"):
+                with self.assertRaisesRegex(RuntimeError, "属于项目「checkout」"):
                     show(event_id, project="unrelated")
 
     def test_withdraw_refuses_unknown_target_and_missing_quote(self):
         self.authorize()
         with self.assertRaises(ValueError) as caught:
             self.withdraw(target="e-does-not-exist")
-        self.assertIn("No judgment with id", str(caught.exception))
+        text = str(caught.exception)
+        self.assertIn("没有这个判断：e-does-not-exist", text)
+        self.assertNotIn("No judgment with id", text)
         learned = self.learn()
         with self.assertRaises(ValueError) as caught:
             mcp.withdraw_call(
                 self.root,
                 {"target": learned["event_id"], "reason": "改主意了", "quote": "  "},
             )
-        self.assertIn("target, reason and quote", str(caught.exception))
+        text = str(caught.exception)
+        self.assertIn("memory_withdraw 要 target、reason、quote", text)
+        self.assertIn("现在缺 quote", text)
+
+    def test_the_mcp_errors_name_which_field_is_missing(self):
+        """缺参时说缺哪一样：原话把三样一起念，客户端不知道自己已经给了 target。"""
+        self.authorize()
+        with self.assertRaises(ValueError) as caught:
+            mcp.learn_call(self.root, {"statement": "金额用分"})
+        text = str(caught.exception)
+        self.assertIn("memory_learn 要 statement、reason、quote 这三样", text)
+        self.assertIn("现在缺 reason、quote", text)
+        self.assertNotIn("needs statement", text)
+
+        with self.assertRaises(ValueError) as caught:
+            mcp.withdraw_call(self.root, {"reason": "改主意了", "quote": "算了"})
+        text = str(caught.exception)
+        self.assertIn("现在缺 target", text)
+        self.assertNotIn("needs target", text)
+
+        with self.assertRaises(ValueError) as caught:
+            mcp.current_revision(self.root / "no-such-store")
+        text = str(caught.exception)
+        self.assertIn("这个库还没建", text)
+        self.assertIn("intent init", text)
+        self.assertNotIn("Store is not initialized", text)
+
+    def test_show_without_an_id_says_what_to_pass(self):
+        self.authorize()
+        with self.assertRaises(ValueError) as caught:
+            mcp.handle_call(self.root, "memory_show", {})
+        text = str(caught.exception)
+        self.assertIn("memory_show 至少要一个 id", text)
+        self.assertIn("memory_brief", text)
+        self.assertNotIn("needs at least one id", text)
+
+    def test_the_project_name_gets_the_real_id_in_the_same_error(self):
+        """模型常把用户嘴里的项目名当 id 发过来：那句英文之后得给出真 id。"""
+        self.authorize()
+        mcp.run_cli(
+            self.root,
+            ["project", "--id", "orders", "--name", "订单后台", "--intent", "订单后台的规矩"],
+        )
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(
+                self.root, "memory_brief", {"query": "列表 条数", "project": "订单后台"}
+            )
+        text = mcp.run_error_text(caught.exception)
+        self.assertTrue(text.startswith("Unknown project"), text)
+        self.assertIn("「订单后台」是项目名，id 是 orders；改用 project=orders", text)
+
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(
+                self.root,
+                "memory_learn",
+                {"statement": "金额用分", "reason": "避免浮点", "quote": "用分", "project": "nope"},
+            )
+        text = mcp.run_error_text(caught.exception)
+        self.assertIn("登记过的是：orders（订单后台）", text)
+
+    def test_show_that_misses_an_id_says_where_to_find_one(self):
+        self.authorize()
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(self.root, "memory_show", {"id": "e-nope"})
+        text = mcp.run_error_text(caught.exception)
+        self.assertIn("e-nope", text)
+        self.assertIn("先 memory_brief", text)
+        self.assertEqual(text.count("memory_brief"), 1, text)
+        self.assertNotIn("intent brief", text, "MCP 客户端照抄 CLI 命令调不动")
+        self.assertNotIn("--project", text)
+
+    def test_show_that_needs_a_project_speaks_the_mcp_argument(self):
+        self.authorize()
+        self.register_project("orders", "Order desk", 0)
+        rule_id = self.learn(project="orders")["event_id"]
+        with self.assertRaises(RuntimeError) as caught:
+            mcp.handle_call(self.root, "memory_show", {"id": rule_id})
+        text = mcp.run_error_text(caught.exception)
+        self.assertIn("project=orders", text)
+        self.assertNotIn("--project", text, "参数名要按 MCP 的写法说")
 
     def test_project_scope_needs_a_registered_project(self):
         self.authorize()

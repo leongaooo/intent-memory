@@ -214,6 +214,11 @@ def _default_root() -> Path:
     return Path.home() / ".intent-memory"
 
 
+import re
+
+_PROJECT_FLAG = re.compile(r"加 --project (\S+) 再看")
+
+
 def run_error_text(exc: Exception) -> str:
     """把 CLI 的报错原话交给客户端，别附带 Python 异常类名。
 
@@ -234,6 +239,98 @@ def run_error_text(exc: Exception) -> str:
     if message:
         return message
     return type(exc).__name__
+
+
+def mcp_style_text(text: str) -> str:
+    """CLI 的原话里常带 CLI 的语法（`intent brief`、`--project x`）。客户端照抄会调不动。
+
+    只换这一层说法，不改判断本身；CLI 侧仍由 `intent.py` 说 CLI 的话。
+    """
+    text = text.replace(
+        '先 intent brief 看全部判断，或用 intent search "<关键词>" 找到它的 id',
+        "先 memory_brief 看全部判断（也可以带 query 找关键词）",
+    )
+    text = text.replace("先 intent brief", "先 memory_brief")
+    # 写入授权只能在终端里由本人做：照抄 `intent authorize` 到 MCP 这边是调不动的。
+    text = text.replace(
+        "要打开，得你本人给出两样东西",
+        "要打开，得你在终端里给出两样东西（MCP 这边替不了你授权）",
+    )
+    return _PROJECT_FLAG.sub(lambda m: f"传 project={m.group(1)} 再调", text)
+
+
+def store_missing_message(root: Path) -> str:
+    """库还没建的时候，和 CLI 说同一句话：说出找的是哪个文件、下一步做什么。
+
+    原来这里回 `Store is not initialized. Check --root and INTENT_HOME before
+    running init.`——英文，而且把「检查两个环境变量」当成下一步，客户端照着做仍然不会
+    建库。CLI 的 `require_state_path()` 已经有一句说人话的，两边对齐。
+    """
+    path = root / "data" / "state.json"
+    return (
+        f"这个库还没建：{root}（找的是 {path}）。\n"
+        "  先跑一次 intent init，再回来。"
+    )
+
+
+def missing_fields_message(tool: str, args: dict, required: list[str], hint: str) -> str:
+    """缺参时说出缺的是哪几样，而不是把要求的全部参数再念一遍。
+
+    客户端只看一句 `memory_learn needs statement, reason and quote`，不知道自己已经给了
+    statement，也不知道三样里哪样是关键。逐项点名，再补一句各自怎么补。
+    """
+    missing = [key for key in required if not str(args.get(key) or "").strip()]
+    names = "、".join(missing)
+    count = {1: "一", 2: "两", 3: "三", 4: "四"}.get(len(required), str(len(required)))
+    return (
+        f"{tool} 要 {'、'.join(required)} 这{count}样；现在缺 {names}。{hint}"
+    )
+
+
+def registered_projects(root: Path) -> dict[str, str]:
+    """登记过的项目：id → 名字。库还没建或读坏了当作空，提示就落到「先登记」。"""
+    path = root / "data" / "state.json"
+    try:
+        state = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    projects = state.get("projects") or {}
+    return {
+        str(pid): str((project or {}).get("name") or pid)
+        for pid, project in projects.items()
+    }
+
+
+def project_hint(root: Path, wanted: str) -> str:
+    """客户端把中文项目名当 id 传进来时，告诉它真 id，别只说一句 Unknown project。
+
+    工具说明里写了「把用户登记过的项目 id 原样传进来」，可模型很容易把用户嘴里的
+    项目名（「订单后台」）当 id 发过来。只回一句英文，客户端没处知道 id 是什么。
+    """
+    known = registered_projects(root)
+    if not known:
+        return (
+            "库里还没有登记项目：先 intent project --id <id> --name <项目名> "
+            "--intent <一句话用途> 登记，再用 id 来查"
+        )
+    for pid, name in known.items():
+        if wanted == name:
+            return f"「{name}」是项目名，id 是 {pid}；改用 project={pid}"
+    listed = "、".join(f"{pid}（{name}）" for pid, name in sorted(known.items()))
+    return f"库里没有这个项目：{wanted}；登记过的是：{listed}"
+
+
+def with_project_hint(exc: Exception, root: Path, project: str) -> Exception:
+    """CLI 的原话照旧放前面，后面补一句「该用哪个 id」。
+
+    `run_cli` 的原话是契约（客户端按它判断「项目没登记」），所以只加不改。
+    """
+    if not project:
+        return exc
+    text = run_error_text(exc)
+    if "Unknown project" in text or "Register the project" in text:
+        return RuntimeError(f"{text}\n{project_hint(root, project)}")
+    return exc
 
 
 def run_cli(root: Path, argv: list[str]) -> dict:
@@ -267,31 +364,60 @@ def run_cli(root: Path, argv: list[str]) -> dict:
 def handle_call(root: Path, name: str, args: dict) -> str:
     if name == "memory_brief":
         argv = ["brief", "--query", str(args.get("query", ""))]
-        if args.get("project"):
-            argv += ["--project", str(args["project"])]
+        project = str(args["project"]) if args.get("project") else ""
+        if project:
+            argv += ["--project", project]
+        else:
+            # 上面说明书承诺过：不给 project 就只读跨项目判断，绝不按服务器
+            # 所在目录猜项目。这条承诺得由 --global 兑现，不能靠碰巧站的目录。
+            argv += ["--global"]
         if args.get("limit"):
             argv += ["--limit", str(int(args["limit"]))]
         if args.get("budget"):
             argv += ["--budget", str(int(args["budget"]))]
-        return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        try:
+            return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        except RuntimeError as exc:
+            raise with_project_hint(exc, root, project) from None
 
     if name == "memory_show":
         ids = args.get("id")
         ids = [ids] if isinstance(ids, str) else list(ids or [])
         if not ids:
-            raise ValueError("memory_show needs at least one id")
+            raise ValueError(
+                'memory_show 至少要一个 id，比如 id: ["e-…"]。'
+                "想先看有哪些 id？调 memory_brief。"
+            )
         argv = ["show"]
         for event_id in ids:
             argv += ["--id", str(event_id)]
-        if args.get("project"):
-            argv += ["--project", str(args["project"])]
-        return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        project = str(args["project"]) if args.get("project") else ""
+        if project:
+            argv += ["--project", project]
+        try:
+            return json.dumps(run_cli(root, argv), ensure_ascii=False)
+        except RuntimeError as exc:
+            text = run_error_text(exc)
+            missed = "Item missing or outside the selected project" in text or "没有这个 ID" in text
+            if missed:
+                text = mcp_style_text(text)
+                if "memory_brief" not in text:
+                    text = f"{text}\n没有这个判断：{'、'.join(ids)}。先 memory_brief 看有哪些 id"
+                raise RuntimeError(text) from None
+            styled = mcp_style_text(text)
+            if styled != text:
+                raise RuntimeError(styled) from None
+            raise with_project_hint(exc, root, project) from None
 
     if name == "memory_check":
         return json.dumps(run_cli(root, ["check"]), ensure_ascii=False)
 
     if name == "memory_learn":
-        return json.dumps(learn_call(root, args), ensure_ascii=False)
+        project = str(args["project"]) if args.get("project") else ""
+        try:
+            return json.dumps(learn_call(root, args), ensure_ascii=False)
+        except RuntimeError as exc:
+            raise with_project_hint(exc, root, project) from None
 
     if name == "memory_withdraw":
         return json.dumps(withdraw_call(root, args), ensure_ascii=False)
@@ -302,7 +428,7 @@ def handle_call(root: Path, name: str, args: dict) -> str:
 def current_revision(root: Path) -> int:
     path = root / "data" / "state.json"
     if not path.exists():
-        raise ValueError("Store is not initialized. Check --root and INTENT_HOME before running init.")
+        raise ValueError(store_missing_message(root))
     return json.loads(path.read_text(encoding="utf-8-sig"))["revision"]
 
 
@@ -312,7 +438,14 @@ def learn_call(root: Path, args: dict) -> dict:
     reason = str(args.get("reason") or "").strip()
     quote = str(args.get("quote") or "").strip()
     if not (statement and reason and quote):
-        raise ValueError("memory_learn needs statement, reason and quote")
+        raise ValueError(
+            missing_fields_message(
+                "memory_learn",
+                args,
+                ["statement", "reason", "quote"],
+                "缺 reason 就写清为什么这么定，缺 quote 就贴用户那句原话。",
+            )
+        )
     project = args.get("project")
     event = {
         "kind": args.get("kind") or ("project-decision" if project else "preference"),
@@ -342,9 +475,18 @@ def learn_call(root: Path, args: dict) -> dict:
     try:
         json.dump(event, handle, ensure_ascii=False)
         handle.close()
-        return run_cli(
-            root, ["learn", "--input", handle.name, "--expected-revision", str(int(revision))]
-        )
+        try:
+            return run_cli(
+                root,
+                ["learn", "--input", handle.name, "--expected-revision", str(int(revision))],
+            )
+        except RuntimeError as exc:
+            # 「写入关着」是 CLI 的说法：客户端要的是「去终端授权，这里替不了你」。
+            text = run_error_text(exc)
+            styled = mcp_style_text(text)
+            if styled != text:
+                raise RuntimeError(styled) from None
+            raise
     finally:
         if not handle.closed:
             handle.close()
@@ -358,12 +500,12 @@ def find_rule(root: Path, event_id: str) -> dict:
     """从 state.json 取一条判断，撤它的时候要把它的范围原样带上。"""
     path = root / "data" / "state.json"
     if not path.exists():
-        raise ValueError("Store is not initialized. Check --root and INTENT_HOME before running init.")
+        raise ValueError(store_missing_message(root))
     state = json.loads(path.read_text(encoding="utf-8-sig"))
     for rule in state.get("rules", []):
         if rule.get("id") == event_id:
             return rule
-    raise ValueError(f"No judgment with id {event_id}; run memory_brief to list ids")
+    raise ValueError(f"没有这个判断：{event_id}。先 memory_brief 看有哪些 id。")
 
 
 def withdraw_call(root: Path, args: dict) -> dict:
@@ -371,7 +513,14 @@ def withdraw_call(root: Path, args: dict) -> dict:
     reason = str(args.get("reason") or "").strip()
     quote = str(args.get("quote") or "").strip()
     if not (target and reason and quote):
-        raise ValueError("memory_withdraw needs target, reason and quote")
+        raise ValueError(
+            missing_fields_message(
+                "memory_withdraw",
+                args,
+                ["target", "reason", "quote"],
+                "target 是判断 id（memory_brief 能看到），reason 写为什么撤，quote 贴用户那句原话。",
+            )
+        )
     rule = find_rule(root, target)
     event = {
         "kind": rule["kind"],

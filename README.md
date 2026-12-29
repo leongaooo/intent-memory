@@ -65,12 +65,14 @@ Every candidate carries `matched_in`: `statement`, `reason`, `condition`, or `ex
 
 The [Chinese playground](https://leongaooo.github.io/intent-memory/playground.html) uses precomputed `assess` results; the [English QA walkthrough](https://leongaooo.github.io/intent-memory/en/playground.html) is scripted.
 
-**Adding your own job takes one file.** Four of the eleven presets came from other people (QA, legal, AI product intern, data analyst, each merged with the author's name on the commit). Start from the skeleton, fill it in, run the check — it runs a real `assess` per task and names the ones that miss:
+**Adding your own job is one file, plus one card.** Four of the eleven presets came from other people (QA, legal, AI product intern, data analyst, each merged with the author's name on the commit). `new_preset.py` prints the three snippets to paste into `evals/playground_lab.py` — the scenario, the third ending, the keywords. Fill them in, run the check: it runs a real `assess` per task and names the ones that miss.
 
 ```bash
 python -X utf8 evals/new_preset.py --key nurse --role 护士 --sub 排班
 python -X utf8 evals/new_preset.py --check nurse
 ```
+
+The role card on the playground page is hand-built (`docs/playground.template.html`), not generated from the snippet. Say so in the PR and we will add it, or open an issue and we do it — the scenario is usable before the card exists.
 
 **Against Mem0, Zep and Cognee, on one axis only.** Those projects answer "which memory is relevant?" — retrieval over facts and preferences, at scale, often with a graph or a service behind it, and the 2025–2026 direction has been to answer exactly that more purely: [Mem0's v3 rewrite](https://docs.mem0.ai/migration/platform-v2-to-v3) dropped its write-time conflict resolver and is now `ADD`-only, leaving the choice of what matters to read-time ranking; [Zep's Graphiti](https://arxiv.org/html/2501.13956) keeps two timelines and lets a newer fact end an older one; [Entire's Dreaming](https://entire.com/blog/introducing-dreaming-self-improving-agent-memory-for-any-coding-agent) re-runs last night's memories over earlier ones and lets the newer win. Each resolves *which fact is current*. None of them carries the half-sentence "except offline batch jobs", which is what decides whether tonight's reconciliation may run. This one answers a narrower question: "does the thing we decided still apply here, and what did we replace it with?" It does not compete on recall. If you want a benchmark number, run ours and theirs on the same corpus; we will lose most of them, because we store a few hundred judgments, not millions of facts.
 
@@ -210,7 +212,7 @@ intent import scan --from CLAUDE.md --project checkout --out import.json   # sto
 intent import apply --input import.json --expected-revision 12
 ```
 
-`scan` writes nothing and flags candidates that already match an active judgment. `apply` rejects the whole batch if one accepted candidate has no reason or no exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
+`scan` writes nothing and flags candidates that already match an active judgment. It also tells you how many lines it left alone (`ignored_lines`) — it only takes lines that carry a must / never / always tone, so a page of rules yielding two or three candidates is the normal outcome, and the rest go in by hand with `intent learn --example` → `intent learn --input`. `apply` rejects the whole batch if one accepted candidate is missing a reason, a condition or an exception — a bare conclusion is exactly what this store refuses to keep. Running the same file twice is idempotent.
 
 **`intent init` says this for you.** Run it in a directory that already holds `AGENTS.md`, `CLAUDE.md`, `.cursorrules` or `.cursor/rules` and it prints the one command that scans them — a fresh store is useless on its own, and what you already have written down is the first thing worth reading.
 
