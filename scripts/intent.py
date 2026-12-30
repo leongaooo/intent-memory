@@ -1169,8 +1169,9 @@ def write_lock(root: Path):
     try:
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as error:
-        raise ValueError(
-            "Data is locked; check the writer before removing a stale lock"
+        raise StoreCheckError(
+            "Data is locked; check the writer before removing a stale lock",
+            "等当前写入完成后重试；若 data/.write.lock 一直存在，先确认写入进程是否仍在运行",
         ) from error
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
@@ -2574,6 +2575,14 @@ def check(root: Path, repair: bool = False) -> dict:
             "库还没建：先确认 --root 与客户端里的 INTENT_HOME 指向同一个库，"
             "再在建库目录跑 init"
         )
+    if repair:
+        # 从读状态到写回索引都要持锁，否则修复可能覆盖中途登记的项目。
+        with write_lock(root):
+            return _check_store(root, repair=True)
+    return _check_store(root, repair=False)
+
+
+def _check_store(root: Path, *, repair: bool) -> dict:
     try:
         state = load_state(root)
     except ValueError as error:

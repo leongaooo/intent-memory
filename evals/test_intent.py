@@ -1709,6 +1709,52 @@ class IntentTests(unittest.TestCase):
         self.assertIn("修复", [row["step"] for row in report["rows"]])
         self.assertTrue(report["rows"][0]["ok"], report["rows"][0])
 
+    def test_check_repair_excludes_project_write_until_revision_is_saved(self) -> None:
+        intent.apply(self.root, self.save(feedback()), 0)
+        state = intent.load_state(self.root)
+        state["revision"] = 0
+        (self.root / "data/state.json").write_bytes(intent.json_bytes(state))
+        commit = intent.commit_state
+
+        def register_before_commit(root, repaired):
+            # 固定在修复读完旧状态、还没写回的窗口，不靠 sleep 碰运气。
+            with patch.object(intent, "commit_state", commit):
+                with self.assertRaisesRegex(ValueError, "locked"):
+                    self.project("billing", 0)
+            commit(root, repaired)
+
+        with patch.object(intent, "commit_state", register_before_commit):
+            result = intent.check(self.root, repair=True)
+        self.assertEqual(result["revision"], 1)
+        self.project("billing", 1)
+        self.assertEqual(intent.load_state(self.root)["revision"], 2)
+        self.assertIn("billing", intent.load_state(self.root)["projects"])
+        self.assertTrue(intent.check(self.root)["ok"])
+
+    def test_check_repair_respects_an_existing_writer_but_plain_check_can_read(self) -> None:
+        index = self.root / "data/index.md"
+        lock = self.root / "data/.write.lock"
+        with intent.write_lock(self.root):
+            writer = lock.read_bytes()
+            self.assertTrue(intent.check(self.root)["ok"])
+            index.write_bytes(b"out of date")
+            report = intent.integration_report(self.root, str(self.root), dirs=[], repair=True)
+            row = report["rows"][0]
+            self.assertFalse(row["ok"])
+            self.assertIn("locked", row["detail"])
+            self.assertIn("重试", row["next"])
+            self.assertNotIn("覆盖", row["next"])
+            self.assertEqual(index.read_bytes(), b"out of date")
+            self.assertEqual(lock.read_bytes(), writer)
+        self.assertTrue(intent.check(self.root, repair=True)["index_fixed"])
+
+    def test_check_repair_does_not_create_a_missing_store(self) -> None:
+        root = self.root / "empty"
+        root.mkdir()
+        with self.assertRaisesRegex(ValueError, "库还没建"):
+            intent.check(root, repair=True)
+        self.assertFalse((root / "data").exists())
+
     def test_check_repair_catches_up_a_state_file_left_behind_by_replays(self) -> None:
         """从旧备份恢复过 state.json 时 revision 会落后于事件历史；--repair 说修就得真能修。"""
         event_id = self.save(feedback())
