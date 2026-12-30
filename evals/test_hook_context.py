@@ -109,6 +109,12 @@ class HookContextTest(unittest.TestCase):
         out = self.run_hook("--cwd", str(self.workspace), "--max-chars", "120")
         self.assertIn("另有", out)
 
+    def test_tight_budget_leaves_no_empty_global_heading(self):
+        """预算刚好被项目判断吃光时，「通用：」不能孤零零留在那里。"""
+        out = self.run_hook("--cwd", str(self.workspace), "--max-chars", "60")
+        self.assertIn("snake_case", out)          # 一条项目判断还在
+        self.assertNotIn("通用：", out)            # 但它后面已经没有条目了
+
     def test_global_limit_zero_drops_global_section(self):
         out = self.run_hook("--cwd", str(self.workspace), "--global", "0")
         self.assertNotIn("通用：", out)
