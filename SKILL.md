@@ -32,6 +32,7 @@ intent learn  --input feedback.json --expected-revision REVISION
 intent outcome --input outcome.json --expected-revision REVISION
 intent import scan  --from CLAUDE.md --project PROJECT_ID --out import.json
 intent import apply --input import.json --expected-revision REVISION
+intent review --reference "2026-12-31 本机对话"                    # 复核：这段参考下的事件入判断库了没有，没成就说下一步该跑哪条
 ```
 
 `brief` 默认 5 条项目判断、6000 字符软预算，延后条目会标出来；影响选择就缩小查询或提高预算再展开。search 是原始词匹配，brief 带条件和例外。项目未知不猜：按已登记 workspace 识别，未映射只查 global。命令报「这个库还没建」时，先 `intent init` 建库、`intent project --workspace .` 登记仓库，再回来查——只有文档、没有库时，第一条 brief 一定是这句。

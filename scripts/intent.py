@@ -2918,14 +2918,65 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
                 }
             )
     committed = {item["event_id"] for item in receipts if item["applied"]}
+    seen = {item["event_id"] for item in receipts}
     missing = sorted(set(required_events) - committed)
+    ok = bool(committed) and not missing
     return {
-        "ok": bool(committed) and not missing,
+        "ok": ok,
         "reference": reference,
         "revision": state["revision"],
         "receipts": receipts,
         "missing_or_unapplied": missing,
+        "explain": review_explanation(
+            reference, receipts, missing, required_events, seen, ok
+        ),
     }
+
+
+def review_explanation(
+    reference: str,
+    receipts: list[dict],
+    missing: list[str],
+    required_events: list[str],
+    seen: set[str],
+    ok: bool,
+) -> str:
+    """`review` 说 ok:false 时必须说清是哪一种不 ok。
+
+    0.7.37 只有 `ok` / `receipts` / `missing_or_unapplied` 三个字段：参考写错、
+    事件还没 apply、id 打错，三种都是 `ok:false` 加一对空数组，退出码又都是 1。
+    人看到的是「失败了」，却不知道是该补记一条、还是该 apply、还是 id 拼错了。
+    """
+    if ok:
+        return f"参考「{reference}」下的事件都已进判断库。"
+    if not receipts:
+        if required_events:
+            listed = "、".join(required_events)
+            return (
+                f"参考「{reference}」下没有任何事件，{listed} 也不在："
+                "先把这条记下来（intent record / intent learn，--reference 照抄这段参考），"
+                "再回来复核；id 也可能是打错了，不带 --event 跑一次能看这段参考下都有哪几条。"
+            )
+        return (
+            f"参考「{reference}」下还没有任何事件：先 intent record 或 intent learn 记一条"
+            "（--reference 照抄这段参考），再回来复核。"
+        )
+    pending = [item["event_id"] for item in receipts if not item["applied"]]
+    unknown = [event_id for event_id in missing if event_id not in seen]
+    notes = []
+    if pending:
+        notes.append(
+            "这些已经记下了、但还没进判断库：" + "、".join(pending) + "，"
+            "下一步 intent apply --event <id>（要给 --expected-revision 就填 review 里的 revision）。"
+        )
+    if unknown:
+        notes.append(
+            "库里没有这些事件：" + "、".join(unknown) + "，先确认 id 没打错；"
+            "不带 --event 跑一次能看这段参考下都有哪几条。"
+        )
+    if not notes:
+        notes.append("还没有可算数的入库事件，先 intent apply 把记下的那条转成判断。")
+    return " ".join(notes)
 
 
 def packaged_skill_dir(bases=None) -> Path | None:
