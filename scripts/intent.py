@@ -3093,6 +3093,22 @@ def export_files(root: Path, mode: str, source: Path | None = None) -> dict[str,
     return result
 
 
+def missing_whitelist(files: dict[str, bytes]) -> list[str]:
+    """白名单里没进包的部分，逐个点名而不是让包悄悄变瘦。
+
+    导出只挑「公开白名单」里的文件，库里与随包文档两边都没有的会被跳过——
+    pip 装出来的环境少几份（比如 `README.md` 只在仓库里、`evals/*` 不随包发），
+    拿到 zip 的人只看得到一个文件数，发现不了自己要的那一页根本不在里面。
+    固定文件逐条点名；整个目录一个文件都没进包，就写 `references/` 这种目录名。
+    """
+    absent = [name for name in sorted(PUBLIC_FILES) if f"intent-memory/{name}" not in files]
+    for directory in sorted(PUBLIC_DIRS):
+        prefix = f"intent-memory/{directory}/"
+        if not any(name.startswith(prefix) for name in files):
+            absent.append(f"{directory}/")
+    return absent
+
+
 def export_bundle(root: Path, mode: str, output: Path) -> dict:
     raw = output if output.is_absolute() else root / output
     try:
@@ -3127,6 +3143,7 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
             "mode": mode,
             "version": version,
             "data_revision": state["revision"] if mode == "private" else None,
+            "missing": missing_whitelist(files),
             "files": {
                 name: hashlib.sha256(data).hexdigest() for name, data in files.items()
             },
@@ -3142,7 +3159,17 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
             os.link(temporary, output)
         finally:
             os.unlink(temporary)
-    return {"output": str(output), "mode": mode, "files": len(files)}
+        absent = manifest["missing"]
+    result = {"output": str(output), "mode": mode, "files": len(files), "missing": absent}
+    if absent:
+        # 包已经导出成功了，但瘦了：把少的东西说给人听，别让人拿着 zip 自己去猜。
+        result["note"] = (
+            "包里少了这几样（库目录和随包文档里都没找到）："
+            + "、".join(absent)
+            + "。要用到它们，就在仓库克隆里导（那些文件只在仓库里），"
+            "或者先装好技能：intent install-skill"
+        )
+    return result
 
 
 def render_mcp_config(root: Path, client: str, python: str | None = None) -> str:
