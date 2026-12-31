@@ -1843,8 +1843,12 @@ def commit_state(root: Path, state: dict) -> None:
     try:
         save_index(root, state)
     except OSError as error:
+        # 这句的关键信息是「判断已经保住」——先说这句，人才能判断要不要重来。
+        # 原来是一句英文（State committed; rebuild index …），看着像整件事失败了。
         print(
-            f"State committed; rebuild index with index command: {error}",
+            f"判断已经写进库了（不会丢），只是目录 data/index.md 没更新成功：{error}\n"
+            f"  目录只是给人看的清单，跑一次 intent index 就能补上："
+            f"intent index --root {root}",
             file=sys.stderr,
         )
 
@@ -4534,7 +4538,14 @@ def main() -> int:
         if args.command == "authorize":
             if args.off:
                 if args.source or args.quote:
-                    raise ValueError("--off takes no --source or --quote")
+                    # 这是「关」和「开」两个动词撞在一起，不是参数名写错了：
+                    # 先说是哪个动词，再给两条照着能跑的命令。
+                    raise ValueError(
+                        "--off 是「关掉授权」，不能再带 --source / --quote"
+                        "（这两样只在打开授权时用）。\n"
+                        "  要关：intent authorize --off\n"
+                        '  要开：intent authorize --source "来源" --quote "你的原话"'
+                    )
                 result = clear_authorization(root)
             else:
                 result = set_authorization(root, args.source, args.quote)
