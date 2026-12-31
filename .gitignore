@@ -11,6 +11,8 @@ exports/
 # local run evidence
 evals/runs/
 evals/validation.md
+# brief 体量是在各自的真库上量的，别把某一份库的数当仓库证据
+evals/bench/brief_cost.json
 
 # python
 __pycache__/
