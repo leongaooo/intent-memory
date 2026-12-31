@@ -142,7 +142,11 @@ def render(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    try:
+        from .argparse_zh import ChineseArgumentParser
+    except ImportError:
+        from argparse_zh import ChineseArgumentParser
+    parser = ChineseArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root")
     parser.add_argument("--cwd", default=os.getcwd())
     parser.add_argument("--limit", type=int, default=6)

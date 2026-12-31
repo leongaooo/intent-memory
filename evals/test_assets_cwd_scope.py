@@ -134,7 +134,10 @@ class AssetsCwdScopeTest(unittest.TestCase):
             self.work,
         )
         self.assertNotEqual(done.returncode, 0)
-        self.assertIn("Unknown asset", done.stdout + done.stderr)
+        # 0.7.38 起这句改说人话：不再回英文 "Unknown asset in current scope"
+        output = done.stdout + done.stderr
+        self.assertIn("当前范围里没有这个资产", output)
+        self.assertNotIn("Unknown asset", output)
 
     def test_explicit_workspace_still_resolves(self) -> None:
         self.save(asset("shelf-count-off-by-one", "shop"), self.work, 0)

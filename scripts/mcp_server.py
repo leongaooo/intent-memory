@@ -21,6 +21,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 SERVER_NAME = "intent-memory"
 PROTOCOL_VERSION = "2025-06-18"
 
@@ -577,7 +579,11 @@ def serve(root: Path) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    try:
+        from .argparse_zh import ChineseArgumentParser
+    except ImportError:
+        from argparse_zh import ChineseArgumentParser
+    parser = ChineseArgumentParser(description=__doc__)
     parser.add_argument(
         "--root", type=Path, default=_default_root(),
         help="Store containing data/. Defaults to INTENT_HOME, checkout root or ~/.intent-memory.",

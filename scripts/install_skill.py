@@ -23,6 +23,8 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 def packaged_root() -> Path | None:
     """pip 装出来的那份：只有 SKILL.md、references、templates，没有代码。"""
     import site
@@ -125,11 +127,11 @@ def target_files(target: Path) -> list[Path]:
 def version_of(directory: Path) -> str:
     path = directory / "version.json"
     if not path.exists():
-        return "unknown"
+        return "未知"
     try:
-        return json.loads(path.read_text(encoding="utf-8")).get("skill_version", "unknown")
+        return json.loads(path.read_text(encoding="utf-8")).get("skill_version", "未知")
     except (OSError, ValueError):
-        return "unknown"
+        return "未知"
 
 
 def rule_count(directory: Path) -> int:
@@ -370,7 +372,11 @@ def next_step() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    try:
+        from .argparse_zh import ChineseArgumentParser
+    except ImportError:
+        from argparse_zh import ChineseArgumentParser
+    parser = ChineseArgumentParser(description=__doc__)
     parser.add_argument(
         "--target",
         default=None,

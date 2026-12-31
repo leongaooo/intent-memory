@@ -91,7 +91,8 @@ class AsciiStdoutTest(unittest.TestCase):
         done = self.run_ascii(["--help"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("UnicodeEncodeError", done.stderr)
-        self.assertIn("usage:", done.stdout)
+        # 0.7.38 起帮助里的 usage 前缀是「用法：」（argparse 英文壳子已换掉）
+        self.assertIn("用法：", done.stdout)
 
     def test_version_under_ascii_stdout(self) -> None:
         done = self.run_ascii(["--version"])

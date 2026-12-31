@@ -27,6 +27,10 @@ import uuid
 import zipfile
 from urllib.parse import quote
 
+# 同目录的兄弟模块（argparse_zh、capabilities…）在「按文件加载」的测试入口与
+# 「当脚本直接跑」两种方式下都要能导入，跟 hook_context.py 一样先把自己的目录放前面。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 SCHEMA_VERSION = 1
 KINDS = {
     "preference",
@@ -821,18 +825,37 @@ def search_state(state: dict, query: str, project_id: str | None, limit: int) ->
 def validate_assessment(event: dict) -> None:
     """新结果契约只约束带 assessment 的 application，兼容既有历史事件。"""
     assessment = event["assessment"]
-    if event["kind"] != "application" or not isinstance(assessment, dict):
-        raise ValueError("assessment requires an application object")
+    if event["kind"] != "application":
+        raise ValueError(
+            f"assessment 只有 application 事件能带：这条事件的 kind 是「{event['kind']}」，"
+            "要么改成 application（记一次应用结果），要么去掉 assessment"
+        )
+    if not isinstance(assessment, dict):
+        raise ValueError(
+            f"assessment 要写成对象（{{...}}），这次是 {type(assessment).__name__}"
+        )
     result = assessment.get("result")
     if result not in {"verified", "corrected", "unknown"}:
-        raise ValueError("assessment.result must be verified, corrected or unknown")
+        raise ValueError(
+            "assessment.result 只能是 verified（照做就成了）/ corrected（被纠正过）/ "
+            f"unknown（还没确认），这次是「{result}」"
+        )
     stage = assessment.get("failure_stage")
     if stage not in FAILURE_STAGES:
-        raise ValueError("Unknown failure_stage")
+        raise ValueError(
+            f"assessment.failure_stage 不认识「{stage}」，可选："
+            + " / ".join(sorted(FAILURE_STAGES))
+        )
     if result != "corrected" and stage != "none":
-        raise ValueError("Only corrected results carry a failure stage")
+        raise ValueError(
+            f"只有 result=corrected 才带 failure_stage：这次 result 是「{result}」，"
+            "failure_stage 要写 none"
+        )
     if result == "corrected" and stage == "none":
-        raise ValueError("Correction requires a stage; use unknown if unconfirmed")
+        raise ValueError(
+            "result=corrected 必须写 failure_stage：没确认是哪一步出错，"
+            "就把 result 改成 unknown"
+        )
     for field in (
         "retrieved_rule_ids",
         "used_rule_ids",
@@ -846,17 +869,23 @@ def validate_assessment(event: dict) -> None:
             else assessment.get(field)
         )
         if not isinstance(values, list):
-            raise ValueError(f"assessment.{field} must be a unique list")
+            raise ValueError(
+                f"assessment.{field} 要写成列表（[...]），这次是 {type(values).__name__}"
+            )
         for value in values:
             require_text(value, field)
             if field != "evidence":
                 require_id(value, field)
         if len(values) != len(set(values)):
-            raise ValueError(f"assessment.{field} must be a unique list")
+            raise ValueError(f"assessment.{field} 里有重复项：同一项只写一次")
     if result == "verified" and not assessment["evidence"]:
-        raise ValueError("Verified results require evidence references")
+        raise ValueError(
+            "result=verified 必须给 evidence：至少写一条你拿什么验证过（命令、测试名、页面链接）"
+        )
     if result == "corrected" and not assessment["feedback_event_ids"]:
-        raise ValueError("Corrected results require saved feedback event IDs")
+        raise ValueError(
+            "result=corrected 必须给 feedback_event_ids：先把纠正事件记下来，再登记它的结果"
+        )
     for field in ("context_chars", "rework_minutes"):
         value = assessment.get(field)
         if value is not None and (
@@ -864,11 +893,13 @@ def validate_assessment(event: dict) -> None:
             or not isinstance(value, (int, float))
             or not 0 <= value < float("inf")
         ):
-            raise ValueError(f"assessment.{field} must be a finite non-negative number")
+            raise ValueError(
+                f"assessment.{field} 要是非负的有限数字（这次是 {value!r}）"
+            )
     if assessment.get("context_chars") is not None and not isinstance(
         assessment["context_chars"], int
     ):
-        raise ValueError("context_chars must be an integer")
+        raise ValueError("context_chars 要整数（按字符数算，不是 token）")
 
 
 def validate_application_links(state: dict, event: dict) -> None:
@@ -886,10 +917,13 @@ def validate_application_links(state: dict, event: dict) -> None:
             and rule.get("project_id") != event.get("project_id")
         ):
             raise ValueError(
-                "Application rule is missing or belongs to another project"
+                f"应用里引用的判断「{rule_id}」库里找不到，或属于别的项目"
+                f"（这条事件的项目是 {event.get('project_id') or '未指定'}）：先 brief 拿到能引用的 id"
             )
     if not set(assessment["feedback_event_ids"]).issubset(state["applied_events"]):
-        raise ValueError("Save correction feedback before recording its outcome")
+        raise ValueError(
+            "先记下这次纠正的反馈事件（feedback_event_ids 里的 id 还没提交），再登记它的结果"
+        )
 
 
 def validate_feedback_sources(root: Path, event: dict) -> None:
@@ -900,7 +934,9 @@ def validate_feedback_sources(root: Path, event: dict) -> None:
             feedback["scope"],
             feedback.get("project_id"),
         ) != (event["scope"], event.get("project_id")):
-            raise ValueError("Correction feedback belongs to another scope/project")
+            raise ValueError(
+                f"纠正反馈事件「{event_id}」属于别的范围或项目，不能当这次纠正的证据"
+            )
 
 
 def read_events(root: Path, state: dict) -> list[dict]:
@@ -1126,7 +1162,9 @@ def build_brief(
     if project_id and project_id not in state["projects"]:
         raise ValueError(unknown_project_message(state, project_id))
     if limit < 1 or budget < 1:
-        raise ValueError("limit and budget must be positive")
+        raise ValueError(
+            f"--limit 和 --budget 都要给正整数：现在是 limit={limit}、budget={budget}"
+        )
     focus = collection_focus(events, project_id)
     globals_ = [
         r for r in state["rules"] if r["scope"] == "global" and r["status"] == "active"
@@ -3928,7 +3966,11 @@ def main() -> int:
         except ImportError:
             from hook_context import main as hook_main
         return hook_main(sys.argv[2:])
-    parser = argparse.ArgumentParser(description=__doc__)
+    try:
+        from .argparse_zh import ChineseArgumentParser
+    except ImportError:
+        from argparse_zh import ChineseArgumentParser
+    parser = ChineseArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"intent-memory {own_version()}")
     parser.add_argument("--root", type=root_path, default=default_root())
     commands = parser.add_subparsers(dest="command", required=True)
@@ -4258,7 +4300,10 @@ def main() -> int:
                     )
                 ]
                 if not matches:
-                    raise ValueError("Unknown asset in current scope")
+                    raise ValueError(
+                        "当前范围里没有这个资产：用 intent assets 看有哪些，"
+                        "或用 asset-save 先存一个"
+                    )
                 result = {"revision": catalog["revision"], "asset": matches[0]}
         elif args.command == "record":
             result = record(root, read_json(args.input))
@@ -4300,7 +4345,11 @@ def main() -> int:
         elif args.command == "outcome":
             event = read_json(args.input)
             if event.get("kind") != "application" or "assessment" not in event:
-                raise ValueError("outcome requires application with assessment")
+                raise ValueError(
+                    "outcome 只登记带 assessment 的 application 事件："
+                    f"这份事件的 kind 是「{event.get('kind')}」，"
+                    f"assessment {'没写' if 'assessment' not in event else '写了'}"
+                )
             result = learn(root, event, args.expected_revision)
         elif args.command == "demo":
             result = run_demo()
