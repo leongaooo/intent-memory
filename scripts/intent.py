@@ -822,12 +822,24 @@ def search_state(state: dict, query: str, project_id: str | None, limit: int) ->
     ]
 
 
+def kind_phrase(kind: object) -> str:
+    """报错里提 kind 时的一句话。
+
+    事件是从人手写的 JSON 里读出来的，没填 kind 的很多；`f"「{None}」"` 会把
+    Python 的 None 直接印进中文句子（「这份事件的 kind 是「None」」），看着像
+    程序出错，实际只是人没填这一项。
+    """
+    if kind is None or kind == "":
+        return "没写（这份 JSON 里没有 kind 这一项）"
+    return f"「{kind}」"
+
+
 def validate_assessment(event: dict) -> None:
     """新结果契约只约束带 assessment 的 application，兼容既有历史事件。"""
     assessment = event["assessment"]
     if event["kind"] != "application":
         raise ValueError(
-            f"assessment 只有 application 事件能带：这条事件的 kind 是「{event['kind']}」，"
+            f"assessment 只有 application 事件能带：这条事件的 kind {kind_phrase(event['kind'])}，"
             "要么改成 application（记一次应用结果），要么去掉 assessment"
         )
     if not isinstance(assessment, dict):
@@ -1986,6 +1998,8 @@ def scan_skip_reason(reason: str) -> str:
     """跳过原因说成人话；`too_large` 这种内部串直接印出去等于没说。"""
     if reason == "too_large":
         return "超过单文件上限"
+    if reason == "unsupported_suffix":
+        return "这类文件不读，只读 .md/.mdc/.txt"
     return reason
 
 
@@ -2033,6 +2047,14 @@ def scan_empty_advice(tools, sources: list[Path], result: dict) -> str:
             for item in files
             if item.get("skipped")
         )
+        if all(item.get("skipped") == "unsupported_suffix" for item in files):
+            # 一份都没读：再说「拆小超限的文件」就是把人支去干没用的事，
+            # 该说的是这类文件本工具不读、规矩要挪到能读的那种文件里。
+            return (
+                f"这些文件都不在能读的类型里：{detail}。把规矩放进 .md/.mdc/.txt"
+                "（或 CLAUDE.md、AGENTS.md 这类约定文件），或用 intent record --input "
+                "手写一条。"
+            )
         return (
             f"这些文件一个都没扫成：{detail}。拆小超限的文件再扫，"
             "或直接 intent record --input 手写一条。"
@@ -4753,7 +4775,7 @@ def main() -> int:
                 if event.get("kind") != "application" or "assessment" not in event:
                     raise ValueError(
                         "outcome 只登记带 assessment 的 application 事件："
-                        f"这份事件的 kind 是「{event.get('kind')}」，"
+                        f"这份事件的 kind {kind_phrase(event.get('kind'))}，"
                         f"assessment {'没写' if 'assessment' not in event else '写了'}"
                     )
                 expected = args.expected_revision

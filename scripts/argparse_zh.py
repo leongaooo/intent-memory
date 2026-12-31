@@ -59,6 +59,33 @@ FILE_SUFFIXES = (
     ".cfg",
     ".ini",
     ".xml",
+    # 代码与网页：`main.go`、`分析.ipynb`、`styles.css` 这类同样是「一看就是文件」，
+    # 少了它们，同一个错法只因为后缀不同，一句提示就变成光秃秃的「不认识的参数」。
+    ".go",
+    ".rs",
+    ".java",
+    ".kt",
+    ".swift",
+    ".c",
+    ".h",
+    ".cpp",
+    ".hpp",
+    ".cs",
+    ".rb",
+    ".php",
+    ".lua",
+    ".sh",
+    ".ps1",
+    ".bat",
+    ".sql",
+    ".ipynb",
+    ".css",
+    ".html",
+    ".htm",
+    ".jsx",
+    ".tsx",
+    ".vue",
+    ".mdx",
 )
 
 # 没有后缀、但 `import scan` 自己就按名字认的那几个文件。

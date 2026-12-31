@@ -91,6 +91,25 @@ class FileNameHintTest(unittest.TestCase):
         self.assertIn("--text", done.stderr, "gate 不收路径，仍该指 --text")
         self.assertNotIn("看着是个路径", done.stderr, "别把这条命令没有的参数说出来")
 
+    def test_code_file_name_points_at_from(self) -> None:
+        # `.go` 以前不在后缀表里，同一个错法只因为后缀不同就退回光秃秃的
+        # 「不认识的参数：main.go」，人以为文件名写错了。
+        done = run(["import", "scan", "main.go"], self.home, self.work)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("main.go 看着是个路径", done.stderr)
+        self.assertIn("--from", done.stderr)
+
+    def test_notebook_file_name_points_at_from(self) -> None:
+        done = run(["import", "scan", "分析.ipynb"], self.home, self.work)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("看着是个路径", done.stderr)
+        self.assertIn("--from", done.stderr)
+
+    def test_style_sheet_file_name_points_at_from(self) -> None:
+        done = run(["import", "scan", "styles.css"], self.home, self.work)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("看着是个路径", done.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

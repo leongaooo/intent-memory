@@ -26,6 +26,12 @@ DEFAULT_DIRS = (".cursor/rules", ".github/instructions")
 RULE_DIR_NAMES = ("rules", "instructions")
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "data", "build", "dist"}
 SUFFIXES = {".md", ".mdc", ".txt"}
+# 约定文件名按大小写不敏感比对（`claude.md` 也算），和 `--from` 那侧的识别口径一致；
+# 带目录的那条（`.github/copilot-instructions.md`）另取末段，否则显式 `--from
+# .github/copilot-instructions.md` 会被当成不认识的后缀。
+DEFAULT_NAME_SET = {name.lower() for name in DEFAULT_NAMES} | {
+    Path(name).name.lower() for name in DEFAULT_NAMES
+}
 MAX_BYTES = 512 * 1024
 MIN_CHARS = 6
 MAX_CHARS = 300
@@ -168,15 +174,32 @@ def scan_paths(paths: list[Path], cwd: Path | None = None) -> dict:
     report: list[dict] = []
     candidates: list[dict] = []
     for path in files:
+        label = _label(path, cwd)
+        # 显式给的文件本来照读，但 `--from main.go` 这种拿 .go/.ipynb 来扫的，
+        # 读出来必然是 0 候选，输出却像「读了，只是你的文件里没规矩」——人照着
+        # 那句去改自己的 .go，改一百遍也不会变，因为这工具从头只读 .md/.mdc/.txt。
+        # 没后缀的（`--from notes`）和约定的那几个文件名照旧放行。
+        if (
+            path.suffix
+            and path.suffix.lower() not in SUFFIXES
+            and path.name.lower() not in DEFAULT_NAME_SET
+        ):
+            report.append(
+                {
+                    "path": label,
+                    "skipped": "unsupported_suffix",
+                    "suffix": path.suffix.lower(),
+                }
+            )
+            continue
         try:
             if path.stat().st_size > MAX_BYTES:
-                report.append({"path": _label(path, cwd), "skipped": "too_large"})
+                report.append({"path": label, "skipped": "too_large"})
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError as error:
-            report.append({"path": _label(path, cwd), "skipped": str(error)})
+            report.append({"path": label, "skipped": str(error)})
             continue
-        label = _label(path, cwd)
         result = scan_text(text, label)
         if any(item["path"] == label for item in scanned):
             continue
