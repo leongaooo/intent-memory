@@ -94,6 +94,28 @@ class HelpChineseTest(unittest.TestCase):
         self.assertNotIn("Store containing data/", done.stdout)
         self.assertIn("库的位置", done.stdout)
         self.assertIn("INTENT_HOME", done.stdout)
+    def test_mcp_server_description_is_chinese(self) -> None:
+        done = run_mcp(["-h"], self.home, self.work)
+        self.assertEqual(done.returncode, 0)
+        self.assertNotIn("MCP server for intent-memory.", done.stdout)
+        self.assertNotIn("Exposes the skill over the Model Context Protocol", done.stdout)
+        self.assertIn("判断", done.stdout, "-h 头一段得说清这是拿来干什么的")
+
+    def test_mcp_server_help_points_at_mcp_config(self) -> None:
+        done = run_mcp(["-h"], self.home, self.work)
+        self.assertEqual(done.returncode, 0)
+        self.assertIn(
+            "intent mcp-config",
+            done.stdout,
+            "第一次接客户端要的是能直接粘的配置，不是让人手抄绝对路径",
+        )
+
+    def test_mcp_server_help_says_write_needs_authorization(self) -> None:
+        done = run_mcp(["-h"], self.home, self.work)
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("authorization.json", done.stdout, "写入默认是关的，读一遍就该知道")
+        self.assertIn("拒", done.stdout)
+
 
     def test_subcommand_help_does_not_grow_root_options(self) -> None:
         done = run(["import", "scan", "-h"], self.home, self.work)

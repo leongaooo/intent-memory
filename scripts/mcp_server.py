@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""MCP server for intent-memory.
+"""把判断库接到 MCP 客户端：同一个问题，人和 AI 拿到的是同一批已定的判断。
 
-Exposes the skill over the Model Context Protocol: three read tools so any
-MCP-capable client can ask "what have we already decided about this?" before it
-starts work, and two write tools so a correction, or a judgment the user has
-since dropped, lands where the next task will find it. The write path is the same guarded
-CLI path: it stays refused until data/authorization.json enables it.
+只读三件（memory_brief、memory_show、memory_check），写入两件（memory_learn、
+memory_withdraw）。写入走的还是 CLI 那条受控路径：data/authorization.json 没开就是拒的。
 
-Usage:
-    claude mcp add intent-memory -- python -X utf8 <path>/scripts/mcp_server.py
+接客户端不用手抄路径，intent mcp-config --client claude 打出的配置块直接粘。
 """
 
 from __future__ import annotations
