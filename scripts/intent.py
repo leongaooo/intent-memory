@@ -1458,16 +1458,25 @@ def show_items(
     return {"revision": state["revision"], "items": selected}
 
 
+def outside_library_message(root: Path, path: Path) -> str:
+    """同一件事只有一种说法：路径跑到库外，无论从哪一道检查发现。
+
+    两道检查分开写的时候，第二道（`..` 解析后才越界）漏接过 ValueError，
+    于是 `export --output ../x.md` 漏出 Python 的
+    `'…\\lib\\..\\escape.md' is not in the subpath of '…\\lib'`——
+    两重转义加一句英文，看不出该改成 exports/ 下。
+    """
+    return f"这个路径在库目录之外：{path}（库是 {root}）\n  库只读写自己目录里的文件。"
+
+
 def safe_path(root: Path, path: Path) -> Path:
     """限制内部访问于技能根目录，并拒绝符号链接/Windows 重解析路径。"""
     try:
         relative = path.absolute().relative_to(root)
-    except ValueError:
+    except ValueError as error:
         # 原来直接把 Python 的 relative_to 说法丢出去：
         # `'/tmp/x.zip' is not in the subpath of '/tmp/p80'`。
-        raise ValueError(
-            f"这个路径在库目录之外：{path}（库是 {root}）\n  库只读写自己目录里的文件。"
-        )
+        raise ValueError(outside_library_message(root, path)) from error
     current = root
     for part in relative.parts:
         current = current / part
@@ -1483,7 +1492,11 @@ def safe_path(root: Path, path: Path) -> Path:
                 )
     # macOS 的 /var 是指向 /private/var 的符号链接：根与目标都解析后再比，
     # 否则临时目录里建的库一律被判成「越界」。
-    path.resolve().relative_to(root.resolve())
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError as error:
+        # `..` 在第一道检查眼里还在库内（absolute() 不折叠），解析完才越界。
+        raise ValueError(outside_library_message(root, path)) from error
     return path
 
 
@@ -2825,9 +2838,37 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
     }
 
 
+def packaged_skill_dir(bases=None) -> Path | None:
+    """pip 装出来的那份文档在哪：`<data>/share/intent-memory/skill/`，不在包里。
+
+    wheel 里只有 `intent_memory/*.py`，SKILL.md、references、templates 按 data_files
+    落到 share 下去（`install-skill` 一直是这么找的）。`export` 只认包目录，于是
+    pip 用户导出必报「这里既没有技能文件也没有数据」，其实文件就在隔壁。
+    """
+    import site as site_module
+    import sysconfig
+
+    if bases is None:
+        collected = {sysconfig.get_path("data"), sys.prefix, sys.base_prefix}
+        user_base = getattr(site_module, "USER_BASE", None)
+        if user_base:
+            collected.add(user_base)
+        bases = collected
+    for base in bases:
+        if not base:
+            continue
+        candidate = Path(base) / "share" / "intent-memory" / "skill"
+        if (candidate / "SKILL.md").is_file():
+            return candidate
+    return None
+
+
 def skill_root() -> Path:
     """技能自身目录：pip 安装时数据（INTENT_HOME）与技能文件是分开的两处。"""
-    return Path(__file__).resolve().parents[1]
+    clone = Path(__file__).resolve().parents[1]
+    if (clone / "SKILL.md").is_file():
+        return clone
+    return packaged_skill_dir() or clone
 
 
 def export_files(root: Path, mode: str, source: Path | None = None) -> dict[str, bytes]:
@@ -2878,14 +2919,17 @@ def export_files(root: Path, mode: str, source: Path | None = None) -> dict[str,
 def export_bundle(root: Path, mode: str, output: Path) -> dict:
     raw = output if output.is_absolute() else root / output
     try:
-        raw.absolute().relative_to(root)
+        # 用解析过的路径判越界：`../x.md` 字面上还挂在库下面，
+        # 不先解析就会漏到 safe_path 那边，人只能看到「路径在库目录之外」，
+        # 拿不到「导出包得写 exports/」这条真正该改的东西。
+        raw.resolve().relative_to(root.resolve())
     except ValueError:
         raise ValueError(
             f"导出包只能写在库里的 exports/ 下：现在给的是 {raw}（库是 {root}）\n"
             "  例：intent export --mode public --output exports/intent-memory.zip"
         )
     output = safe_path(root, raw)
-    relative = output.relative_to(root)
+    relative = output.resolve().relative_to(root.resolve())
     if not relative.parts or relative.parts[0] != "exports":
         raise ValueError(
             f"导出包只能写在 exports/ 下：现在给的是 {output}（库是 {root}）\n"
