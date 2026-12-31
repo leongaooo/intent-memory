@@ -86,7 +86,8 @@ class BareCommandWordingTest(unittest.TestCase):
         many = ["init", "check", "authorize", "assets", "show", "export"]
         wide = missing_command_sentence("intent", many)
         self.assertIn("intent init", wide)
-        self.assertIn("其余 3 条", wide, "多到列不全就报个数量，别硬铺")
+        self.assertIn("一共 6 条", wide, "先报总数，再按用途铺表")
+        self.assertIn("管资产：assets", wide, "分组表要按用途把这些命令归好")
         few = missing_command_sentence("intent import", ["scan", "apply", "boundary"])
         self.assertIn("intent import scan", few)
         self.assertNotIn("其余", few, "总共三条就都列出来，不用说还剩几条")

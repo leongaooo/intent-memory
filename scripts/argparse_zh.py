@@ -26,6 +26,19 @@ SENTENCE_FLAGS = ("--text", "--query")
 # `evals/test_argparse_bare_command.py` 会拿真 `-h` 核对这三个名字还在，改名即红。
 STARTER_COMMANDS = ("init", "check", "authorize")
 
+# 26 条子命令按用途分六组。只敲 `intent` 的人问的是「这工具能干什么」，回一句
+# 「用 -h 看」等于把问题退回给他；把整张表分好组铺出来才算答了。
+# `evals/test_argparse_command_catalog.py` 会拿真 `-h` 的子命令全集核对这张表：
+# 加了命令忘了归组、或组里写了不存在的名字，都会红。
+COMMAND_GROUPS = (
+    ("搭库", ("init", "check", "project")),
+    ("接客户端", ("hook", "mcp-config", "install-link", "install-skill")),
+    ("写判断", ("authorize", "learn", "record", "outcome", "apply", "review")),
+    ("查与门禁", ("brief", "search", "show", "assess", "gate", "demo", "index")),
+    ("管资产", ("assets", "asset-show", "asset-save", "asset-use")),
+    ("搬进搬出", ("import", "export")),
+)
+
 # 不带路径分隔符、但后缀一看就是文件的词（`CLAUDE.md`、`判断.json`）。判断
 # 「像不像路径」不能只靠「此刻这个文件正好在 cwd 里」——人在别的目录敲、或者
 # 文件名打错大小写，那种写法同样该被认出来。
@@ -239,24 +252,52 @@ def unrecognized_text_sentence(words: Sequence[str], flag: str) -> str:
     )
 
 
+def command_catalog(names: Sequence[str]) -> str:
+    """把子命令按用途铺成几行，给只敲了 `intent` 的人一张地图。
+
+    真子命令里认得的按 `COMMAND_GROUPS` 归组，剩下的一律落到「其它」——将来加
+    了命令却忘了归组，至少名字还列得出来，不会凭空空掉一行。
+    """
+    known = set(names)
+    lines: list[str] = []
+    listed: set[str] = set()
+    for label, members in COMMAND_GROUPS:
+        picked = [name for name in members if name in known]
+        if not picked:
+            continue
+        listed.update(picked)
+        lines.append("  " + f"{label}：" + "、".join(picked))
+    rest = [name for name in names if name not in listed]
+    if rest:
+        lines.append("  其它：" + "、".join(rest))
+    return "\n".join(lines)
+
+
 def missing_command_sentence(prefix: str, names: Sequence[str]) -> str:
     """只敲了一条命令、没挑下一条时的一句中文（`intent` / `intent import`）。
 
     argparse 对子命令那一格只报「缺必填参数：command」——`command` 是它给这一格
     起的内部名字，不是一个能敲的东西。刚装完第一次敲 `intent` 看到的正是这句，
     等于没说。该说的是「后面要跟一条子命令」，并把起步那几条（或这一组里的
-    全部几条）点出来。
+    全部几条）点出来；顶层命令多，再按用途分好组铺一张表。
     """
     if len(names) <= 4:
         picks = list(names)
         head = f"没说做什么：{prefix} 后面要跟其中一条："
         tail = f"；各自要什么参数用 {prefix} -h 看"
-    else:
-        picks = [name for name in STARTER_COMMANDS if name in names] or list(names)[:3]
-        head = f"没说做什么：{prefix} 后面要跟一条子命令，起步最常用的三条是："
-        tail = f"；其余 {len(names) - len(picks)} 条用 {prefix} -h 看"
+        listed = "、".join(f"{prefix} {name}" for name in picks)
+        return f"{head}{listed}{tail}。"
+    picks = [name for name in STARTER_COMMANDS if name in names] or list(names)[:3]
+    head = (
+        f"没说做什么：{prefix} 后面要跟一条子命令，一共 {len(names)} 条，"
+        "起步最常用的三条是："
+    )
     listed = "、".join(f"{prefix} {name}" for name in picks)
-    return f"{head}{listed}{tail}。"
+    catalog = command_catalog(names)
+    return (
+        f"{head}{listed}。其余按用途分在这几组里，"
+        f"每条的参数用 {prefix} <名字> -h 看：\n{catalog}"
+    )
 
 
 def stray_option_sentence(flag: str, owners: Sequence[str], file_flag: str | None) -> str:
