@@ -22,6 +22,10 @@ REQUIRED_PREFIX = "the following arguments are required:"
 # 「收一句话」的参数名：`gate` 是 `--text`，`search` / `brief` 是 `--query`。
 SENTENCE_FLAGS = ("--text", "--query")
 
+# 只敲了 `intent` 时先点这三条：建库 → 体检 → 打开写入，正好是第一次用的顺序。
+# `evals/test_argparse_bare_command.py` 会拿真 `-h` 核对这三个名字还在，改名即红。
+STARTER_COMMANDS = ("init", "check", "authorize")
+
 _TYPE_LABELS = {"int": "整数", "float": "小数"}
 
 # 顺序有意义：先认最具体的句式，最后的兜底只加参数名，不动原句。
@@ -168,6 +172,26 @@ def unrecognized_text_sentence(words: Sequence[str], flag: str) -> str:
         f"{head}；这条命令收一句话的是 {flag}，整句用引号括起来再给，"
         f'例如 {flag} "<那句话>"。'
     )
+
+
+def missing_command_sentence(prefix: str, names: Sequence[str]) -> str:
+    """只敲了一条命令、没挑下一条时的一句中文（`intent` / `intent import`）。
+
+    argparse 对子命令那一格只报「缺必填参数：command」——`command` 是它给这一格
+    起的内部名字，不是一个能敲的东西。刚装完第一次敲 `intent` 看到的正是这句，
+    等于没说。该说的是「后面要跟一条子命令」，并把起步那几条（或这一组里的
+    全部几条）点出来。
+    """
+    if len(names) <= 4:
+        picks = list(names)
+        head = f"没说做什么：{prefix} 后面要跟其中一条："
+        tail = f"；各自要什么参数用 {prefix} -h 看"
+    else:
+        picks = [name for name in STARTER_COMMANDS if name in names] or list(names)[:3]
+        head = f"没说做什么：{prefix} 后面要跟一条子命令，起步最常用的三条是："
+        tail = f"；其余 {len(names) - len(picks)} 条用 {prefix} -h 看"
+    listed = "、".join(f"{prefix} {name}" for name in picks)
+    return f"{head}{listed}{tail}。"
 
 
 def stray_option_sentence(flag: str, owners: Sequence[str], file_flag: str | None) -> str:
@@ -392,6 +416,24 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                     names.append(option)
         return names[0] if len(names) == 1 else None
 
+    def _missing_subcommand(self, missing: Sequence[str]) -> str | None:
+        """「缺必填参数」说的就是「没挑子命令」时，返回一句指路的正文。
+
+        argparse 给子命令那一格起名 `command` / `import_command`，报错就变成
+        「缺必填参数：command」——可它不是一个能敲的参数，人看到的是「缺一个叫
+        command 的东西」。只敲 `intent` 或 `intent import` 时正是这一句。
+        """
+        parser = self._command_parsers()[-1]
+        for action in parser._actions:
+            if not isinstance(action, argparse._SubParsersAction):
+                continue
+            if action.dest not in missing:
+                continue
+            label = _command_label(parser, str(self._root_parser().prog))
+            prefix = "intent" if label == "整条命令" else f"intent {label}"
+            return missing_command_sentence(prefix, [str(name) for name in action.choices])
+        return None
+
     def explain(self, message: str) -> str:
         """报错正文：先翻译，再按「空字符串 / 多给的路径 / 别处来的参数」补一句。"""
         text = str(message)
@@ -420,13 +462,20 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                 if words and flag:
                     body = f"{body}（{unrecognized_text_sentence(words, flag)}）"
         if text.startswith(REQUIRED_PREFIX):
-            stray = self._stray_options()
-            if len(stray) == 1:
-                seen = self._option_owners().get(stray[0], {})
-                owners = [name for name, required in seen.items() if required] or list(seen)
-                if owners:
-                    hint = stray_option_sentence(stray[0], owners, self._required_file_flag())
-                    body = f"{body}（{hint}）"
+            missing = [name.strip() for name in text[len(REQUIRED_PREFIX):].split(",")]
+            pointed = self._missing_subcommand(missing)
+            if pointed:
+                # 「缺必填参数：command」里的 command 不是参数，是子命令那一格：
+                # 这句换成「后面要跟一条子命令」，并把该敲的几条点出来。
+                body = pointed
+            else:
+                stray = self._stray_options()
+                if len(stray) == 1:
+                    seen = self._option_owners().get(stray[0], {})
+                    owners = [name for name, required in seen.items() if required] or list(seen)
+                    if owners:
+                        hint = stray_option_sentence(stray[0], owners, self._required_file_flag())
+                        body = f"{body}（{hint}）"
         if positions:
             spots = "、".join(f"第 {index + 1}" for index in positions)
             return f"{body}（这行命令里{spots}个参数是空字符串，也可能就是它）"
