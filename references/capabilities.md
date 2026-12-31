@@ -22,7 +22,7 @@ python -X utf8 scripts/intent.py asset-save --input asset.json --expected-revisi
 python -X utf8 scripts/intent.py asset-use --input usage.json --expected-revision 1
 ```
 
-asset-save/asset-use 的 expected-revision 是 assets 返回的独立资产版本，不能使用个人判断 revision。保存沿用 data/authorization.json、同一写锁和原子替换；冲突重读后判断，禁止盲重试或覆盖文件。相同输入不增加历史；更新保留快照。缺少资产库按空库读取，schema 不支持或资料损坏则明确失败。
+asset-save/asset-use 的 expected-revision 是 assets 返回的独立资产版本，不能使用个人判断 revision。不是并发写的时候可以不带 `--expected-revision`，工具自己取当前值；真撞上冲突时它会把库里的数和这次带的数一并说出来，重读后再存。保存沿用 data/authorization.json、同一写锁和原子替换；冲突重读后判断，禁止盲重试或覆盖文件。相同输入不增加历史；更新保留快照。缺少资产库按空库读取，schema 不支持或资料损坏则明确失败。
 
 模板见 templates/capability.json 和 templates/capability-use.json。source 需保留真实来源与最小原话；authoritative_ref 指向当前权威实现或资料，evidence 为可复核引用。默认只选 active；--include-candidates 仅供评审。空查询用于按范围盘点，limit/budget 仍限制输出，不保证语义召回。
 

@@ -26,16 +26,12 @@ PROTOCOL_VERSION = "2025-06-18"
 
 
 def server_version() -> str:
-    """装在包里问元数据，跑在仓库里读 version.json；都没有就报 unknown。
+    """跑在仓库里读 version.json，装在包里问元数据；都没有就报 unknown。
 
     手写常量会在每次发版后对不上——0.6.24 到 0.6.26 一直报 0.6.23。
+    顺序反过来（先问元数据）会在开发机上报到旧 dist 的版本：机器上装着 0.6.26、
+    手里跑的是 0.7.36 的树，serverInfo 就报 0.6.26，客户端以为拿到的是旧行为。
     """
-    try:
-        from importlib.metadata import version
-
-        return version("intent-memory")
-    except Exception:
-        pass
     for candidate in (
         Path(__file__).resolve().parent.parent / "version.json",
         Path(__file__).resolve().parent / "version.json",
@@ -45,6 +41,12 @@ def server_version() -> str:
                 return json.loads(candidate.read_text(encoding="utf-8"))["version"]
             except Exception:
                 continue
+    try:
+        from importlib.metadata import version
+
+        return version("intent-memory")
+    except Exception:
+        pass
     return "unknown"
 
 

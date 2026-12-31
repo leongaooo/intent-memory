@@ -118,6 +118,31 @@ class BoundaryImportTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.intent.import_boundary(self.root, sample)
 
+    def test_the_refusal_names_the_missing_field_in_chinese(self):
+        """拒收要说清缺哪一项、中文叫什么、去哪看字段说明，而不是一句英文键名。"""
+        sample = {
+            "decision": "接口超时不超过 8 秒",
+            "condition": "下单链路的同步 HTTP 接口",
+            "exclusion": "   ",
+            "reason": "",
+        }
+        with self.assertRaises(ValueError) as caught:
+            self.intent.import_boundary(self.root, sample)
+        message = str(caught.exception)
+        for expected in ("例外", "exclusion", "理由", "reason", "examples/boundaries"):
+            self.assertIn(expected, message)
+        self.assertNotIn("Missing non-empty text", message)
+
+    def test_a_single_missing_field_is_named_alone(self):
+        with open(os.path.join(SAMPLES, "page-size-50-export.json"), encoding="utf-8") as handle:
+            sample = json.load(handle)
+        sample["reason"] = None
+        with self.assertRaises(ValueError) as caught:
+            self.intent.import_boundary(self.root, sample)
+        message = str(caught.exception)
+        self.assertIn("理由", message)
+        self.assertNotIn("（exclusion）", message)
+
 
 if __name__ == "__main__":
     unittest.main()

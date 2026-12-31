@@ -890,7 +890,7 @@ class IntentTests(unittest.TestCase):
             intent.learn(self.root, feedback(), 0)
         self.authorize(True)
         with intent.write_lock(self.root):
-            with self.assertRaisesRegex(ValueError, "另一个写入者"):
+            with self.assertRaisesRegex(ValueError, "locked"):
                 intent.learn(self.root, feedback(), 0)
         self.assertEqual(intent.load_state(self.root)["revision"], 0)
 
@@ -980,7 +980,7 @@ class IntentTests(unittest.TestCase):
 
     def test_lock_conflict_never_overwrites_writer(self) -> None:
         with intent.write_lock(self.root):
-            with self.assertRaisesRegex(ValueError, "另一个写入者"):
+            with self.assertRaisesRegex(ValueError, "locked"):
                 self.save(feedback())
         self.assertFalse((self.root / "data/.write.lock").exists())
 

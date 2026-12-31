@@ -53,7 +53,7 @@ class EventErrorWordingTest(unittest.TestCase):
                      "business-fact", "application"):
             self.assertIn(kind, message, "六种要全列出来")
         self.assertNotIn("Unknown event kind", message, "英文原句不该原样漏给人")
-        self.assertIn("intent learn --example", message, "得给一条能先跑的下一步")
+        self.assertIn("intent learn --kind", message, "得给一条能先跑的下一步")
 
     def test_missing_kind_says_it_was_not_given(self) -> None:
         event = feedback()
@@ -185,5 +185,5 @@ class EventErrorWordingCliTest(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0, "写错形态不该悄悄成功")
         self.assertIn("boundary", text)
         self.assertIn("preference", text)
-        self.assertIn("intent learn --example", text)
+        self.assertIn("intent learn --kind", text)
         self.assertNotIn("Unknown event kind", text)

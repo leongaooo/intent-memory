@@ -37,6 +37,33 @@ KINDS = {
     "application",
 }
 RULE_KINDS = {"preference", "project-decision", "goal-change"}
+KIND_ORDER = (
+    "project-decision",
+    "preference",
+    "goal-change",
+    "technical-defect",
+    "business-fact",
+    "application",
+)
+
+
+def kind_error(value: object) -> str:
+    """kind 写错时点名能写哪几种，而不是只说一句「未知」。"""
+    if value is None:
+        return (
+            "这一条还没给 kind（没说它算哪一类判断）：\n"
+            "  能写的只有这几种：" + " / ".join(KIND_ORDER) + "\n"
+            "  不想逐个想，就看一份填满的样子：intent learn --example"
+        )
+    return (
+        f"这个 kind 不认识：「{value}」\n"
+        "  能写的只有这几种：" + " / ".join(KIND_ORDER) + "\n"
+        "  「以后都这么办」这类规则，项目内写 project-decision、跨项目写 preference；"
+        "方向变了写 goal-change；记缺陷写 technical-defect；"
+        "记业务事实写 business-fact；记哪条判断真被采用了写 application。\n"
+        '  例：intent learn --kind preference --statement "<判断>" '
+        '--reason "<为什么>" --quote "<本人原话>"'
+    )
 STATUSES = {"active", "candidate", "superseded", "withdrawn"}
 FAILURE_STAGES = {
     "entry",
@@ -79,13 +106,19 @@ def read_capabilities(root: Path, state: dict) -> dict:
 
 
 def save_capability_input(
-    root: Path, payload: dict, expected_revision: int, usage: bool = False
+    root: Path, payload: dict, expected_revision: int | None, usage: bool = False
 ) -> dict:
-    """复用学习授权及全技能锁，独立资产 revision 不改个人判断历史。"""
+    """复用学习授权及全技能锁，独立资产 revision 不改个人判断历史。
+
+    资产库的 revision 是它自己的计数器，跟规则库的 revision 不是一回事；
+    不传就取当前值——硬要人先查一个数才肯存，是照模板抄的人第一批撞的墙。
+    """
     with write_lock(root):
         authorize(root)
         state = load_state(root)
         catalog = read_capabilities(root, state)
+        if expected_revision is None:
+            expected_revision = catalog["revision"]
         tools = capability_tools()
         planner = tools.record_use_plan if usage else tools.upsert_plan
         updated = planner(
@@ -157,6 +190,11 @@ def read_json(path: Path) -> dict:
         raise ValueError(f"这是个目录，不是 JSON 文件：{path}\n  给一个文件，比如 events/<事件 id>.json")
     except PermissionError:
         raise ValueError(f"没有读权限：{path}\n  换一个能读的文件，或先把权限改过来。")
+    except UnicodeDecodeError:
+        raise ValueError(
+            f"这个文件不是 UTF-8：{path}\n"
+            "  用记事本或编辑器另存成 UTF-8 再跑，GBK 存下来的 JSON 读不出来。"
+        )
     try:
         value = json.loads(text)
     except json.JSONDecodeError as error:
@@ -165,7 +203,14 @@ def read_json(path: Path) -> dict:
             "  常见原因：多写了一个逗号、引号用了中文引号、或者文件其实是空的。"
         )
     if not isinstance(value, dict):
-        raise ValueError(f"这个 JSON 的顶层不是对象：{path}\n  要用一对大括号把字段包起来。")
+        word = {
+            dict: "对象", list: "数组", str: "字符串", bool: "布尔值",
+            int: "数字", float: "数字", type(None): "null",
+        }.get(type(value), type(value).__name__)
+        raise ValueError(
+            f"这个 JSON 的顶层不是对象：{path}（现在读到的是{word}，不是 JSON 对象）\n"
+            "  要用一对大括号把字段包起来。"
+        )
     return value
 
 
@@ -259,10 +304,7 @@ def validate_event(event: dict) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
     kind = event.get("kind")
     if kind not in KINDS:
-        raise ValueError(
-            f"事件形态 {_said(kind)} 不是这六种之一：{EVENT_KIND_NAMES}\n"
-            "  看一份填满的样子：intent learn --example"
-        )
+        raise ValueError(kind_error(kind))
     operation = event.get("operation", "upsert")
     if operation not in {"upsert", "withdraw"}:
         raise ValueError(
@@ -361,10 +403,7 @@ def validate_query(event: dict) -> None:
     """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。"""
     kind = event.get("kind")
     if kind not in KINDS:
-        raise ValueError(
-            f"事件形态 {_said(kind)} 不是这六种之一：{EVENT_KIND_NAMES}\n"
-            "  看一份填满的样子：intent learn --example"
-        )
+        raise ValueError(kind_error(kind))
     scope = event.get("scope")
     if scope not in {"global", "project"}:
         raise ValueError(
@@ -1411,21 +1450,88 @@ def safe_path(root: Path, path: Path) -> Path:
 
 
 def lock_holder(lock: Path) -> str:
-    """锁文件里写了谁在占着：报错时把它念出来，人才能判断是等还是删。"""
+    """锁文件里就写着谁占着、从什么时候开始；读不出来也说清楚，别让人去猜。"""
     try:
-        lines = lock.read_text(encoding="utf-8").splitlines()
+        lines = lock.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return ""
+        return "（读不出里面的内容）"
     fields = {}
     for line in lines:
-        if "=" in line:
-            key, value = line.split("=", 1)
+        key, separator, value = line.partition("=")
+        if separator and key.strip() and value.strip():
             fields[key.strip()] = value.strip()
-    parts = [
-        f"pid {fields['pid']}" if fields.get("pid") else "",
-        f"从 {fields['time']} 起" if fields.get("time") else "",
-    ]
-    return "，".join(part for part in parts if part)
+    if "pid" in fields and "time" in fields:
+        return f"，里面写着 pid={fields['pid']}、开始于 {fields['time']}"
+    if fields:
+        return "，里面写着 " + "、".join(f"{key}={value}" for key, value in fields.items())
+    return "（里面没有写谁占着）"
+
+
+def lock_pid(lock: Path) -> int | None:
+    """锁文件里记的那个 pid；读不出来就别乱猜。"""
+    try:
+        lines = lock.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        key, separator, value = line.partition("=")
+        if separator and key.strip() == "pid" and value.strip().isdigit():
+            return int(value.strip())
+    return None
+
+
+def pid_is_running(pid: int) -> bool | None:
+    """这个 pid 在本机还在不在；判不了就返回 None，别让人以为已经查过了。
+
+    只送信号 0（不真发信号）。pid<=0 一律不送：0 打到的是整个进程组、-1 打到的是
+    所有进程。Windows 上 os.kill 的语义不同，这条路不判。
+    """
+    if pid <= 0 or os.name == "nt":
+        return None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return None
+    return True
+
+
+def lock_owner_note(lock: Path) -> str:
+    """把「那个 pid 还在不在」的结论直接说出来，别让读的人自己去翻进程列表。"""
+    pid = lock_pid(lock)
+    if pid is None:
+        return ""
+    running = pid_is_running(pid)
+    if running is False:
+        return (
+            f"  这个 pid（{pid}）在本机已经没有了：基本是上次写到一半被打断留下的，"
+            "删掉这个锁文件再重试就行。\n"
+        )
+    if running is True:
+        return f"  这个 pid（{pid}）在本机还在跑：先等一下，别删。\n"
+    return ""
+
+
+def locked_message(lock: Path) -> str:
+    """崩溃留下的锁会挡住之后每一次写入；把是哪把锁、谁占的、该不该删一次说完。
+
+    0.7.36 只有 `Data is locked; check the writer before removing a stale lock`
+    这一句：不说锁文件在哪、谁占着、从什么时候开始，人只有两条错路——一直等下去，
+    或者直接把锁删了、正好撞上另一个进程在写（库可能是半份的）。锁本身不自动清是
+    故意的，所以更要让人敢判断它是不是残留。
+    """
+    # 第一句保持原样：它已经是用例与脚本认的稳定标识，换了等于悄悄改契约。
+    return (
+        "Data is locked; check the writer before removing a stale lock\n"
+        f"  锁文件 data/.write.lock 还在{lock_holder(lock)}。\n"
+        + lock_owner_note(lock)
+        + "  它写完了会自己删掉这个文件，正常情况等一下再跑就行。\n"
+        "  如果那是上次中断留下的（比如那个 pid 已经不在了、或者时间过去很久），"
+        "删掉这个锁文件再重试；不确定就先别删——正撞上别人在写，库可能是半份的。"
+    )
 
 
 @contextmanager
@@ -1437,16 +1543,7 @@ def write_lock(root: Path):
     try:
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as error:
-        holder = lock_holder(lock)
-        raise ValueError(
-            "这个库正被另一个写入者改"
-            + (f"（{holder}）" if holder else "（锁文件是空的，多半是上次写到一半崩了）")
-            + "：\n"
-            "  多数情况等它写完就好——它退出时锁自己会消失，不用手动清。\n"
-            "  确认它已经崩了（上面那个 pid 早就不在、时间也过去很久），"
-            "再删锁重跑：删掉 data/.write.lock"
-            "（Windows: Remove-Item data\\.write.lock）"
-        ) from error
+        raise ValueError(locked_message(lock)) from error
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             stream.write(f"pid={os.getpid()}\ntime={timestamp()}\n")
@@ -1496,6 +1593,67 @@ def require_state_path(root: Path) -> Path:
             "  先跑一次 intent init，再回来。"
         )
     return path
+
+
+ROOT_HINT = (
+    "  库是一整个目录（data/state.json 都在里面），得找一个能建、也能写的位置。"
+    "换一个路径给 --root；在客户端里配着的，改那个客户端里的 INTENT_HOME"
+    "（它和 --root 说的是同一个库）。"
+)
+
+
+def blocking_file(path: Path) -> Path | None:
+    """路径上已经存在、却不是目录的那一级；都没有就返回 None。
+
+    `mkdir(parents=True)` 撞上「某一级是文件」时，Linux 报 ENOTDIR、Windows 报 EEXIST，
+    同一件事两个平台两句话，所以先自己走一遍上级。
+    """
+    for candidate in [path, *path.parents]:
+        if candidate.exists() and not candidate.is_dir():
+            return candidate
+    return None
+
+
+def root_reason(error: OSError) -> str:
+    """建目录失败的原因是哪一类，用人话说。"""
+    # EPERM / EACCES / EROFS 是一件事：系统不让在这写。ENOSPC 是磁盘满。
+    if error.errno in (1, 13, 30):
+        return "系统没让写"
+    if error.errno == 28:
+        return "磁盘满了"
+    if error.errno == 20:
+        return "路径里有一级是文件，不是目录"
+    return "目录没建成"
+
+
+def ensure_root(path: Path) -> Path:
+    """把 `--root` 指到的位置准备成库目录；建不成时说清是哪一类、该换成什么。
+
+    `--root` 指到一个已经存在的文件时，原来是把 `FileExistsError` 整个抛出去：
+    一屏 Python 回溯，连「它指的是个文件」都看不出来，也没说下一步该干嘛。
+    只读目录、父目录是文件、磁盘满，都是同一类失败，都能说成人话。
+    """
+    if path.exists() and not path.is_dir():
+        raise ValueError(
+            f"建不了库目录：--root 指的 {path} 已经是个文件，不是目录。\n"
+            f"{ROOT_HINT}"
+        )
+    blocking = blocking_file(path)
+    if blocking is not None:
+        raise ValueError(
+            f"建不了库目录：{path}\n"
+            f"  路径里的 {blocking} 是个文件，不是目录（那一截本该是目录）。\n"
+            f"{ROOT_HINT}"
+        )
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        return path.resolve(strict=True)
+    except OSError as error:
+        raise ValueError(
+            f"建不了库目录：{path}\n"
+            f"  {root_reason(error)}（{error.strerror or error}）。\n"
+            f"{ROOT_HINT}"
+        ) from error
 
 
 def load_state(root: Path) -> dict:
@@ -1899,6 +2057,37 @@ def import_scan(
     return result
 
 
+BOUNDARY_TEXT_FIELDS = (
+    ("decision", "结论", "要写下你定下来的那句话"),
+    ("condition", "适用条件", "要写这条结论在什么前提下成立"),
+    ("exclusion", "例外", "要写清什么情况下不该套用这条结论"),
+    ("reason", "理由", "要写为什么这么定"),
+)
+
+
+def require_boundary_fields(sample: dict) -> None:
+    """边界样本缺项时，点名缺哪一项、中文叫什么、怎么补。
+
+    这里不走通用 require_text：那只会回 `Missing non-empty text: exclusion`，
+    拒了却没说缺什么、中文叫什么；而这条命令的卖点正是「缺哪项就报哪项，不代填」。
+    """
+    missing = [
+        (key, label, what)
+        for key, label, what in BOUNDARY_TEXT_FIELDS
+        if not isinstance(sample.get(key), str) or not sample.get(key, "").strip()
+    ]
+    if not missing:
+        return
+    names = "、".join(f"「{label}」（{key}）" for key, label, _ in missing)
+    asks = "；".join(f"「{label}」{what}" for _, label, what in missing)
+    raise ValueError(
+        f"这条边界样本缺{names}：{asks}。"
+        "边界样本是「结论 + 适用条件 + 例外 + 理由 + 原话」，缺哪项就报哪项，不代填——"
+        "空例外比没样本更坏。补上再跑一次：intent import boundary --input <文件>；"
+        "七字段说明见 examples/boundaries/README.md。"
+    )
+
+
 def import_boundary(
     root: Path,
     sample: dict,
@@ -1910,8 +2099,7 @@ def import_boundary(
     样本本来就是「结论 + 条件 + 例外 + 原因 + 原话」，正好是 learn 要的东西；
     所以这里不猜也不补，缺哪项就报哪项——空例外比没样本更坏。
     """
-    for key in ("decision", "condition", "exclusion", "reason"):
-        require_text(sample.get(key), key)
+    require_boundary_fields(sample)
     state = load_state(root)
     project_id = resolve_project(state, project, None)
     scope = "project" if project_id else "global"
@@ -2071,13 +2259,46 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
     workspaces = (
         [str(Path(os.getcwd()))] if args.workspace is None else list(args.workspace)
     )
-    project_id = args.id or project_id_from(args.name, workspaces)
+    # --name / --intent 不再由 argparse 强制：给已在库里的项目补一个目录（或改个名字）
+    # 时，人手上没有这两样，被迫重敲一遍就等于重新登记一次——名字写歪、intent 写丢，
+    # 库里就悄悄换了一份。只在"新建"时才追问。
+    given_name = (args.name or "").strip()
+    given_intent = (args.intent or "").strip()
+    project_id = (args.id or "").strip()
+    if not project_id:
+        if not given_name:
+            raise ValueError(
+                "登记新项目要 --name（项目叫什么）和 --intent（这个项目要做什么），"
+                "例如：intent project --name 双轨廓形测量 --intent 站内廓形数据可视化；"
+                "只想给已有项目补目录：intent project --id <项目> --workspace <目录>"
+            )
+        project_id = project_id_from(given_name, workspaces)
     require_id(project_id, "project ID")
-    require_text(args.name, "project name")
-    require_text(args.intent, "project intent")
     with write_lock(root):
         authorize(root)
         state = load_state(root)
+        existing = state["projects"].get(project_id)
+        name = given_name or (existing or {}).get("name") or ""
+        intent = given_intent or (existing or {}).get("intent") or ""
+        missing = [
+            flag
+            for flag, value in (
+                ("--name（项目叫什么）", name),
+                ("--intent（这个项目要做什么）", intent),
+            )
+            if not value
+        ]
+        if missing:
+            hint = (
+                f"库里还没有项目「{project_id}」："
+                if not existing
+                else f"项目「{project_id}」里这两样是空的："
+            )
+            raise ValueError(
+                hint + "登记它要 " + "、".join(missing) + "。例如："
+                f"intent project --id {project_id} --name <名字> "
+                "--intent <这个项目要做什么> --workspace <目录>"
+            )
         expected = args.expected_revision
         if expected is None:
             expected = state["revision"]
@@ -2086,19 +2307,27 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
                 state["revision"], expected,
                 "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 project",
             ))
+        # 只补目录 / 只改名时，没给的那几项沿用库里的原值，别清空。
         state["projects"][project_id] = {
-            "name": args.name,
-            "intent": args.intent,
+            "name": name,
+            "intent": intent,
             "workspaces": workspaces,
             "updated_at": timestamp(),
         }
         state["revision"] += 1
         commit_state(root, state)
-        return {
+        result = {
             "revision": state["revision"],
             "project_id": project_id,
             "workspaces": workspaces,
         }
+        if existing and not (given_name and given_intent):
+            result["note"] = (
+                "没给的那几项沿用原来的：名字「" + name + "」、"
+                "这个项目要做什么「" + intent + "」；"
+                "要让这个目录被认出来，跑 intent check --cwd <这个目录> 核一遍。"
+            )
+        return result
 
 
 def event_content(event: dict) -> dict:
@@ -2296,17 +2525,50 @@ def learn_from_flags(root: Path, args) -> dict:
         missing.append("--quote（本人的原话，照抄不改写）")
     project_id = args.project
     project_gap = ""
+    where_hint = None
     if args.scope == "project" and not project_id:
-        projects = sorted((load_state(root).get("projects") or {}))
+        state = load_state(root)
+        projects = sorted((state.get("projects") or []))
         if not projects:
             project_gap = (
                 "库里还没有项目，先登记一句："
                 "intent project --name <名字> --intent <这个项目要做什么>"
             )
-        elif len(projects) > 1:
-            project_gap = "库里有多个项目，用 --project 指定一个：" + "、".join(projects)
         else:
-            project_id = projects[0]
+            # brief / show / gate / hook / import scan 都按当前目录认项目；写入这头
+            # 原来只数库里有几个项目，于是站在自己项目的目录里 learn 也得先猜 --project，
+            # 反过来在没登记过的目录里又会默默记进「库里唯一的那个项目」——写跟读对不上，
+            # 人以为记下了，回到同一个目录 brief 却一条也看不见。
+            try:
+                project_id = resolve_project(state, None, os.getcwd())
+            except ValueError as exc:
+                detail = str(exc).strip()
+                if any("\u4e00" <= ch <= "\u9fff" for ch in detail):
+                    # 认目录这层已经把「同时命中哪几个项目、各自绑哪个目录」说清了，
+                    # 别再拿一句更短的话盖掉它；只补一句这条决定该记给谁。
+                    raise ValueError(
+                        detail + "\n  （这条决定记给谁？加 --project <id> 指定一个："
+                        + "、".join(projects) + "）"
+                    ) from exc
+                raise ValueError(
+                    "这个目录同时登记给好几个项目，分不清该记给谁；"
+                    "加 --project <id> 说清一个：" + "、".join(projects)
+                ) from exc
+            if not project_id:
+                if len(projects) > 1:
+                    raise ValueError(
+                        "这个目录没登记到任何项目，库里有多个项目——"
+                        "用 --project 指定一个：" + "、".join(projects)
+                        + "\n  站到已登记的项目目录里，或给项目补上这个目录："
+                        "intent project --id <项目> --name <名字> "
+                        "--intent <这个项目要做什么> --workspace <这个目录>"
+                    )
+                project_id = projects[0]
+                where_hint = (
+                    f"这条记进了项目 {project_id}（库里只有它），但这个目录没登记给任何项目："
+                    f"站在原地跑 intent brief 看不到它，要看就加 --project {project_id}，"
+                    "或者先把这个目录绑给它（见 intent project --help）。"
+                )
     hint = ""
     if missing and any(item.startswith(("--when", "--except")) for item in missing):
         # 只在真缺条件/例外时解释：别的字段缺了还扯这两个，会让人以为它们也没填。
@@ -2333,6 +2595,7 @@ def learn_from_flags(root: Path, args) -> dict:
     if not kind:
         kind = "preference" if args.scope == "global" else "project-decision"
         kind_from_scope = True
+
     revision = args.expected_revision
     if revision is None:
         revision = load_state(root)["revision"]
@@ -2356,6 +2619,10 @@ def learn_from_flags(root: Path, args) -> dict:
     result["kind"] = kind
     if kind_from_scope:
         result["kind_from_scope"] = True
+    if project_id:
+        result["project_id"] = project_id
+    if where_hint:
+        result["note"] = where_hint
     result["next"] = (
         f'intent gate --text "<下一句要改的话>" --project {project_id}'
         if project_id
@@ -2790,16 +3057,28 @@ def skill_dirs() -> list[Path]:
 
 
 def own_version() -> str:
+    """报手上这份代码的版本，不是这台机器恰好装着的那个 dist。
+
+    先问 importlib.metadata 会在开发机上报旧号：机器上装着 0.6.26、手里跑的是
+    0.7.36 的树，`intent --version` 和 MCP 的 serverInfo 就成了两个版本，
+    而后者正是客户端判断「拿到的是不是旧行为」的依据。
+    装好的 wheel 里包目录旁边没有 version.json，所以真用户那条路一字未变。
+    """
+    candidate = Path(__file__).resolve().parent.parent / "version.json"
+    if candidate.is_file():
+        try:
+            found = read_json(candidate)
+            value = found.get("version") or found.get("skill_version")
+            if value:
+                return value
+        except Exception:
+            pass
     try:
         from importlib.metadata import version
 
         return version("intent-memory")
     except Exception:
-        path = Path(__file__).resolve().parent.parent / "version.json"
-        try:
-            return read_json(path).get("skill_version") or "unknown"
-        except (OSError, ValueError):
-            return "unknown"
+        return "unknown"
 
 
 def skill_version(directory: Path) -> str:
@@ -3110,6 +3389,17 @@ def check(root: Path, repair: bool = False) -> dict:
         "revision_fixed": revision_fixed,
         "index_fixed": index_fixed,
     }
+
+
+def root_path(value: str) -> Path:
+    """`--root` 和其它路径参数一样认 `~`。
+
+    0.7.36 里 `--root` 是唯一原样传下去的路径参数：跑 `intent --root "~/.intent-memory" init`
+    会在当前目录下建一个叫 `~` 的文件夹（rc=0、看不出错），而默认 root 走的是家目录，
+    于是紧接着 `intent check` 回「库还没建」。`--report`、`export --output`、`install-skill`
+    和 `INTENT_HOME` 都走 expanduser，这里补上同一个口径。
+    """
+    return Path(value).expanduser()
 
 
 def default_root() -> Path:
@@ -3640,7 +3930,7 @@ def main() -> int:
         return hook_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"intent-memory {own_version()}")
-    parser.add_argument("--root", type=Path, default=default_root())
+    parser.add_argument("--root", type=root_path, default=default_root())
     commands = parser.add_subparsers(dest="command", required=True)
     def add_command(name: str, line: str):
         # 一句说明同时进 `intent --help` 的清单和 `intent <name> --help` 的开头，
@@ -3661,9 +3951,13 @@ def main() -> int:
     asset_show = add_command("asset-show", "按 id 看一份资产的全文")
     asset_show.add_argument("--id", required=True)
     asset_show.add_argument("--project")
-    asset_save = add_command("asset-save", "存一份资产，要 --input 与当前 revision")
+    asset_save = add_command("asset-save", "存一份资产，要 --input；并发写才用 --expected-revision")
     asset_save.add_argument("--input", type=Path)
-    asset_save.add_argument("--expected-revision", type=int)
+    asset_save.add_argument(
+        "--expected-revision",
+        type=int,
+        help="默认取当前资产 revision，并发写才需要显式传",
+    )
     asset_save.add_argument(
         "--example",
         nargs="?",
@@ -3672,9 +3966,13 @@ def main() -> int:
         help="打印一份能过校验的资产模板（只输出 JSON，不写库），"
         "可指明形态：--example pitfall",
     )
-    asset_use = add_command("asset-use", "记一次资产被用上，要 --input 与当前 revision")
+    asset_use = add_command("asset-use", "记一次资产被用上，要 --input；并发写才用 --expected-revision")
     asset_use.add_argument("--input", type=Path)
-    asset_use.add_argument("--expected-revision", type=int)
+    asset_use.add_argument(
+        "--expected-revision",
+        type=int,
+        help="默认取当前资产 revision，并发写才需要显式传",
+    )
     asset_use.add_argument(
         "--example",
         action="store_true",
@@ -3795,7 +4093,12 @@ def main() -> int:
     )
     learner.add_argument("--project")
     learner.add_argument("--scope", choices=("project", "global"), default="project")
-    learner.add_argument("--kind", default=None)
+    learner.add_argument(
+        "--kind",
+        default=None,
+        help="默认按 scope 走：项目内 project-decision，跨项目 preference；可写的共这几种："
+        + " / ".join(KIND_ORDER),
+    )
     learner.add_argument(
         "--reference", help="原话来自哪里，比如「2026-12-26 本机对话」"
     )
@@ -3841,8 +4144,12 @@ def main() -> int:
     import_boundary_parser.add_argument("--expected-revision", type=int)
     project = add_command("project", "登记项目与工作区；登记过，hook 与 check 才认得出这个目录")
     project.add_argument("--id", help="默认按 --name 折成小写连字符")
-    project.add_argument("--name", required=True)
-    project.add_argument("--intent", required=True)
+    project.add_argument(
+        "--name", default=None, help="项目叫什么；给已有项目补目录 / 改名时可省，省了就沿用原来的"
+    )
+    project.add_argument(
+        "--intent", default=None, help="这个项目要做什么；给已有项目补目录时可省，省了就沿用原来的"
+    )
     project.add_argument(
         "--workspace",
         action="append",
@@ -3858,13 +4165,12 @@ def main() -> int:
     args = parser.parse_args(hoist_global_options(sys.argv[1:]))
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
-    if args.command == "demo" or (args.command == "gate" and args.demo):
-        # 这两条都只用自带库，不写库，连目录都不建。
-        root = Path(args.root)
-    else:
-        args.root.mkdir(parents=True, exist_ok=True)
-        root = args.root.resolve(strict=True)
     try:
+        if args.command == "demo" or (args.command == "gate" and args.demo):
+            # 这两条都只用自带库，不写库，连目录都不建。
+            root = Path(args.root)
+        else:
+            root = ensure_root(args.root)
         if args.command == "authorize":
             if args.off:
                 if args.source or args.quote:
@@ -3907,10 +4213,11 @@ def main() -> int:
                             "把 status 改成 active 并填上证据。",
                             file=sys.stderr,
                         )
-            elif args.input is None or args.expected_revision is None:
+            elif args.input is None:
                 raise ValueError(
-                    f"{args.command} 要 --input 与 --expected-revision"
-                    "（资产库的当前 revision 用 intent assets 看）；"
+                    f"{args.command} 要 --input（要写库的那份 JSON）；"
+                    "revision 不用查——不给 --expected-revision 就按当前值，"
+                    "只有并发写才需要显式传。"
                     f"先看一份填满的样子：intent {args.command} --example"
                 )
             else:

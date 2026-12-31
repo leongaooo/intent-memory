@@ -141,7 +141,7 @@ class RequireWordingCliTest(unittest.TestCase):
         message = self.error_of(
             self.run_cli(["project", "--name", "  ", "--intent", "试一条判断"])
         )
-        self.assertIn("项目名", message)
+        self.assertIn("--name（项目叫什么）", message)
         self.assertIn("双轨廓形测量", message, "得给一个能填的样子")
         self.assertNotIn("Missing non-empty text", message)
 

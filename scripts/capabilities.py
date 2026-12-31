@@ -379,24 +379,37 @@ def validate_catalog(catalog: dict, projects: dict | None = None) -> None:
 def load_catalog(root: Path, projects: dict | None = None) -> dict:
     """未安装资产库兼容为空；已存在的损坏文件必须报错，禁止重置。"""
     path = root / "data/capabilities.json"
-    catalog = (
-        json.loads(path.read_text(encoding="utf-8-sig"))
-        if path.exists()
-        else empty_catalog()
-    )
+    if not path.exists():
+        return empty_catalog()
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        # 这个文件里是手写的资产，坏了不能悄悄重建：说清是哪个文件、第几行。
+        raise ValueError(
+            f"资产库文件读不懂：{path} 第 {error.lineno} 行第 {error.colno} 列附近——"
+            "尾逗号、单引号、注释这些 JSON 都不认。先备份这份文件再改，"
+            "它不会自动重建，里面的资产删了就没了。"
+        ) from error
+    except UnicodeDecodeError as error:
+        raise ValueError(
+            f"资产库文件不是 UTF-8：{path}。另存成 UTF-8 再跑。"
+        ) from error
     validate_catalog(catalog, projects)
     return catalog
 
 
 def _check_revision(catalog: dict, expected_revision: int) -> None:
-    if type(expected_revision) is not int or expected_revision != catalog["revision"]:
+    """对不上就把两个数摆出来，并说清这是资产库自己的计数器。
+
+    跟规则库撞 revision 的处理一样：说哪一步该做什么，别只回一句 reload。
+    """
+    actual = catalog["revision"]
+    if type(expected_revision) is not int or expected_revision != actual:
         raise ValueError(
-            "资产库的版本号对不上：你手上是「"
-            + shown(expected_revision)
-            + "」，库里现在是「"
-            + shown(catalog["revision"])
-            + "」。先 intent assets 重看现有资产，"
-            "再拿库里那个数当 --expected-revision 改一次。"
+            f"资产库已经改过：现在是 rev {actual}，这次带的是 {expected_revision}。"
+            "\n  它是资产库自己的计数器，不是规则库的 revision。"
+            "\n  下一步：跑 intent assets，读输出里的 revision，再存一次；"
+            "或省掉 --expected-revision，它自己取当前值。"
         )
 
 

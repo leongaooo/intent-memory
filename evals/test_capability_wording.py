@@ -135,8 +135,9 @@ class CapabilityWordingTest(unittest.TestCase):
                 catalog, json.loads(json.dumps(ASSET)), self.projects, 5, "2026-12-31T00:00:00+00:00"
             )
         message = str(caught.exception)
-        self.assertIn("你手上是「5」", message)
-        self.assertIn("库里现在是「0」", message)
+        self.assertIn("现在是 rev 0", message)
+        self.assertIn("这次带的是 5", message)
+        self.assertIn("intent assets", message, "得给一条能跑的下一步")
 
 
 class CapabilityWordingCliTest(unittest.TestCase):
@@ -179,8 +180,8 @@ class CapabilityWordingCliTest(unittest.TestCase):
     def test_cli_reports_revision_conflict_with_both_numbers(self) -> None:
         result = self.save(ASSET, revision="9")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("你手上是「9」", result.stderr)
-        self.assertIn("库里现在是「0」", result.stderr)
+        self.assertIn("现在是 rev 0", result.stderr)
+        self.assertIn("这次带的是 9", result.stderr)
 
     def test_cli_lists_the_three_statuses_when_status_is_wrong(self) -> None:
         asset = json.loads(json.dumps(ASSET))
