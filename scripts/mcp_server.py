@@ -642,7 +642,7 @@ def main() -> int:
     parser = ChineseArgumentParser(description=__doc__)
     parser.add_argument(
         "--root", type=Path, default=_default_root(),
-        help="Store containing data/. Defaults to INTENT_HOME, checkout root or ~/.intent-memory.",
+        help="库的位置（含 data/ 的那层）：缺省按 INTENT_HOME，其次仓库根，最后 ~/.intent-memory",
     )
     args = parser.parse_args()
     # Installed entry points may inherit a legacy Windows code page on pipes.

@@ -4309,7 +4309,12 @@ def main() -> int:
         from argparse_zh import ChineseArgumentParser
     parser = ChineseArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"intent-memory {own_version()}")
-    parser.add_argument("--root", type=root_path, default=default_root())
+    parser.add_argument(
+        "--root",
+        type=root_path,
+        default=default_root(),
+        help="库的位置：缺省按 INTENT_HOME，其次仓库根，最后 ~/.intent-memory",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     def add_command(name: str, line: str):
         # 一句说明同时进 `intent --help` 的清单和 `intent <name> --help` 的开头，

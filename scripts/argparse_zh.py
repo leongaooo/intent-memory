@@ -53,6 +53,23 @@ BARE_FILE_NAMES = (".cursorrules",)
 
 _TYPE_LABELS = {"int": "整数", "float": "小数"}
 
+# argparse 给 `--version` 自带的英文说明。`-h` 里除了这一行，其余早就是中文了，
+# 偏偏这行漏着，中文用户看到的是「show program's version number and exit」。
+VERSION_DEFAULT_HELP = "show program's version number and exit"
+
+# 参数名 → 中文说明。只在这些参数没写 `help`（或写的就是 argparse 那句英文）时
+# 顶上，调用方自己写了说明就不动。
+OPTION_HELP = {"--version": "打印版本号后退出"}
+
+
+def _localize_action_help(action: argparse.Action) -> None:
+    """把 argparse 自带的英文说明换成中文；只动说明文字，不动解析行为。"""
+    for option in action.option_strings:
+        chinese = OPTION_HELP.get(option)
+        if chinese and action.help in (None, VERSION_DEFAULT_HELP):
+            action.help = chinese
+
+
 # 顺序有意义：先认最具体的句式，最后的兜底只加参数名，不动原句。
 _PATTERNS = (
     (
@@ -291,6 +308,16 @@ class ChineseArgumentParser(argparse.ArgumentParser):
         for action in self._actions:
             if action.option_strings == ["-h", "--help"]:
                 action.help = "显示这条帮助并退出"
+
+    def add_argument(self, *args, **kwargs):
+        """建参数时顺手把 argparse 自带的英文说明中文化。
+
+        `--version` 是建完根解析器之后才挂上去的（不像 `-h` 在 `__init__` 里就有），
+        所以在 `add_argument` 这里接一下，`-h` 里不再剩英文。
+        """
+        action = super().add_argument(*args, **kwargs)
+        _localize_action_help(action)
+        return action
 
     @staticmethod
     def _localize(text: str) -> str:
