@@ -8,8 +8,10 @@ arguments are required: --id`），对中文用户等于没说。这里只换措
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
+from pathlib import Path
 from typing import Sequence
 
 USAGE_LABEL = "用法："
@@ -92,6 +94,41 @@ def empty_token_sentence(positions: Sequence[int]) -> str:
     return head + "：多半是变量或引号没写对。去掉它，或者把值填上再跑。"
 
 
+def looks_like_path(token: str) -> bool:
+    """这个词像不像一个路径（用来判断多余参数是不是「多给的第二个路径」）。
+
+    只认三种：带路径分隔符的、当前目录下真存在的，以及 Windows 的盘符开头。
+    不存在的纯词（`锁`、`--idy`）一律不算——那种多余参数另有含义。
+    """
+    if not token or token.startswith("-"):
+        return False
+    if os.sep in token or "/" in token or (os.altsep and os.altsep in token):
+        return True
+    if re.match(r"^[A-Za-z]:", token):
+        return True
+    try:
+        return Path(token).exists()
+    except OSError:
+        return False
+
+
+def repeated_flag_sentence(paths: Sequence[str], flag: str) -> str:
+    """`--from A B` 这种「一个参数想接两个值」的一句中文。
+
+    argparse 只认 `--from A`，第二个路径会被当成另一个参数名，报错于是变成
+    「不认识的参数：B」——听起来像 B 这个名字写错了，实际是写法要重复参数。
+    """
+    example = f"{flag} <第一个> {flag} <第二个>"
+    if len(paths) == 1:
+        head = f"{paths[0]} 被当成了另一个参数名"
+    else:
+        head = f"多出来的 {len(paths)} 个路径都被当成了参数名"
+    return (
+        f"{head}：{flag} 一次只收一个值，多个就重复写这个参数，"
+        f"例如 {example}。"
+    )
+
+
 class ChineseArgumentParser(argparse.ArgumentParser):
     """usage 行用「用法：」，报错行用「报错：」，措辞走 translate()。
 
@@ -133,8 +170,53 @@ class ChineseArgumentParser(argparse.ArgumentParser):
     def _empty_positions(self) -> list[int]:
         return [index for index, item in enumerate(self._argv_seen) if not item.strip()]
 
+    def _command_parsers(self) -> list["argparse.ArgumentParser"]:
+        """这行命令走到的那一串解析器（顶层 → 子命令 → 子命令的子命令）。
+
+        多余参数的报错由顶层解析器发出，可是 `--from` 这种参数挂在 `import scan`
+        下面。指明是哪一个参数之前，得先把走过的子命令找出来。
+        """
+        parsers: list[argparse.ArgumentParser] = [self]
+        tokens = list(self._argv_seen)
+        current: argparse.ArgumentParser = self
+        while True:
+            sub = next(
+                (
+                    action
+                    for action in current._actions
+                    if isinstance(action, argparse._SubParsersAction)
+                ),
+                None,
+            )
+            if sub is None:
+                break
+            name = next((token for token in tokens if token in sub.choices), None)
+            if name is None:
+                break
+            current = sub.choices[name]
+            parsers.append(current)
+            tokens = tokens[tokens.index(name) + 1:]
+        return parsers
+
+    def _append_options_used(self) -> list[str]:
+        """这行命令里用过、且「可重复给」的参数（`action="append"`）。
+
+        `--from` 这类参数一次只收一个值，多给就得重复写；报错时指得出名字，
+        人才知道该重复哪一个。同时用了两个就不猜，宁可不提。
+        """
+        used = set(self._argv_seen)
+        names: list[str] = []
+        for parser in self._command_parsers():
+            for action in parser._actions:
+                if not isinstance(action, argparse._AppendAction):
+                    continue
+                for option in action.option_strings:
+                    if option in used and option not in names:
+                        names.append(option)
+        return names
+
     def explain(self, message: str) -> str:
-        """报错正文：先翻译，再按「有没有空字符串」补一句。"""
+        """报错正文：先翻译，再按「空字符串 / 多给的路径」补一句。"""
         text = str(message)
         body = translate(text)
         positions = self._empty_positions()
@@ -142,6 +224,11 @@ class ChineseArgumentParser(argparse.ArgumentParser):
             tail = text[len(UNRECOGNIZED_PREFIX):].strip()
             if not tail:
                 return empty_token_sentence(positions)
+            paths = [token for token in tail.split() if looks_like_path(token)]
+            flags = self._append_options_used()
+            if len(paths) == len(tail.split()) and len(flags) == 1:
+                hint = repeated_flag_sentence(paths, flags[0])
+                body = f"{body}（{hint}）"
         if positions:
             spots = "、".join(f"第 {index + 1}" for index in positions)
             return f"{body}（这行命令里{spots}个参数是空字符串，也可能就是它）"

@@ -4483,9 +4483,20 @@ def main() -> int:
         description="扫描规则文件，输出候选与库内查重线索，不写任何文件",
     )
     import_scan_parser.add_argument(
-        "--from", dest="sources", action="append", type=Path, default=[]
+        "--from",
+        dest="sources",
+        action="append",
+        type=Path,
+        default=[],
+        help=(
+            "要扫的文件或目录；一次只收一个，给多个就重复写"
+            "（--from A --from B）。不给就扫当前目录"
+        ),
     )
-    import_scan_parser.add_argument("--project")
+    import_scan_parser.add_argument(
+        "--project",
+        help="只跟这个项目下的判断查重；不给就按全局范围查（认得出这个目录属于哪个项目时自动按项目）",
+    )
     import_scan_parser.add_argument(
         "--out",
         type=Path,
