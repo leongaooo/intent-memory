@@ -226,7 +226,7 @@ intent learn --statement "The order list shows 50 rows per page" \
   --reference "2026-12-25 conversation" --quote "keep the order list at 50"
 ```
 
-`--when` and `--except` repeat. Leave out the reason, a condition, an exception or the quote and it names the missing piece and stops — filling those in for you would be making the decision for you. When it lands, it prints the next command, with the project id already in it.
+`--when` and `--except` repeat. Leave out the reason, a condition, an exception or the quote and it names the missing piece and stops — filling those in for you would be making the decision for you. **An empty list does not count as filled in**: even a rule with no conditions needs its scope and its non-applicable cases written down, or it gets executed as a bare order. `import apply` names the gap in each candidate separately (including "empty list is not the same as not filled in"), writes nothing, and leaves the store untouched. When it lands, it prints the next command, with the project id already in it.
 
 ## In CI: stop the PR that quietly reverts a settled call
 

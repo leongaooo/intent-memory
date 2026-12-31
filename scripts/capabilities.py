@@ -21,29 +21,115 @@ DETAILS = {
 }
 
 
+
+FIELD_HELP = {
+    "asset.id": ("资产 id", "小写字母、数字和连字符，例：shelf-count"),
+    "use.id": ("使用记录 id", "小写字母、数字和连字符，例：use-shelf-count"),
+    "id": ("id", "小写字母、数字和连字符"),
+    "project_id": (
+        "项目 id",
+        "必须是已经登记过的项目 id（登记用 intent project），例：shop",
+    ),
+    "source": (
+        "原话出处",
+        "一个对象，reference 写这句话从哪来，quote 写本人当时那句原话",
+    ),
+    "reference": ("原话出处", "这句话从哪来，例：2026-12-29 盘货复盘"),
+    "quote": ("本人原话", "他当时说的那一句，照抄，别改写"),
+    "statement": (
+        "一句话结论",
+        "一句能当要求读的话，例：盘货时 shelf 计数差一位，要按层回数",
+    ),
+    "authoritative_ref": (
+        "以哪份文件为准",
+        "仓库里的路径，例：src/order-columns.ts",
+    ),
+    "conditions": ("什么情况下适用", "一条一句，例：盘点货架"),
+    "exclusions": ("什么情况下不适用", "一条一句，例：小件混放时先分清再数"),
+    "keywords": ("检索关键词", "别人会拿来搜的词，例：盘货、货架"),
+    "evidence": ("证据", "能回看的东西，例：2026-12-29 盘货差一位的复盘"),
+    "recorded_at": ("记录时间", "这一栏由工具自己填（ISO 时间），别手写"),
+    "history.recorded_at": ("历史记录时间", "这一栏由工具自己填（ISO 时间），别手写"),
+    "retrieved_asset_ids": ("挑了哪些资产", "资产 id 的列表，例：shelf-count"),
+    "used_asset_ids": ("真用了哪些资产", "资产 id 的列表，且必须是 active 的资产"),
+    "asset": ("资产全文", "history 里存的是资产当时那份全文"),
+    "details": (
+        "形态专属细节",
+        "按 kind 填：module 要 reuse_points + interface；"
+        "pitfall 要 triggers + prechecks + recovery；workflow 要 steps + acceptance",
+    ),
+    "reuse_points": ("可复用的点", "一条一句，例：列定义工厂"),
+    "interface": ("接口长什么样", "例：createColumns(orderState)"),
+    "triggers": ("什么时候会踩", "一条一句，例：货架层数×每层数直接相乘"),
+    "prechecks": ("动手前先核什么", "一条一句，例：先核每层实放数"),
+    "recovery": ("踩了怎么回来", "例：按层回数，差一位就重盘那一层"),
+    "steps": ("步骤", "按顺序一条一句"),
+    "acceptance": ("怎么算做完", "一条一句，能验证的"),
+    "kind": ("资产形态", "module / pitfall / workflow 三种之一"),
+    "status": ("状态", "candidate 刚存下的候选 / active 能被挑出来 / retired 退役"),
+    "scope": ("适用范围", "global 哪个项目都能用 / project 只给一个项目用"),
+}
+FIELD_HELP_FALLBACK = "这一栏该填什么还没写进说明；先用 intent asset-save --example 拿一份填满的样子，照着这一栏改。"
+
+
+def field_help(name: object) -> tuple[str, str]:
+    """栏名 → （人话栏名，这一栏填什么）；认不出来就带着原名，别静默成一句空话。"""
+    key = str(name)
+    for candidate in (key, key.split(".")[-1]):
+        if candidate in FIELD_HELP:
+            return FIELD_HELP[candidate]
+    return ("「" + key + "」", FIELD_HELP_FALLBACK)
+
+
+def shown(value: object) -> str:
+    """把写错的值原样带出来：空串说「（空）」，类型不对说类型名，不崩。"""
+    if isinstance(value, str):
+        return value if value.strip() else "（空）"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    return "（" + type(value).__name__ + "）"
+
+
 def _text(value: object, name: str) -> None:
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Missing non-empty text: {name}")
+        label, what = field_help(name)
+        raise ValueError(f"缺「{label}」这一栏：不能是空的。{what}")
 
 
 def _identifier(value: object, name: str) -> None:
     if not isinstance(value, str) or not re.fullmatch(
         r"[a-z0-9][a-z0-9-]{0,95}", value
     ):
-        raise ValueError(f"Invalid {name}")
+        label, what = field_help(name)
+        raise ValueError(
+            f"「{label}」不是合法 id：「{shown(value)}」。"
+            "只收小写字母、数字和连字符，最长 96 位，不能以连字符开头或结尾。"
+            f"{what}"
+        )
 
 
 def _texts(value: object, name: str, *, allow_empty: bool = False) -> None:
     """空列表和「给错了类型」是两件不同的事：前者是没想好，后者是格式不对。"""
+    label, what = field_help(name)
     if not isinstance(value, list):
-        tail = " (may be empty: [])" if allow_empty else ""
-        raise ValueError(f"{name} must be a list of text{tail}")
+        allowed = "，没有就先空着写 []" if allow_empty else "，至少一条"
+        raise ValueError(
+            f"「{label}」要给一列表（[] 里放文字{allowed}），"
+            f"现在给的是 {shown(value)}。{what}"
+        )
     if not value and not allow_empty:
-        raise ValueError(f"{name} is empty: give at least one entry")
+        raise ValueError(
+            f"「{label}」是空列表：这一栏必填，至少要写一条。{what}\n"
+            "  空列表和「类型写错了」是两件事：前者是还没想清边界，后者是格式不对，"
+            "别只把格式改对就当填了。"
+        )
     for item in value:
         _text(item, name)
-    if len(value) != len(set(value)):
-        raise ValueError(f"Duplicate {name}")
+    repeated = sorted({item for item in value if value.count(item) > 1})
+    if repeated:
+        raise ValueError(
+            f"「{label}」里有重复条目：{'、'.join(repeated)}。同一件事只写一次。"
+        )
 
 
 def _collect(errors: list[str], check) -> None:
@@ -67,21 +153,35 @@ def _report(errors: list[str]) -> None:
 
 def _source(value: object) -> None:
     if not isinstance(value, dict):
-        raise ValueError("source must be an object")
+        raise ValueError(
+            "「原话出处」要给一个对象，两栏都填："
+            '{"reference": "这句话从哪来（例：2026-12-29 盘货复盘）", '
+            '"quote": "本人当时说的那句原话"}'
+        )
     for field in ("reference", "quote"):
         _text(value.get(field), f"source.{field}")
 
 
 def _scope(value: dict, projects: dict | None) -> None:
-    if value.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
-    if value["scope"] == "global":
+    scope = value.get("scope")
+    if scope not in {"global", "project"}:
+        raise ValueError(
+            "「适用范围」(scope) 只有两种：global（哪个项目都能用）或 "
+            f"project（只给一个项目用），现在给的是「{shown(scope)}」。"
+        )
+    if scope == "global":
         if value.get("project_id") is not None:
-            raise ValueError("Global asset/use cannot carry project_id")
+            raise ValueError(
+                "scope 写了 global，就不能再带 project_id："
+                "要么去掉这一栏，要么把 scope 改成 project 并填上项目 id。"
+            )
         return
     _identifier(value.get("project_id"), "project_id")
     if projects is not None and value["project_id"] not in projects:
-        raise ValueError("Unknown capability project")
+        raise ValueError(
+            f"这个项目 id 在库里找不到：「{shown(value.get('project_id'))}」。"
+            "scope 是 project 时，project_id 必须是已经登记过的项目 id（登记用 intent project）。"
+        )
 
 
 def validate_asset(asset: dict, projects: dict | None = None) -> None:
@@ -90,9 +190,15 @@ def validate_asset(asset: dict, projects: dict | None = None) -> None:
     一次把该说的都说清：`asset-save` 的契约有九个必填字段，改一处报一处，
     人就得来回交八趟才知道自己到底要写什么；缺的字段名一次给全，改一遍就够。
     """
-    if not isinstance(asset, dict) or asset.get("kind") not in KINDS:
+    if not isinstance(asset, dict):
         raise ValueError(
-            "Unknown capability kind: use " + " / ".join(sorted(KINDS))
+            "一份资产要是对象（用 intent asset-save --example 拿一份填满的样子）。"
+        )
+    if asset.get("kind") not in KINDS:
+        raise ValueError(
+            "「资产形态」(kind) 只有 "
+            + " / ".join(sorted(KINDS))
+            + f" 三种，现在给的是「{shown(asset.get('kind'))}」。"
         )
     errors: list[str] = []
     _collect(errors, lambda: _identifier(asset.get("id"), "asset.id"))
@@ -100,7 +206,10 @@ def validate_asset(asset: dict, projects: dict | None = None) -> None:
     if asset.get("status") not in STATUSES:
         _add(
             errors,
-            "Invalid capability status: use " + " / ".join(sorted(STATUSES)),
+            "「状态」(status) 只有 "
+            + " / ".join(sorted(STATUSES))
+            + f" 三种，现在给的是「{shown(asset.get('status'))}」。"
+            "candidate 是刚存下的候选，active 才是能被 assets / brief 挑出来的。",
         )
     for field in ("statement", "authoritative_ref"):
         _collect(errors, lambda field=field: _text(asset.get(field), field))
@@ -110,10 +219,19 @@ def validate_asset(asset: dict, projects: dict | None = None) -> None:
     evidence = asset.get("evidence")
     _collect(errors, lambda: _texts(evidence, "evidence", allow_empty=True))
     if asset.get("status") == "active" and isinstance(evidence, list) and not evidence:
-        _add(errors, "Active capability requires evidence")
+        _add(
+            errors,
+            "status 写了 active 就必须有证据：至少一条能回看的东西"
+            "（跑过的测试、复盘日期、线上记录）。candidate 阶段可以先空着。",
+        )
     details = asset.get("details")
     if not isinstance(details, dict):
-        _add(errors, "details must be an object")
+        _add(
+            errors,
+            "「details」要给一个对象，按 kind 填：module 要 reuse_points + interface；"
+            "pitfall 要 triggers + prechecks + recovery；"
+            "workflow 要 steps + acceptance。",
+        )
     else:
         for field, field_type in DETAILS[asset["kind"]].items():
             if field_type is list:
@@ -140,20 +258,31 @@ def _asset_map(catalog: dict) -> dict:
 def validate_use(usage: dict, catalog: dict, projects: dict | None = None) -> None:
     """历史使用可指向现已退役资产；新使用的有效状态在规划时检查。"""
     if not isinstance(usage, dict):
-        raise ValueError("Capability use must be an object")
+        raise ValueError(
+            "一条使用记录要是对象（intent asset-use --example 打出来的那份，照着换内容）。"
+        )
     errors: list[str] = []
     _collect(errors, lambda: _identifier(usage.get("id"), "use.id"))
     _collect(errors, lambda: _scope(usage, projects))
     _collect(errors, lambda: _source(usage.get("source")))
     result = usage.get("result")
     if result not in {"unknown", "verified", "corrected"}:
-        _add(errors, "Invalid capability result: use unknown / verified / corrected")
+        _add(
+            errors,
+            "「这次用得怎么样」(result) 只有三种：verified（照它做对了）/ "
+            "corrected（被纠正了）/ unknown（还没确认），"
+            f"现在给的是「{shown(result)}」。",
+        )
     evidence = usage.get("evidence")
     _collect(errors, lambda: _texts(evidence, "evidence", allow_empty=True))
     if result in {"verified", "corrected"} and not (
         isinstance(evidence, list) and evidence
     ):
-        _add(errors, "Verified/corrected use requires evidence")
+        _add(
+            errors,
+            "result 写了 verified 或 corrected 就得给证据：至少一条能回看的东西"
+            "（跑过的测试、复盘日期）。只有 unknown 才能空着。",
+        )
     assets = _asset_map(catalog)
     for field in ("retrieved_asset_ids", "used_asset_ids"):
         ids = usage.get(field)
@@ -161,44 +290,90 @@ def validate_use(usage: dict, catalog: dict, projects: dict | None = None) -> No
         if not isinstance(ids, list):
             continue
         for asset_id in ids:
+            label, _ = field_help(field)
             if asset_id not in assets:
-                _add(errors, f"{field} refers to unknown asset: {asset_id}")
+                _add(
+                    errors,
+                    f"「{label}」里的 id 在库里找不到：「{shown(asset_id)}」。"
+                    "先 intent assets 看现有资产 id。",
+                )
                 continue
             asset = assets[asset_id]
             if asset["scope"] == "project" and (
                 usage.get("scope") != "project"
                 or asset["project_id"] != usage.get("project_id")
             ):
-                _add(errors, f"{field} crosses project scope: {asset_id}")
+                _add(
+                    errors,
+                    f"「{label}」里的「{shown(asset_id)}」属于别的项目："
+                    "要么换成当前项目的资产，"
+                    "要么把这条使用记录登记在它自己的项目下。",
+                )
     _report(errors)
 
 
 def validate_catalog(catalog: dict, projects: dict | None = None) -> None:
     if not isinstance(catalog, dict) or catalog.get("schema_version") != 1:
-        raise ValueError("Unsupported capability schema; preserve data")
+        current = (
+            catalog.get("schema_version") if isinstance(catalog, dict) else catalog
+        )
+        raise ValueError(
+            "资产库的 schema_version 不是 1（现在是「"
+            + shown(current)
+            + "」）：这份文件是别的版本写的，别覆盖——"
+            "先备份 data/capabilities.json 再升级。"
+        )
     if type(catalog.get("revision")) is not int or catalog["revision"] < 0:
-        raise ValueError("Invalid capability revision")
+        raise ValueError(
+            "「revision」要是非负整数，现在是「"
+            + shown(catalog.get("revision"))
+            + "」：这一栏由工具自己加，别手改。"
+        )
     for field in ("assets", "history", "uses"):
         if not isinstance(catalog.get(field), list):
-            raise ValueError(f"Capability {field} must be a list")
+            raise ValueError(
+                "资产库里「"
+                + field
+                + "」要给列表（assets / history / uses 三个都是），现在是「"
+                + shown(catalog.get(field))
+                + "」。"
+            )
     for asset in catalog["assets"]:
         validate_asset(asset, projects)
     ids = [asset["id"] for asset in catalog["assets"]]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Duplicate capability ID")
+    repeated = sorted({item for item in ids if ids.count(item) > 1})
+    if repeated:
+        raise ValueError(
+            "资产 id 重复了：「"
+            + "、".join(repeated)
+            + "」在 assets 里出现了不止一次。同一个 id 只能有一份；"
+            "改旧的就走 upsert，别新增一份。"
+        )
     for entry in catalog["history"]:
         if not isinstance(entry, dict):
-            raise ValueError("Invalid capability history")
+            raise ValueError(
+                "history 里每一条都要是对象，形如 "
+                '{"asset": {…}, "recorded_at": "2026-12-29T00:00:00+00:00"}。'
+            )
         validate_asset(entry.get("asset"), projects)
         _text(entry.get("recorded_at"), "history.recorded_at")
         if entry["asset"]["id"] not in ids:
-            raise ValueError("Orphan capability history")
+            raise ValueError(
+                "history 里有一条指向的资产 id「"
+                + shown(entry["asset"]["id"])
+                + "」在 assets 里已经没有了：历史不能指向不存在的资产。"
+            )
     use_ids = []
     for usage in catalog["uses"]:
         validate_use(usage, catalog, projects)
         use_ids.append(usage["id"])
-    if len(use_ids) != len(set(use_ids)):
-        raise ValueError("Duplicate capability use ID")
+    repeated_uses = sorted({item for item in use_ids if use_ids.count(item) > 1})
+    if repeated_uses:
+        raise ValueError(
+            "使用记录 id 重复了：「"
+            + "、".join(repeated_uses)
+            + "」在 uses 里出现了不止一次。"
+        )
 
 
 def load_catalog(root: Path, projects: dict | None = None) -> dict:
@@ -215,7 +390,14 @@ def load_catalog(root: Path, projects: dict | None = None) -> dict:
 
 def _check_revision(catalog: dict, expected_revision: int) -> None:
     if type(expected_revision) is not int or expected_revision != catalog["revision"]:
-        raise ValueError("Capability revision conflict; reload and reassess")
+        raise ValueError(
+            "资产库的版本号对不上：你手上是「"
+            + shown(expected_revision)
+            + "」，库里现在是「"
+            + shown(catalog["revision"])
+            + "」。先 intent assets 重看现有资产，"
+            "再拿库里那个数当 --expected-revision 改一次。"
+        )
 
 
 def upsert_plan(
@@ -238,7 +420,9 @@ def upsert_plan(
         identity = ("kind", "scope", "project_id")
         if any(existing.get(field) != asset.get(field) for field in identity):
             raise ValueError(
-                "Capability identity/scope change requires a separate asset"
+                "同一个 id 的 kind / scope / project_id 不能改："
+                "要换形态、换范围、换项目就另建一份资产（换个 id），旧的那份留着——"
+                "否则它的历史与使用记录会对不上。"
             )
         previous = {
             key: value for key, value in existing.items() if key != "recorded_at"
@@ -281,7 +465,13 @@ def select_assets(
     """透明词匹配；完整卡片不截断，超预算延后并告知调用方。"""
     validate_catalog(catalog)
     if type(limit) is not int or limit < 1 or type(budget) is not int or budget < 1:
-        raise ValueError("Capability limit and budget must be positive integers")
+        raise ValueError(
+            "limit 与 budget 都要是正整数（现在 limit="
+            + shown(limit)
+            + "、budget="
+            + shown(budget)
+            + "）：前者是挑几份出来，后者是给多少字。"
+        )
     query_terms = _terms(query)
     matches = []
     statuses = {"active", "candidate"} if include_candidates else {"active"}
@@ -347,12 +537,22 @@ def record_use_plan(
     if existing:
         prior = {key: value for key, value in existing.items() if key != "recorded_at"}
         if prior != payload:
-            raise ValueError("Capability use ID already has different content")
+            raise ValueError(
+                "这个使用记录 id 以前记过、内容却不一样：「"
+                + shown(usage["id"])
+                + "」。历史不能覆盖：要记新的就换个 id。"
+            )
         return result
     assets = _asset_map(catalog)
     for asset_id in usage["used_asset_ids"]:
         if assets[asset_id]["status"] != "active":
-            raise ValueError("Only active capabilities can be recorded as used")
+            raise ValueError(
+                "只有 active 的资产能记成「用上了」：「"
+                + shown(asset_id)
+                + "」现在是「"
+                + shown(assets[asset_id]["status"])
+                + "」。候选先改成 active 并补上证据，再记这次使用。"
+            )
     result["uses"].append({**payload, "recorded_at": recorded_at})
     result["revision"] += 1
     validate_catalog(result, projects)

@@ -74,13 +74,13 @@ class CapabilityErrorReportTest(unittest.TestCase):
 
     def test_empty_list_is_not_a_type_error(self) -> None:
         message = self.validate(exclusions=[])
-        self.assertIn("exclusions is empty", message)
-        self.assertNotIn("exclusions must be a list of text", message)
+        self.assertIn("「什么情况下不适用」是空列表", message)
+        self.assertNotIn("要给一列表", message)
 
     def test_wrong_type_still_says_list_of_text(self) -> None:
         message = self.validate(exclusions="无")
-        self.assertIn("exclusions must be a list of text", message)
-        self.assertNotIn("is empty", message)
+        self.assertIn("「什么情况下不适用」要给一列表", message)
+        self.assertNotIn("是空列表", message)
 
     def test_all_missing_fields_reported_once(self) -> None:
         message = self.validate(
@@ -88,7 +88,7 @@ class CapabilityErrorReportTest(unittest.TestCase):
             evidence=[],
             details={"triggers": ["t"], "prechecks": [], "recovery": ""},
         )
-        for name in ("authoritative_ref", "evidence", "details.prechecks", "details.recovery"):
+        for name in ("以哪份文件为准", "证据", "动手前先核什么", "踩了怎么回来"):
             self.assertIn(name, message)
         self.assertGreaterEqual(len(message.splitlines()), 4)
 
@@ -109,8 +109,8 @@ class CapabilityErrorReportTest(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             capabilities.validate_use(usage, catalog, self.projects)
         message = str(caught.exception)
-        self.assertIn("Verified/corrected use requires evidence", message)
-        self.assertIn("used_asset_ids refers to unknown asset: nope", message)
+        self.assertIn("result 写了 verified 或 corrected 就得给证据", message)
+        self.assertIn("「真用了哪些资产」里的 id 在库里找不到：「nope」", message)
 
     def test_status_lists_the_candidates(self) -> None:
         message = self.validate(status="passed")
@@ -153,9 +153,9 @@ class CapabilitySaveWordingTest(unittest.TestCase):
         asset["details"]["prechecks"] = []
         result = self.save(asset)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("exclusions is empty", result.stderr)
-        self.assertIn("details.prechecks is empty", result.stderr)
-        self.assertNotIn("must be a list of text", result.stderr)
+        self.assertIn("「什么情况下不适用」是空列表", result.stderr)
+        self.assertIn("「动手前先核什么」是空列表", result.stderr)
+        self.assertNotIn("要给一列表", result.stderr)
 
     def test_save_still_accepts_a_full_asset(self) -> None:
         result = self.save(ASSET)

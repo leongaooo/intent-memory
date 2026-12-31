@@ -46,7 +46,7 @@ assessment 字段：
 
 ## 怎样逐渐改进
 
-brief/assess 从已提交 assessment 自动生成 collection_focus：有结果记录的任务数、失败环节频数及相关判断。brief 仅在相同词匹配分数间，给曾被纠正的判断有限优先级；不把不相关判断塞进来，也不改用户偏好或范围。
+brief/assess 从已提交 assessment 自动生成 collection_focus：有结果记录的任务数、失败环节频数及相关判断。brief 仅在相同词匹配分数间，给曾被纠正的判断有限优先级，并把次数写在条目上（JSON 是 corrected_times，hook 文本是〔已被纠正 N 次，先核对再用〕）——排序依据要能被读的人看见，否则被纠正过的判断排到第一，会被当成首选照做；不把不相关判断塞进来，也不改用户偏好或范围。
 
 由失败环节决定下一步：entry 修接入、retrieval 改查询词与遗漏检查、understanding 重核原话、scope 收窄适用范围、execution 修实现/共享组件、verification 修验收样例，unknown 先调查。不要对执行或验收失败再追加同义偏好。摘要改写必须保留关键条件、例外和来源；执行者产生的策略建议保持候选，修改程序/宿主按现有授权实施。
 

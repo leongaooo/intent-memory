@@ -173,93 +173,229 @@ def json_bytes(value: dict) -> bytes:
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
+# 栏名 →（中文名，这一栏该填什么）。报错必须让人知道改哪一栏、照着填什么：
+# 只回 "Missing non-empty text: statement"，人得回代码里找 statement 是什么。
+FIELD_HELP = {
+    "authorization.source": ("授权来源", "填谁说的：「用户原话」，或出处如「README」「评审意见」。"),
+    "authorization.quote": ("授权原话", "填人当时说的那一句，照抄不改写，比如「导出别分页」。"),
+    "statement": ("判断本身", "填一句能被执行的要求，不是话题，比如「导出按 500 条分页」。"),
+    "reference": ("来源标号", "填这条来自哪：事件或文档的标识，比如「chat-2026-12-31」。"),
+    "project_id": ("项目 id", "填项目短名，比如「dual-rail」。"),
+    "project ID": ("项目 id", "填项目短名，比如「dual-rail」。"),
+    "project.name": ("项目名", "填人看得懂的名字，中文可以，比如「双轨廓形测量」。"),
+    "project name": ("项目名", "填人看得懂的名字，中文可以，比如「双轨廓形测量」。"),
+    "project.intent": ("项目意图", "填一句话说这项目要干什么，比如「把轨面病害标出来给人复核」。"),
+    "project intent": ("项目意图", "填一句话说这项目要干什么，比如「把轨面病害标出来给人复核」。"),
+    "rule.id": ("判断 id", "填这条判断的短名，比如「r-export-paging」。"),
+    "item ID": ("条目 id", "填判断 id 或事件 id，比如「r-export-paging」。"),
+    "event_id": ("事件 id", "填形如「e-3f2a91c4」的事件 id。"),
+    "event ID": ("事件 id", "填形如「e-3f2a91c4」的事件 id。"),
+    "applied event ID": ("已写入的事件 id", "填形如「e-3f2a91c4」的事件 id。"),
+    "required event ID": ("要处理的事件 id", "填形如「e-3f2a91c4」的事件 id。"),
+    "decision": ("结论", "填人照着做的判断，比如「删除数据前先备份」。"),
+    "condition": ("条件", "填什么时候适用，比如「改 data/state.json 时」。"),
+    "exclusion": ("例外", "填什么时候不适用，比如「只读查看时」。"),
+    "reason": ("理由", "填为什么这么定，一句话，别把结论再抄一遍。"),
+    "evidence": ("证据", "填证据的标识，比如「gate_bench.py 输出」或一个事件 id。"),
+    "feedback_event_ids": ("反馈事件 id", "填形如「e-3f2a91c4」的事件 id，得先 record 再 outcome。"),
+    "retrieved_rule_ids": ("检索到的判断 id", "填形如「r-export-paging」的判断 id。"),
+    "used_rule_ids": ("用上的判断 id", "填形如「r-export-paging」的判断 id。"),
+    "affected_rule_ids": ("受影响的判断 id", "填形如「r-export-paging」的判断 id。"),
+}
+
+FIELD_HELP_FALLBACK = "填这一栏对应的值，先看一份填满的样子：intent learn --example。"
+
+
+def field_help(name: str) -> tuple[str, str]:
+    return FIELD_HELP.get(name, (name, FIELD_HELP_FALLBACK))
+
+
 def require_text(value: object, name: str) -> None:
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Missing non-empty text: {name}")
+        label, what = field_help(name)
+        raise ValueError(f"缺「{label}」这一栏：不能是空的。{what}")
 
 
 def require_id(value: object, name: str) -> None:
     if not isinstance(value, str) or not re.fullmatch(
         r"[a-z0-9][a-z0-9-]{0,95}", value
     ):
-        raise ValueError(f"Invalid {name}; use lowercase letters, numbers and hyphens")
+        label, what = field_help(name)
+        if isinstance(value, str):
+            shown = value if value.strip() else "（空）"
+        else:
+            shown = f"（{type(value).__name__}）"
+        raise ValueError(
+            f"「{label}」不是合法 id：「{shown}」。"
+            "只收小写字母、数字和连字符，最长 96 位，不能以连字符开头或结尾。"
+            f"{what}"
+        )
+
+
+EVENT_KIND_NAMES = " / ".join(sorted(KINDS))
+SOURCE_TYPE_HELP = (
+    "explicit_user（本人原话，只有它能置为 active） / observed（看到的） / inferred（推断的）"
+)
+
+
+def _said(value: object) -> str:
+    """把写错的那个值原样说出来；压根没给就直说没给。"""
+    if value is None:
+        return "（没给）"
+    if isinstance(value, str):
+        return f"「{value}」"
+    return f"「{value!r}」"
+
+
+def _require_ref_id(value: object, label: str, flag: str) -> None:
+    """事件里引用另一个 id：说清是哪一处、写错的值是什么、这个 flag 收什么。"""
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,95}", value):
+        raise ValueError(
+            f"{label} {_said(value)} 不能当 id：{flag} 只能填小写字母、数字和连字符，且以字母或数字开头"
+        )
 
 
 def validate_event(event: dict) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
-    if event.get("kind") not in KINDS:
-        raise ValueError("Unknown event kind")
-    if event.get("operation", "upsert") not in {"upsert", "withdraw"}:
-        raise ValueError("Unknown operation")
-    if event.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
-    if event["scope"] == "project":
-        require_id(event.get("project_id"), "project_id")
+    kind = event.get("kind")
+    if kind not in KINDS:
+        raise ValueError(
+            f"事件形态 {_said(kind)} 不是这六种之一：{EVENT_KIND_NAMES}\n"
+            "  看一份填满的样子：intent learn --example"
+        )
+    operation = event.get("operation", "upsert")
+    if operation not in {"upsert", "withdraw"}:
+        raise ValueError(
+            f"operation {_said(operation)} 只有两种："
+            "upsert（新增或改一条判断）、withdraw（撤下已有的判断）"
+        )
+    scope = event.get("scope")
+    if scope not in {"global", "project"}:
+        raise ValueError(
+            f"scope {_said(scope)} 只有两种："
+            "global（跨项目都算）、project（只算某个项目，要同时给 --project）"
+        )
+    if scope == "project":
+        _require_ref_id(event.get("project_id"), "项目 id", "--project")
     elif event.get("project_id") is not None:
-        raise ValueError("Global event cannot carry project_id")
-    if event["kind"] == "project-decision" and event["scope"] != "project":
-        raise ValueError("Project decision must stay project-scoped")
-    for name in ("statement", "reason"):
-        require_text(event.get(name), name)
-    for name in ("conditions", "exclusions"):
+        raise ValueError(
+            f"scope=global 的事件不能带项目 id（现在带了 {_said(event['project_id'])}）："
+            "要么把 scope 改成 project，要么把项目 id 去掉"
+        )
+    if kind == "project-decision" and scope != "project":
+        raise ValueError(
+            "project-decision（改某个项目怎么做的判断）必须落在项目下："
+            "加 --project <项目 id>，别用 --scope global"
+        )
+    for name, flag in (("statement", "--statement"), ("reason", "--reason")):
+        if not isinstance(event.get(name), str) or not event[name].strip():
+            raise ValueError(f"{flag} 不能是空的：这一句写不出来，说明这次还不该记")
+    for name, flag, gloss in (
+        ("conditions", "--when", "什么情况下成立"),
+        ("exclusions", "--except", "什么情况下不适用"),
+    ):
         if not isinstance(event.get(name), list) or not event[name]:
-            raise ValueError(f"{name} must be a non-empty list")
+            raise ValueError(f"{flag} 至少要一条：{gloss}（可以给多次）")
         for item in event[name]:
-            require_text(item, name)
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(f"{flag} 里有空的一条：{gloss}，把那一句话补上")
     source = event.get("source")
-    if not isinstance(source, dict) or source.get("type") not in {
+    source_type = source.get("type") if isinstance(source, dict) else source
+    if not isinstance(source, dict) or source_type not in {
         "explicit_user",
         "observed",
         "inferred",
     }:
-        raise ValueError("Unknown source type")
-    require_text(source.get("reference"), "source.reference")
-    require_text(source.get("quote"), "source.quote")
-    if event.get("status", "candidate") not in {"active", "candidate"}:
-        raise ValueError("Event status must be active or candidate")
-    if event.get("status") == "active" and source["type"] != "explicit_user":
-        raise ValueError("Observed or inferred evidence cannot become active")
-    for name in ("target", "supersedes"):
+        raise ValueError(
+            f"来源类型 {_said(source_type)} 只有三种：{SOURCE_TYPE_HELP}\n"
+            '  例：--source explicit_user --quote "本人的原话，照抄"'
+        )
+    if not isinstance(source.get("reference"), str) or not source["reference"].strip():
+        raise ValueError("--source 不能是空的：写清这句话从哪来（哪天哪次对话、哪份文档）")
+    if not isinstance(source.get("quote"), str) or not source["quote"].strip():
+        raise ValueError("--quote 不能是空的：把本人的原话照抄进来，不要改写")
+    status = event.get("status", "candidate")
+    if status not in {"active", "candidate"}:
+        raise ValueError(
+            f"状态 {_said(status)} 只有两种：active（已生效）、candidate（候选，等本人确认）"
+        )
+    if status == "active" and source["type"] != "explicit_user":
+        raise ValueError(
+            f"来源是 {_said(source['type'])} 的判断只能先记成 candidate："
+            "要 active，得本人原话（--source explicit_user 并给 --quote）"
+        )
+    for name, label, flag in (
+        ("target", "要撤下的判断 id", "--target"),
+        ("supersedes", "要取代的判断 id", "--supersedes"),
+    ):
         if event.get(name) is not None:
-            require_id(event[name], name)
-    if event.get("operation") == "withdraw":
-        require_id(event.get("target"), "target")
+            _require_ref_id(event[name], label, flag)
+    if operation == "withdraw":
+        _require_ref_id(event.get("target"), "要撤下的判断 id", "--target")
         if source["type"] != "explicit_user":
-            raise ValueError("Withdrawal requires explicit user evidence")
+            raise ValueError(
+                "撤下（withdraw）必须带本人原话：--quote 照抄原话，来源类型只能是 explicit_user"
+            )
         if event.get("supersedes"):
-            raise ValueError("Withdrawal cannot also supersede a rule")
+            raise ValueError(
+                "一条事件不能既撤下又取代：withdraw 只带 --target；"
+                "要换成新的，用 --supersedes 记一条新的"
+            )
     elif event.get("target"):
-        raise ValueError("target is only for withdrawal")
+        raise ValueError("--target 只在撤下时用（operation=withdraw）：要新增或改判断，别带 --target")
     if "assessment" in event:
         validate_assessment(event)
-    if event.get("supersedes") and event.get("status") != "active":
-        raise ValueError("A candidate cannot supersede an existing rule")
-    if (event.get("operation") == "withdraw" or event.get("supersedes")) and (
-        event["kind"] not in RULE_KINDS
-    ):
-        raise ValueError("Only decision events can retire a rule")
+    if event.get("supersedes") and status != "active":
+        raise ValueError(
+            "候选（candidate）不能取代已生效的判断：先把新的置为 active，或先撤下旧的"
+        )
+    if (operation == "withdraw" or event.get("supersedes")) and kind not in RULE_KINDS:
+        raise ValueError(
+            "只有三类判断能撤下或取代（"
+            + " / ".join(sorted(RULE_KINDS))
+            + f"）；{_said(kind)} 是事实类，不能拿去撤下判断"
+        )
 
 
 def validate_query(event: dict) -> None:
     """查重请求只需要一句原话：理由、条件、例外和状态都可以不带。"""
-    if event.get("kind") not in KINDS:
-        raise ValueError("Unknown event kind")
-    if event.get("scope") not in {"global", "project"}:
-        raise ValueError("scope must be global or project")
-    if event["scope"] == "project":
-        require_id(event.get("project_id"), "project_id")
+    kind = event.get("kind")
+    if kind not in KINDS:
+        raise ValueError(
+            f"事件形态 {_said(kind)} 不是这六种之一：{EVENT_KIND_NAMES}\n"
+            "  看一份填满的样子：intent learn --example"
+        )
+    scope = event.get("scope")
+    if scope not in {"global", "project"}:
+        raise ValueError(
+            f"scope {_said(scope)} 只有两种："
+            "global（跨项目都算）、project（只算某个项目，要同时给 --project）"
+        )
+    if scope == "project":
+        _require_ref_id(event.get("project_id"), "项目 id", "--project")
     elif event.get("project_id") is not None:
-        raise ValueError("Global event cannot carry project_id")
-    if event["kind"] == "project-decision" and event["scope"] != "project":
-        raise ValueError("Project decision must stay project-scoped")
-    require_text(event.get("statement"), "statement")
+        raise ValueError(
+            f"scope=global 的事件不能带项目 id（现在带了 {_said(event['project_id'])}）："
+            "要么把 scope 改成 project，要么把项目 id 去掉"
+        )
+    if kind == "project-decision" and scope != "project":
+        raise ValueError(
+            "project-decision（改某个项目怎么做的判断）必须落在项目下："
+            "加 --project <项目 id>，别用 --scope global"
+        )
+    if not isinstance(event.get("statement"), str) or not event["statement"].strip():
+        raise ValueError("--statement 不能是空的：查重要的是那一句判断本身")
     source = event.get("source")
-    if not isinstance(source, dict) or source.get("type") not in {
+    source_type = source.get("type") if isinstance(source, dict) else source
+    if not isinstance(source, dict) or source_type not in {
         "explicit_user",
         "observed",
         "inferred",
     }:
-        raise ValueError("Unknown source type")
+        raise ValueError(
+            f"来源类型 {_said(source_type)} 只有三种：{SOURCE_TYPE_HELP}\n"
+            '  例：--source explicit_user --quote "本人的原话，照抄"'
+        )
 
 
 def empty_state() -> dict:
@@ -275,21 +411,33 @@ def empty_state() -> dict:
 def validate_state(state: dict) -> None:
     """拒绝未知版本和不一致引用，防止损坏数据被静默重置。"""
     if state.get("schema_version") != SCHEMA_VERSION:
-        raise ValueError(
-            "Unsupported data schema; preserve data and migrate explicitly"
+        raise state_error(
+            f"data/state.json 的 schema_version 是 {state.get('schema_version')!r}，这份代码只认 {SCHEMA_VERSION}。",
+            "数据一个字没动：要么换回能读它的旧版本，要么按 docs 里的迁移说明升一次。",
         )
     if type(state.get("revision")) is not int or state["revision"] < 0:
-        raise ValueError("Invalid state revision")
+        raise state_error(
+            f"data/state.json 的 revision 不是非负整数（现在是 {state.get('revision')!r}）。\n"
+            "/ revision 每次写入 +1，是判断并发的版本号：手改成小数或字符串之后，后面的写入就判不了先后。"
+        )
     if not isinstance(state.get("projects"), dict):
-        raise ValueError("projects must be an object")
+        raise state_error(
+            f"data/state.json 的 projects 该是「项目 id → 项目」的对象，现在是 {type(state.get('projects')).__name__}。\n"
+            "/ 一个项目都没有时写 {}，写成 null 读不动。"
+        )
     for project_id, project in state["projects"].items():
         require_id(project_id, "project_id")
         for name in ("name", "intent"):
             require_text(project.get(name), f"project.{name}")
         if not isinstance(project.get("workspaces"), list):
-            raise ValueError("project.workspaces must be a list")
+            raise state_error(
+                f"data/state.json 里项目「{project_id}」的 workspaces 不是列表。\n"
+                "/ 它是这个项目认的目录：没有就给 []，别删这一栏。"
+            )
     if not isinstance(state.get("rules"), list):
-        raise ValueError("rules must be a list")
+        raise state_error(
+            f"data/state.json 的 rules 不是列表（现在是 {type(state.get('rules')).__name__}）。"
+        )
     ids = []
     for rule in state["rules"]:
         require_id(rule.get("id"), "rule.id")
@@ -304,23 +452,38 @@ def validate_state(state: dict) -> None:
         event["supersedes"] = None
         validate_event(event)
         if rule["kind"] not in RULE_KINDS:
-            raise ValueError(f"Non-decision event cannot become a rule: {rule['id']}")
+            raise state_error(
+                f"rule「{rule['id']}」的 kind 是 {rule['kind']!r}，不是判断类事件，不能当规则用。\n"
+                "/ 只有 decision / preference / boundary 这类能成为规则：改它的 kind，或把它从 rules 挪回 inbox。"
+            )
         if rule["status"] == "active" and rule["source"]["type"] != "explicit_user":
-            raise ValueError(f"Active rule lacks explicit user evidence: {rule['id']}")
+            raise state_error(
+                f"rule「{rule['id']}」是 active，但 source.type 是 {rule['source']['type']!r}，不是 explicit_user。\n"
+                "/ active 表示「本人明确说过」：观察到的、推出来的只能留 candidate。改成 candidate，或补上本人的原话。"
+            )
         if rule["scope"] == "project" and rule["project_id"] not in state["projects"]:
-            raise ValueError(
-                f"Rule refers to unknown project: {rule['id']} → {rule['project_id']}"
+            raise state_error(
+                f"rule「{rule['id']}」指向的项目「{rule['project_id']}」不在 projects 里。\n"
+                "/ 项目名被改过或删过：要么把项目补回 projects，要么把这条判断挪到已有项目或改成全局。"
             )
     if len(ids) != len(set(ids)):
-        raise ValueError("Duplicate rule ID")
+        dup = next(i for i in ids if ids.count(i) > 1)
+        raise state_error(
+            f"data/state.json 里有重复的 rule id：「{dup}」（{ids.count(dup)} 条）。\n"
+            "/ 同一 id 只能有一条判断：留最新那条，另一条的 superseded_by 指向它。"
+        )
     for rule in state["rules"]:
         if rule.get("superseded_by") and rule["superseded_by"] not in ids:
-            raise ValueError(
-                f"Broken superseded_by reference: {rule['id']} → {rule['superseded_by']}"
+            raise state_error(
+                f"rule「{rule['id']}」的 superseded_by 指向「{rule['superseded_by']}」，但库里没有这个 id。\n"
+                "/ 它标记「这条已被哪条取代」：指向要写成现存规则的 id；没有取代关系就删掉这一栏。"
             )
     applied = state.get("applied_events")
     if not isinstance(applied, list) or len(applied) != len(set(applied)):
-        raise ValueError("Invalid applied_events")
+        raise state_error(
+            "data/state.json 的 applied_events 不是「已写进去的事件 id」列表，或里面有重复。\n"
+            "/ 它是审计账：只增不改。对不上时按事件重放：intent check --repair。",
+        )
     for event_id in applied:
         require_id(event_id, "applied event ID")
 
@@ -708,7 +871,7 @@ def read_events(root: Path, state: dict) -> list[dict]:
         event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
         validate_event(event)
         if event.get("event_id") != event_id:
-            raise ValueError("Event filename and ID disagree")
+            raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
         events.append(event)
     return events
 
@@ -730,16 +893,23 @@ def collection_focus(events: list[dict], project_id: str | None) -> dict:
             tuple(sorted(event["assessment"]["feedback_event_ids"])),
         ): event
         for event in events
-        if event.get("project_id") == project_id
-        and event.get("assessment", {}).get("result") == "corrected"
+        if event.get("assessment", {}).get("result") == "corrected"
+        and (
+            event.get("project_id") == project_id
+            # 全局判断在任何项目视图里都会出现在 brief 的规则里，它的纠正也得跟着出现，
+            # 否则那张卡片永远没有前科。但全局纠正不混进这个项目的失败频数。
+            or (project_id is not None and event.get("project_id") is None)
+        )
     }
     for event in corrections.values():
         assessment = event["assessment"]
-        stage = assessment["failure_stage"]
-        stages[stage] = stages.get(stage, 0) + 1
         # 采用过不等于导致这次纠正；只调整已明确关联的判断。
         for rule_id in assessment.get("affected_rule_ids", []):
             corrected_rules[rule_id] = corrected_rules.get(rule_id, 0) + 1
+        if project_id is not None and event.get("project_id") is None:
+            continue
+        stage = assessment["failure_stage"]
+        stages[stage] = stages.get(stage, 0) + 1
     return {
         "measured_applications": len(latest),
         "failure_stages": stages,
@@ -839,9 +1009,14 @@ def scan_project(
     return None, ""
 
 
-def rule_card(rule: dict) -> dict:
-    """摘要保留完整判断、条件和例外；原因及原话通过 show 按需展开。"""
-    return {
+def rule_card(rule: dict, corrected_times: int = 0) -> dict:
+    """摘要保留完整判断、条件和例外；原因及原话通过 show 按需展开。
+
+    corrected_times 只在 >0 时出现：这条判断被明确纠正过几次。它同时也是 brief
+    同分排序的依据——算出来却不说，读的人看到被纠正过的判断排在第一位，会当成
+    首选要求照做，而那正是已经被否掉的口径。零次的判断输出与以前完全一致。
+    """
+    card = {
         "id": rule["id"],
         "kind": rule.get("kind") or "unknown",
         "scope": rule.get("project_id") or "global",
@@ -849,6 +1024,9 @@ def rule_card(rule: dict) -> dict:
         "conditions": rule["conditions"],
         "exclusions": rule["exclusions"],
     }
+    if corrected_times > 0:
+        card["corrected_times"] = corrected_times
+    return card
 
 
 def candidate_hint(state: dict, query: str, project_id: str | None) -> dict | None:
@@ -923,10 +1101,14 @@ def build_brief(
             m["rule"]["id"],
         )
     )
+    def card(rule: dict) -> dict:
+        # 排序已经按纠正次数加权，卡片上必须能看见这个数，否则顺序像在随机挑。
+        return rule_card(rule, focus["corrected_rules"].get(rule["id"], 0))
+
     result = {
         "revision": state["revision"],
         "project_id": project_id,
-        "rules": [rule_card(r) for r in globals_],
+        "rules": [card(r) for r in globals_],
         "collection_focus": {
             "measured_applications": focus["measured_applications"],
             "failure_stages": focus["failure_stages"],
@@ -947,7 +1129,7 @@ def build_brief(
             stop_reason = "limit" if selected < len(matches) else None
             break
         candidate = deepcopy(result)
-        candidate["rules"].append(rule_card(match["rule"]))
+        candidate["rules"].append(card(match["rule"]))
         candidate["deferred_count"] -= 1
         candidate["needs_expansion"] = candidate["deferred_count"] > 0
         if encoded_size(candidate) > budget:
@@ -1091,6 +1273,45 @@ class StoreCheckError(ValueError):
     def __init__(self, message: str, next_step: str):
         super().__init__(message)
         self.next_step = next_step
+
+
+STATE_HELP = (
+    "数据没动。最近的备份在 data/backups/：挑一份覆盖回 data/state.json 就能回到写坏之前；"
+    "能按事件重放的库，用 intent check --repair 重建规则（会先备份）。"
+)
+
+
+def state_error(message: str, help_text: str = STATE_HELP) -> "StoreCheckError":
+    """库里的数据自相矛盾时：第一句说哪一块、值是什么，第二行给自救办法。
+
+    为啥要带：这段被 load_state 调用，check 会把 next_step 抽出来单独显示；
+    以前只回一句 "projects must be an object"，人不知道是哪个文件哪一栏，
+    也不知道该改还是该从备份覆盖。
+    """
+    return StoreCheckError(
+        f"{message}\n/ {help_text}" if help_text else message, help_text
+    )
+
+
+def revision_conflict_message(current: int, expected: int, retry: str) -> str:
+    """版本对不上时，说清库里是多少、手上是多少、下一步敲什么。"""
+    return (
+        f"库的 revision 已经是 {current}，你这次带的是 {expected}：中间有人写过"
+        f"（另一次 learn/project、另一个终端、或 check --repair），版本号没对上。\n"
+        f"/ 这是防覆盖，不是错：你那一步没落库，事件还留在 inbox 里，不用重敲内容。\n"
+        f"/ 下一步：{retry}"
+    )
+
+
+def filename_mismatch_message(filename: str, inside: object, want: str) -> str:
+    """事件文件名与里面写的 event_id 对不上：报出两边真值，给两条改法。"""
+    return (
+        f"事件文件名和里面的 event_id 对不上：文件叫「{filename}」，"
+        f"里面写的是 {inside!r}，按文件名该是「{want}」。\n"
+        "/ 文件名去掉 .json 就是 event_id，两边必须一模一样；对不上时我分不清该信哪边，索性不写。\n"
+        f"/ 改法（挑一条）：把文件名改成「{want}.json」；或把 JSON 里的 \"event_id\" 改成「{want}」。"
+    )
+
 
 
 def missing_item_message(
@@ -1308,10 +1529,17 @@ def authorize(root: Path) -> None:
 def set_authorization(root: Path, source: str | None, quote: str | None) -> dict:
     """打开写入授权：来源和原话缺一不可，其余字段原样保留。"""
     # 缺参数时报出的是两个 flag，不是内部字段名——第一次用的人只看得懂前者。
-    if not (source or "").strip() or not (quote or "").strip():
+    missing = [
+        flag
+        for flag, value in (("--source", source), ("--quote", quote))
+        if not (value or "").strip()
+    ]
+    if missing:
         raise ValueError(
-            "authorize needs both --source and --quote: the source says where "
-            "the words came from, the quote is what the person actually said."
+            f"授权缺 {'、'.join(missing)}：这两样得一起给，缺一样写入就不开（这是产品红线，不代填）。\n"
+            "  --source 说这话从哪来，--quote 是本人当时说的那句原话。\n"
+            "  能直接抄的一条：\n"
+            f"  {authorize_command()}"
         )
     data = safe_path(root, root / "data")
     data.mkdir(parents=True, exist_ok=True)
@@ -1485,10 +1713,13 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event_id in state["applied_events"]:
             return {"revision": state["revision"], "already_applied": True}
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before applying")
+            raise ValueError(revision_conflict_message(
+                state["revision"], expected_revision,
+                "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 apply",
+            ))
         event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
         if event.get("event_id") != event_id:
-            raise ValueError("Event filename and ID disagree")
+            raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
         validate_feedback_sources(root, event)
         planned = plan_event(state, event)
         commit_state(root, planned)
@@ -1735,18 +1966,36 @@ def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
         )
     project_id = payload.get("project_id")
     accepted = [item for item in payload["candidates"] if item.get("accept") is True]
-    incomplete = [
-        item.get("index")
-        for item in accepted
-        if not str(item.get("reason") or "").strip()
-        or not item.get("conditions")
-        or not item.get("exclusions")
-    ]
+    incomplete: dict[tuple[str, ...], list[object]] = {}
+    for item in accepted:
+        gaps: list[str] = []
+        if not str(item.get("reason") or "").strip():
+            gaps.append("reason 是空的——一句话说清这条为什么这么定，别拿结论本身当理由")
+        if not item.get("conditions"):
+            gaps.append(
+                "conditions 是空列表（不是没填）——无条件规则也要写明适用范围，"
+                '比如 --when "所有用户可见文案"'
+            )
+        if not item.get("exclusions"):
+            gaps.append(
+                "exclusions 是空列表（不是没填）——写明什么情况下不该照这条做，"
+                '比如 --except "代码标识符、日志键名"'
+            )
+        if gaps:
+            incomplete.setdefault(tuple(gaps), []).append(item.get("index"))
     if incomplete:
+        blocks: list[str] = []
+        for gaps, indexes in incomplete.items():
+            # 缺的东西一样的候选并成一行：三条同缺时不该把同一句解释印三遍。
+            names = "、".join(str(index) for index in indexes)
+            blocks.append(
+                f"第 {names} 条\n" + "\n".join(f"  - {gap}" for gap in gaps)
+            )
         raise ValueError(
-            "重复拒绝：这些候选缺 reason / conditions / exclusions → "
-            + ", ".join(str(index) for index in incomplete)
-            + "。只有结论的规矩正是本工具拒绝入库的东西。"
+            "这些候选还不能入库，整批没写：只填了结论的规矩会被照着当命令执行，"
+            "所以入口一律拦住，不代填。\n"
+            + "\n".join(blocks)
+            + "\n改这一份候选文件再 apply；字段怎么填看一份实例：intent learn --example"
         )
     imported: list[dict] = []
     applied: list[dict] = []
@@ -1833,7 +2082,10 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         if expected is None:
             expected = state["revision"]
         if state["revision"] != expected:
-            raise ValueError("Revision conflict; reload before updating project")
+            raise ValueError(revision_conflict_message(
+                state["revision"], expected,
+                "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 project",
+            ))
         state["projects"][project_id] = {
             "name": args.name,
             "intent": args.intent,
@@ -2024,6 +2276,12 @@ def learn_from_flags(root: Path, args) -> dict:
 
     少任何一个必需字段都直接说缺什么，不代填、不猜：conditions 与 exclusions
     是这条规矩能不能在别处被误用的关键，替人补上就等于替人做决定。
+
+    项目缺失和字段缺失一起说完：两个门槛都在同一条命令行上，先让人补参数、
+    补完再告诉他库里还没项目，等于同一个坑让人撞两次。
+
+    --scope global 不给 --kind 时按 preference 记：全局判断本来就不该是
+    project-decision，拿默认值去撞 scope 校验只会回一句英文把人挡在门外。
     """
     missing = []
     if not (args.statement or "").strip():
@@ -2036,27 +2294,50 @@ def learn_from_flags(root: Path, args) -> dict:
         missing.append("--except（什么情况下不适用）")
     if not (args.quote or "").strip():
         missing.append("--quote（本人的原话，照抄不改写）")
-    if missing:
-        raise ValueError(
-            "learn 缺这些字段，不代填：" + "、".join(missing)
-            + "。先看一份填满的样子：intent learn --example"
-        )
     project_id = args.project
+    project_gap = ""
     if args.scope == "project" and not project_id:
         projects = sorted((load_state(root).get("projects") or {}))
         if not projects:
-            raise ValueError(
+            project_gap = (
                 "库里还没有项目，先登记一句："
                 "intent project --name <名字> --intent <这个项目要做什么>"
             )
-        if len(projects) > 1:
-            raise ValueError("库里有多个项目，用 --project 指定一个：" + "、".join(projects))
-        project_id = projects[0]
+        elif len(projects) > 1:
+            project_gap = "库里有多个项目，用 --project 指定一个：" + "、".join(projects)
+        else:
+            project_id = projects[0]
+    hint = ""
+    if missing and any(item.startswith(("--when", "--except")) for item in missing):
+        # 只在真缺条件/例外时解释：别的字段缺了还扯这两个，会让人以为它们也没填。
+        hint = (
+            "。空列表不算填了：无条件规则也要写清适用范围（--when）和不适用场景（--except），"
+            "这两样正是别人会不会误用这条判断的关键"
+        )
+    if missing and project_gap:
+        raise ValueError(
+            "learn 这一步现在缺两件事，一次说全：\n"
+            "  ①" + project_gap + "\n"
+            "  ②" + "、".join(missing) + hint
+            + "。先看一份填满的样子：intent learn --example"
+        )
+    if missing:
+        raise ValueError(
+            "learn 缺这些字段，不代填：" + "、".join(missing) + hint
+            + "。先看一份填满的样子：intent learn --example"
+        )
+    if project_gap:
+        raise ValueError(project_gap)
+    kind = getattr(args, "kind", None)
+    kind_from_scope = False
+    if not kind:
+        kind = "preference" if args.scope == "global" else "project-decision"
+        kind_from_scope = True
     revision = args.expected_revision
     if revision is None:
         revision = load_state(root)["revision"]
     event = {
-        "kind": args.kind,
+        "kind": kind,
         "scope": args.scope,
         "statement": args.statement.strip(),
         "reason": args.reason.strip(),
@@ -2072,6 +2353,9 @@ def learn_from_flags(root: Path, args) -> dict:
     if project_id:
         event["project_id"] = project_id
     result = learn(root, event, revision)
+    result["kind"] = kind
+    if kind_from_scope:
+        result["kind_from_scope"] = True
     result["next"] = (
         f'intent gate --text "<下一句要改的话>" --project {project_id}'
         if project_id
@@ -2097,7 +2381,7 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
             existing = read_json(safe_path(root, path))
             validate_event(existing)
             if path.stem != existing.get("event_id"):
-                raise ValueError("Event filename and ID disagree")
+                raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
             if event_content(existing) == event_content(event):
                 saved = existing
                 break
@@ -2108,7 +2392,10 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
                 "already_applied": True,
             }
         if state["revision"] != expected_revision:
-            raise ValueError("Revision conflict; reload and reconsider before learning")
+            raise ValueError(revision_conflict_message(
+                state["revision"], expected_revision,
+                "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 learn",
+            ))
         is_new = saved is None
         if is_new:
             saved = {
@@ -2141,7 +2428,7 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
         event = read_json(safe_path(root, path))
         validate_event(event)
         if path.stem != event.get("event_id"):
-            raise ValueError("Event filename and ID disagree")
+            raise ValueError(filename_mismatch_message(path.name, event.get("event_id"), path.stem))
         if reference in event["source"]["reference"]:
             receipts.append(
                 {
@@ -2164,23 +2451,52 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
     }
 
 
-def export_files(root: Path, mode: str) -> dict[str, bytes]:
-    """从固定公开白名单构造包；私人包额外带本用户资料，排除锁与临时文件。"""
-    paths = [root / name for name in sorted(PUBLIC_FILES)]
+def skill_root() -> Path:
+    """技能自身目录：pip 安装时数据（INTENT_HOME）与技能文件是分开的两处。"""
+    return Path(__file__).resolve().parents[1]
+
+
+def export_files(root: Path, mode: str, source: Path | None = None) -> dict[str, bytes]:
+    """从固定公开白名单构造包；私人包额外带本用户资料，排除锁与临时文件。
+
+    技能文件先在库目录里找，库目录没有再回技能自身目录拿：`export` 老把库当成
+    技能根，于是 pip 装上、只用 `intent init` 建出来的库（INTENT_HOME 里只有 data/）
+    一导出就以 `[Errno 2] No such file or directory: '<库>/README.md'` 崩掉，
+    备份/迁移整条路走不通。
+    """
+    fallback = source or skill_root()
+    picked: list[tuple[Path, Path]] = []
+    for name in sorted(PUBLIC_FILES):
+        local = root / name
+        if local.is_file():
+            picked.append((root, local))
+            continue
+        installed = fallback / name
+        if installed.is_file():
+            picked.append((fallback, installed))
     for directory, suffix in PUBLIC_DIRS.items():
-        folder = safe_path(root, root / directory)
-        paths.extend(sorted(folder.glob(f"*{suffix}")))
+        base, folder = root, root / directory
+        if not folder.is_dir():
+            base, folder = fallback, fallback / directory
+        if folder.is_dir():
+            picked.extend(
+                (base, path) for path in sorted(folder.glob(f"*{suffix}")) if path.is_file()
+            )
     if mode == "private":
         folder = safe_path(root, root / "data")
         for path in sorted(folder.rglob("*")):
             safe_path(root, path)
             if path.is_file() and not path.name.startswith("."):
-                paths.append(path)
+                picked.append((root, path))
     result = {}
-    for path in paths:
-        safe_path(root, path)
-        result[f"intent-memory/{path.relative_to(root).as_posix()}"] = (
-            path.read_bytes()
+    for base, path in picked:
+        safe_path(base, path)
+        result[f"intent-memory/{path.relative_to(base).as_posix()}"] = path.read_bytes()
+    if not result:
+        raise ValueError(
+            f"这里既没有技能文件也没有数据，导不出东西：{root}\n"
+            f"  技能文件按理在 {fallback}（SKILL.md / README.md / scripts 这些）；"
+            "只导数据用 --mode private，并确认 data/ 里有内容。"
         )
     return result
 
@@ -2192,22 +2508,29 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
     except ValueError:
         raise ValueError(
             f"导出包只能写在库里的 exports/ 下：现在给的是 {raw}（库是 {root}）\n"
-            "  例：intent export --mode public --out exports/intent-memory.zip"
+            "  例：intent export --mode public --output exports/intent-memory.zip"
         )
     output = safe_path(root, raw)
     relative = output.relative_to(root)
     if not relative.parts or relative.parts[0] != "exports":
         raise ValueError(
             f"导出包只能写在 exports/ 下：现在给的是 {output}（库是 {root}）\n"
-            "  例：--out exports/intent-memory.zip"
+            "  例：--output exports/intent-memory.zip"
         )
     output.parent.mkdir(parents=True, exist_ok=True)
     with write_lock(root):
         state = load_state(root)
         files = export_files(root, mode)
+        raw_version = files.get("intent-memory/version.json")
+        version = None
+        if raw_version is not None:
+            try:
+                version = json.loads(raw_version)
+            except json.JSONDecodeError:
+                version = None
         manifest = {
             "mode": mode,
-            "version": read_json(root / "version.json"),
+            "version": version,
             "data_revision": state["revision"] if mode == "private" else None,
             "files": {
                 name: hashlib.sha256(data).hexdigest() for name, data in files.items()
@@ -2706,7 +3029,7 @@ def check(root: Path, repair: bool = False) -> dict:
         event = read_json(path)
         validate_event(event)
         if path.stem != event.get("event_id"):
-            raise ValueError("Event filename and ID disagree")
+            raise ValueError(filename_mismatch_message(path.name, event.get("event_id"), path.stem))
         events[event["event_id"]] = event
     if not set(state["applied_events"]).issubset(events):
         missing = sorted(set(state["applied_events"]) - set(events))
@@ -3472,7 +3795,7 @@ def main() -> int:
     )
     learner.add_argument("--project")
     learner.add_argument("--scope", choices=("project", "global"), default="project")
-    learner.add_argument("--kind", default="project-decision")
+    learner.add_argument("--kind", default=None)
     learner.add_argument(
         "--reference", help="原话来自哪里，比如「2026-12-26 本机对话」"
     )
@@ -3754,10 +4077,19 @@ def main() -> int:
             state = load_state(root)
             if args.project and args.project not in state["projects"]:
                 raise ValueError(unknown_project_message(state, args.project))
+            # 站在已登记的仓库里搜，就该把这个项目的判断一起搜：brief / show / assets
+            # 都按当前目录认项目，只有 search 原来只给跨项目那份。于是刚记下的项目
+            # 判断，在它自己的目录里反而搜不到——人只会以为没记上，然后重记一遍。
+            # --project 明确指名时不拿当前目录去冲撞它（与 brief 一致）。
+            project_id = (
+                args.project
+                if args.project
+                else resolve_project(state, None, os.getcwd())
+            )
             result = {
                 "revision": state["revision"],
-                "project": state["projects"].get(args.project),
-                "matches": search_state(state, args.query, args.project, args.limit),
+                "project": state["projects"].get(project_id),
+                "matches": search_state(state, args.query, project_id, args.limit),
             }
         elif args.command == "index":
             with write_lock(root):

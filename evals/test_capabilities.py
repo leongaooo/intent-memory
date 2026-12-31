@@ -88,7 +88,7 @@ class CapabilityTemplateCliTests(unittest.TestCase):
                         "--expected-revision", str(revision + 1),
                     )
                     self.assertNotEqual(denied.returncode, 0)
-                    self.assertIn("requires evidence", denied.stderr)
+                    self.assertIn("就必须有证据", denied.stderr)
 
             pitfall = json.loads(
                 (skill / "templates/capability-pitfall.json").read_text(encoding="utf-8")
@@ -105,7 +105,7 @@ class CapabilityTemplateCliTests(unittest.TestCase):
                     "--expected-revision", "3",
                 )
                 self.assertNotEqual(denied.returncode, 0)
-                self.assertIn("triggers must be a list", denied.stderr)
+                self.assertIn("「什么时候会踩」要给一列表", denied.stderr)
             catalog = json.loads((root / "data/capabilities.json").read_text())
             self.assertEqual(catalog["revision"], 3)
             self.assertEqual(len(catalog["assets"]), 3)

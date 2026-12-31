@@ -283,7 +283,11 @@ def handle_call(root: Path, name: str, args: dict) -> str:
         ids = args.get("id")
         ids = [ids] if isinstance(ids, str) else list(ids or [])
         if not ids:
-            raise ValueError("memory_show needs at least one id")
+            raise ValueError(
+                "memory_show 缺 id：要看哪条判断得说清楚。\n"
+                "  填法：id 是 e- 开头那串，也可以给一串。\n"
+                "  不知道 id：先 memory_brief 看清单，或 intent brief --query <关键词>。"
+            )
         argv = ["show"]
         for event_id in ids:
             argv += ["--id", str(event_id)]
@@ -303,10 +307,40 @@ def handle_call(root: Path, name: str, args: dict) -> str:
     raise KeyError(name)
 
 
+# 库没建时的一句话：三个工具都会撞到，措辞只能有一份，不然客户端看到三种说法。
+STORE_NOT_READY = (
+    "库还没建：这里没有 data/state.json。\n"
+    "  先建库：intent init（建在哪个库，MCP 就得在同一个库上跑）。\n"
+    "  已经有库：查 MCP 配置里的 INTENT_HOME 指到了哪——指错目录就是这么报的。"
+)
+
+# 缺字段时每个参数的说明只写一份，learn 和 withdraw 共用。
+FIELD_MEANINGS = {
+    "target": "要撤的判断 id（e- 开头那串）",
+    "reason": "为什么这么定（用人的说法，不是复述判断本身）",
+    "quote": "本人的原话，照抄不改写",
+    "statement": "这条判断本身，一句话",
+}
+
+# 撤一条判断时 reason 问的是「为什么撤」，跟 learn 的「为什么这么定」不是一回事。
+WITHDRAW_FIELD_MEANINGS = {
+    **FIELD_MEANINGS,
+    "reason": "为什么撤（改主意了、记错了、当时就没定）",
+}
+
+
+def missing_fields_text(tool: str, missing: list[str], next_step: str) -> str:
+    """缺字段时报「缺哪几样 + 各是啥 + 下一步」，不丢一句英文 needs 就停。"""
+    lines = [f"{tool} 缺这几样：" + "、".join(missing)]
+    lines += [f"  {name}：{FIELD_MEANINGS[name]}" for name in missing]
+    lines.append(f"  {next_step}")
+    return "\n".join(lines)
+
+
 def current_revision(root: Path) -> int:
     path = root / "data" / "state.json"
     if not path.exists():
-        raise ValueError("Store is not initialized. Check --root and INTENT_HOME before running init.")
+        raise ValueError(STORE_NOT_READY)
     return json.loads(path.read_text(encoding="utf-8-sig"))["revision"]
 
 
@@ -324,17 +358,36 @@ def learn_call(root: Path, args: dict) -> dict:
     reason = str(args.get("reason") or "").strip()
     quote = str(args.get("quote") or "").strip()
     if not (statement and reason and quote):
-        raise ValueError("memory_learn needs statement, reason and quote")
+        missing = [
+            name
+            for name, value in (
+                ("statement", statement),
+                ("reason", reason),
+                ("quote", quote),
+            )
+            if not value
+        ]
+        raise ValueError(
+            missing_fields_text(
+                "memory_learn",
+                missing,
+                "缺一样都不写：这几样代填等于替你拍板。看完样例：intent learn --example",
+            )
+        )
     # 边界只能由人说：缺了就拒，不替用户编一句"明说过的场景"，那等于把假边界写进库。
     conditions = split_texts(args.get("conditions"))
     exclusions = split_texts(args.get("exclusions"))
     if not conditions:
         raise ValueError(
-            "memory_learn needs conditions: where it applies, at least one non-empty entry"
+            "memory_learn 缺 conditions：这条判断在什么情况下成立，至少一条。\n"
+            "  边界只能由人说：没给就不写，不替你编一句「明说过的场景」。\n"
+            "  例：调外部接口的同步请求 / 列表页。"
         )
     if not exclusions:
         raise ValueError(
-            "memory_learn needs exclusions: where it does not apply, at least one non-empty entry"
+            "memory_learn 缺 exclusions：什么情况下不适用，至少一条。\n"
+            "  例外也得由人说：代填等于把假例外写进库。\n"
+            "  确实没有例外，就写清范围，比如「只在本项目内」。"
         )
     project = args.get("project")
     event = {
@@ -381,12 +434,16 @@ def find_rule(root: Path, event_id: str) -> dict:
     """从 state.json 取一条判断，撤它的时候要把它的范围原样带上。"""
     path = root / "data" / "state.json"
     if not path.exists():
-        raise ValueError("Store is not initialized. Check --root and INTENT_HOME before running init.")
+        raise ValueError(STORE_NOT_READY)
     state = json.loads(path.read_text(encoding="utf-8-sig"))
     for rule in state.get("rules", []):
         if rule.get("id") == event_id:
             return rule
-    raise ValueError(f"No judgment with id {event_id}; run memory_brief to list ids")
+    raise ValueError(
+        f"没有 id 是「{event_id}」的判断。\n"
+        "  先看清单：memory_brief（或 intent brief --query <关键词>），id 是 e- 开头那串。\n"
+        "  撤过的判断不再出现在清单里：历史用 intent show --id 查。"
+    )
 
 
 def withdraw_call(root: Path, args: dict) -> dict:
@@ -394,7 +451,19 @@ def withdraw_call(root: Path, args: dict) -> dict:
     reason = str(args.get("reason") or "").strip()
     quote = str(args.get("quote") or "").strip()
     if not (target and reason and quote):
-        raise ValueError("memory_withdraw needs target, reason and quote")
+        missing = [
+            name
+            for name, value in (
+                ("target", target),
+                ("reason", reason),
+                ("quote", quote),
+            )
+            if not value
+        ]
+        lines = ["memory_withdraw 缺这几样：" + "、".join(missing)]
+        lines += [f"  {name}：{WITHDRAW_FIELD_MEANINGS[name]}" for name in missing]
+        lines.append("  不知道 id：先 memory_brief 看清单；撤一条要连理由和原话一起给。")
+        raise ValueError("\n".join(lines))
     rule = find_rule(root, target)
     event = {
         "kind": rule["kind"],

@@ -823,8 +823,9 @@ class IntentTests(unittest.TestCase):
             intent.search_state(intent.load_state(self.root), "", None, 6), []
         )
         event["status"] = "active"
-        with self.assertRaisesRegex(ValueError, "cannot become active"):
+        with self.assertRaisesRegex(ValueError, "只能先记成 candidate") as caught:
             self.save(event)
+        self.assertIn("inferred", str(caught.exception), "把来源类型原样说出来")
 
     def test_project_rules_do_not_leak_into_other_projects(self) -> None:
         self.project("alpha", 0)
@@ -839,7 +840,7 @@ class IntentTests(unittest.TestCase):
     def test_revision_conflict_preserves_pending_event(self) -> None:
         event_id = self.save(feedback())
         self.project("alpha", 0)
-        with self.assertRaisesRegex(ValueError, "Revision conflict"):
+        with self.assertRaisesRegex(ValueError, "库的 revision 已经是"):
             intent.apply(self.root, event_id, 0)
         self.assertEqual(intent.check(self.root)["pending_events"], 1)
         self.assertEqual(intent.load_state(self.root)["rules"], [])
@@ -877,7 +878,7 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(intent.check(self.root)["pending_events"], 0)
 
     def test_learn_conflict_and_invalid_project_do_not_publish(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Revision conflict"):
+        with self.assertRaisesRegex(ValueError, "库的 revision 已经是"):
             intent.learn(self.root, feedback(), 3)
         with self.assertRaisesRegex(ValueError, "「unknown」还没登记"):
             intent.learn(self.root, feedback(scope="project", project_id="unknown"), 0)
@@ -989,12 +990,12 @@ class IntentTests(unittest.TestCase):
         path = self.root / "data/state.json"
         path.write_bytes(intent.json_bytes(state))
         before = path.read_bytes()
-        with self.assertRaisesRegex(ValueError, "Unsupported"):
+        with self.assertRaisesRegex(ValueError, "只认 1"):
             intent.initialize(self.root)
         self.assertEqual(path.read_bytes(), before)
 
     def test_malicious_event_id_cannot_escape_inbox(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Invalid event ID"):
+        with self.assertRaisesRegex(ValueError, "「事件 id」不是合法 id：「../../state」"):
             intent.apply(self.root, "../../state", 0)
         with self.assertRaises(ValueError):
             intent.safe_path(self.root, self.root / "../outside.json")
@@ -1196,10 +1197,11 @@ class IntentTests(unittest.TestCase):
         )
 
     def test_non_decision_cannot_withdraw_rule(self) -> None:
-        with self.assertRaisesRegex(ValueError, "Only decision events"):
+        with self.assertRaisesRegex(ValueError, "不能拿去撤下判断") as caught:
             self.save(
                 feedback(kind="business-fact", operation="withdraw", target="g-test")
             )
+        self.assertIn("business-fact", str(caught.exception), "把事件形态原样说出来")
 
     def test_interrupted_publication_leaves_no_visible_event(self) -> None:
         with patch.object(

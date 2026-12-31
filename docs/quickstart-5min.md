@@ -34,7 +34,7 @@ intent check --text
 
 ## 四个会把人带偏的坑（0.7.37 实测）
 
-1. **`expected-revision` 只能从 `intent check` 里抄**：`init` 是 0、`authorize` 不占号（还是 0）、登记项目变 1、学会一条变 2。随手写大一号就回 `Revision conflict`，什么都不写。`project` 这一步现在不用带 `--expected-revision`，带了也对。
+1. **`expected-revision` 只能从 `intent check` 里抄**：`init` 是 0、`authorize` 不占号（还是 0）、登记项目变 1、学会一条变 2。随手写大一号就回「库的 revision 已经是 N，你这次带的是 M」，什么都不写。`project` 这一步现在不用带 `--expected-revision`，带了也对。
 2. **`learn` 的 JSON 少一个字段就报一个错**，按顺序是 `statement` → `reason` → `conditions` → `exclusions` → `source.reference`（另有 `source.quote`）。`exception / reversal / acceptance` 可省。
 3. **钩子只贴 `status=active` 且 `source.type=explicit_user` 的判断**。模板里这两处不改，`check` 就说钩子没输出——本页的模板已经填成 `active`。
 4. **`learn --example` 直接打印第一份判断的模板**（`> first-rule.json` 存盘）；字段照本页下面那份填，`project_id` 和 `source.quote` 换成你自己的。

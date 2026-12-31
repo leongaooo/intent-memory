@@ -362,14 +362,14 @@ class McpLearnTest(unittest.TestCase):
         self.authorize()
         with self.assertRaises(ValueError) as caught:
             self.withdraw(target="e-does-not-exist")
-        self.assertIn("No judgment with id", str(caught.exception))
+        self.assertIn("没有 id 是「e-does-not-exist」的判断", str(caught.exception))
         learned = self.learn()
         with self.assertRaises(ValueError) as caught:
             mcp.withdraw_call(
                 self.root,
                 {"target": learned["event_id"], "reason": "改主意了", "quote": "  "},
             )
-        self.assertIn("target, reason and quote", str(caught.exception))
+        self.assertIn("memory_withdraw 缺这几样：quote", str(caught.exception))
 
     def test_project_scope_needs_a_registered_project(self):
         self.authorize()
