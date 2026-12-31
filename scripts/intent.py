@@ -2175,8 +2175,62 @@ def import_boundary(
     }
 
 
+def candidate_event(scope: str, project_id: object, item: dict) -> dict:
+    """把一条候选折成 learn 吃的事件；不自作主张改字段。"""
+    statement = item.get("statement")
+    event = {
+        "kind": "project-decision" if scope == "project" else "preference",
+        "operation": "upsert",
+        "scope": scope,
+        "statement": statement,
+        "reason": item.get("reason"),
+        "conditions": item.get("conditions"),
+        "exclusions": item.get("exclusions"),
+        "source": {
+            "type": "explicit_user",
+            "reference": f"import:{item.get('source') or 'unknown'}",
+            "quote": item.get("quote") or statement,
+        },
+        "status": item.get("status", "active"),
+    }
+    if scope == "project":
+        event["project_id"] = project_id
+    return event
+
+
+def candidate_gaps(scope: str, project_id: object, item: dict) -> list[str]:
+    """一条候选现在还不能入库的所有原因；一次说全，别让人补一项跑一遍。"""
+    gaps: list[str] = []
+    if not str(item.get("reason") or "").strip():
+        gaps.append("reason 是空的——一句话说清这条为什么这么定，别拿结论本身当理由")
+    if not item.get("conditions"):
+        gaps.append(
+            "conditions 是空列表（不是没填）——无条件规则也要写明适用范围，"
+            '比如 --when "所有用户可见文案"'
+        )
+    if not item.get("exclusions"):
+        gaps.append(
+            "exclusions 是空列表（不是没填）——写明什么情况下不该照这条做，"
+            '比如 --except "代码标识符、日志键名"'
+        )
+    status = item.get("status", "active")
+    if status not in STATUSES:
+        gaps.append(
+            f"status 是「{status}」：只认 active（已生效）或 candidate（候选，等本人确认）"
+        )
+    if gaps:
+        # 上面这几项先说人话；说清了就先别让下面的通用校验再叠一遍同样的意思。
+        return gaps
+    # 逐条按 learn 的校验先跑一遍：批里第 2 条字段不对，第 1 条不该先进库。
+    try:
+        validate_event(candidate_event(scope, project_id, item))
+    except ValueError as error:
+        return [str(error)]
+    return gaps
+
+
 def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
-    """把已确认的候选逐条走 learn；缺理由或缺例外就整批拒绝，不猜、不代填。"""
+    """把已确认的候选逐条走 learn；有一条填不全就整批不动，不猜、不代填。"""
     if not isinstance(payload.get("candidates"), list):
         raise ValueError(
             "这份文件里没有 candidates 数组：apply 只吃 intent import scan 扫出来的候选表。"
@@ -2193,22 +2247,10 @@ def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
     project_id = payload.get("project_id")
     accepted = [item for item in payload["candidates"] if item.get("accept") is True]
     incomplete: dict[tuple[str, ...], list[object]] = {}
-    for item in accepted:
-        gaps: list[str] = []
-        if not str(item.get("reason") or "").strip():
-            gaps.append("reason 是空的——一句话说清这条为什么这么定，别拿结论本身当理由")
-        if not item.get("conditions"):
-            gaps.append(
-                "conditions 是空列表（不是没填）——无条件规则也要写明适用范围，"
-                '比如 --when "所有用户可见文案"'
-            )
-        if not item.get("exclusions"):
-            gaps.append(
-                "exclusions 是空列表（不是没填）——写明什么情况下不该照这条做，"
-                '比如 --except "代码标识符、日志键名"'
-            )
+    for position, item in enumerate(accepted, start=1):
+        gaps = candidate_gaps(scope, project_id, item)
         if gaps:
-            incomplete.setdefault(tuple(gaps), []).append(item.get("index"))
+            incomplete.setdefault(tuple(gaps), []).append(item.get("index", position))
     if incomplete:
         blocks: list[str] = []
         for gaps, indexes in incomplete.items():
@@ -2218,35 +2260,29 @@ def import_apply(root: Path, payload: dict, expected_revision: int) -> dict:
                 f"第 {names} 条\n" + "\n".join(f"  - {gap}" for gap in gaps)
             )
         raise ValueError(
-            "这些候选还不能入库，整批没写：只填了结论的规矩会被照着当命令执行，"
-            "所以入口一律拦住，不代填。\n"
+            "这些候选还不能入库，整批没写（一条都没进去）：只填了结论的规矩会被照着"
+            "当命令执行，所以入口一律拦住，不代填。\n"
             + "\n".join(blocks)
             + "\n改这一份候选文件再 apply；字段怎么填看一份实例：intent learn --example"
         )
     imported: list[dict] = []
     applied: list[dict] = []
     revision = expected_revision
-    for item in accepted:
+    for position, item in enumerate(accepted, start=1):
         statement = item.get("statement")
-        require_text(statement, "statement")
-        event = {
-            "kind": "project-decision" if scope == "project" else "preference",
-            "operation": "upsert",
-            "scope": scope,
-            "statement": statement,
-            "reason": item["reason"],
-            "conditions": item["conditions"],
-            "exclusions": item["exclusions"],
-            "source": {
-                "type": "explicit_user",
-                "reference": f"import:{item.get('source') or 'unknown'}",
-                "quote": item.get("quote") or statement,
-            },
-            "status": item.get("status", "active"),
-        }
-        if scope == "project":
-            event["project_id"] = project_id
-        outcome = learn(root, event, revision)
+        try:
+            outcome = learn(root, candidate_event(scope, project_id, item), revision)
+        except (OSError, ValueError) as error:
+            # 上面的预检已经把可预见的缺项挡住了；到这里出错是写盘一类真意外，
+            # 那就说清已经进去几条、还剩几条，别让人以为整批都白跑。
+            done = len(imported) + len(applied)
+            if done == 0:
+                raise
+            raise ValueError(
+                f"第 {item.get('index', position)} 条没写进去：{error}\n"
+                f"  它前面的 {done} 条已经入库，revision 现在是 {revision}。"
+                "改好这一条再 apply：已经入库的同样内容会被认出来，不会重复记。"
+            ) from error
         revision = outcome["revision"]
         row = {"event_id": outcome["event_id"], "statement": statement}
         (applied if outcome["already_applied"] else imported).append(row)
