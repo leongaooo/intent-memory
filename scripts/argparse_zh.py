@@ -17,6 +17,7 @@ from typing import Sequence
 USAGE_LABEL = "用法："
 ERROR_LABEL = "报错："
 UNRECOGNIZED_PREFIX = "unrecognized arguments:"
+REQUIRED_PREFIX = "the following arguments are required:"
 
 _TYPE_LABELS = {"int": "整数", "float": "小数"}
 
@@ -129,6 +130,40 @@ def repeated_flag_sentence(paths: Sequence[str], flag: str) -> str:
     )
 
 
+def stray_option_sentence(flag: str, owners: Sequence[str], file_flag: str | None) -> str:
+    """这行命令用了一个「挂在别的命令下」的参数，一句中文点出来。
+
+    `intent import apply --event 候选.json` 是个很容易犯的错：`--event` 属于
+    `apply`，`import apply` 收文件的是 `--input`。argparse 只在缺必填参数时
+    先报「缺必填参数：--input」，那句 `--event` 从头到尾不出现，人看到的是
+    「我明明给了文件」。
+    """
+    where = "、".join(f"`{name}`" for name in owners)
+    sentence = f"{flag} 不是这条命令的参数，它挂在 {where} 下"
+    if file_flag:
+        return f"{sentence}；这条命令收文件的是 {file_flag}"
+    return sentence
+
+
+def _parser_tree(parser: argparse.ArgumentParser):
+    """一整棵解析树：顶层加上它下面所有子命令（含子命令的子命令）。"""
+    yield parser
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for child in action.choices.values():
+                yield from _parser_tree(child)
+
+
+def _command_label(parser: argparse.ArgumentParser, root_prog: str) -> str:
+    """`intent.py import apply` → `import apply`；顶层 → `整条命令`。"""
+    prog = str(parser.prog)
+    if prog == root_prog:
+        return "整条命令"
+    if prog.startswith(f"{root_prog} "):
+        return prog[len(root_prog) + 1:].strip()
+    return prog
+
+
 class ChineseArgumentParser(argparse.ArgumentParser):
     """usage 行用「用法：」，报错行用「报错：」，措辞走 translate()。
 
@@ -165,6 +200,12 @@ class ChineseArgumentParser(argparse.ArgumentParser):
     def parse_known_args(self, args=None, namespace=None):
         """记下这行命令收到的词，报错时才能指出空字符串在第几个。"""
         self._argv_seen = [str(item) for item in (sys.argv[1:] if args is None else args)]
+        # 子命令的报错由子命令解析器发出，但它看不到兄弟命令；把整棵树交下去，
+        # 报错时才能说清「这个参数其实挂在 `apply` 下」。
+        root = getattr(self, "_root", self)
+        for parser in _parser_tree(self):
+            if getattr(parser, "_root", None) is None:
+                parser._root = root
         return super().parse_known_args(args, namespace)
 
     def _empty_positions(self) -> list[int]:
@@ -215,8 +256,58 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                         names.append(option)
         return names
 
+    def _root_parser(self) -> "argparse.ArgumentParser":
+        return getattr(self, "_root", None) or self
+
+    def _option_owners(self) -> dict[str, dict[str, bool]]:
+        """每个参数名挂在哪几条命令下，以及在各处是否必填。
+
+        用来认「这参数是不是别的命令的」。必填的那条优先：`--event` 在
+        `apply` 上必填、在 `review` 上可重复可省，指 `apply` 就够了。
+        """
+        root = self._root_parser()
+        owners: dict[str, dict[str, bool]] = {}
+        for parser in _parser_tree(root):
+            label = _command_label(parser, str(root.prog))
+            for action in parser._actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    continue
+                for option in action.option_strings:
+                    seen = owners.setdefault(option, {})
+                    seen[label] = seen.get(label, False) or bool(action.required)
+        return owners
+
+    def _stray_options(self) -> list[str]:
+        """这行命令里写了的、但不属于它当前这条命令的参数名。
+
+        只在「缺必填参数」这条路上用：`import apply --event 文件` 里的 `--event`
+        不是这条命令的参数，argparse 也不再提它，人就以为文件给对了。
+        """
+        mine = {
+            option
+            for parser in self._command_parsers()
+            for action in parser._actions
+            for option in action.option_strings
+        }
+        owners = self._option_owners()
+        stray: list[str] = []
+        for token in self._argv_seen:
+            if token.startswith("-") and token in owners and token not in mine and token not in stray:
+                stray.append(token)
+        return stray
+
+    def _required_file_flag(self) -> str | None:
+        """这条命令里唯一那个「必填、且收的是文件」的参数，没有就不猜。"""
+        files: list[str] = []
+        for action in self._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                continue
+            if action.option_strings and action.required and action.type is Path:
+                files.append(action.option_strings[0])
+        return files[0] if len(files) == 1 else None
+
     def explain(self, message: str) -> str:
-        """报错正文：先翻译，再按「空字符串 / 多给的路径」补一句。"""
+        """报错正文：先翻译，再按「空字符串 / 多给的路径 / 别处来的参数」补一句。"""
         text = str(message)
         body = translate(text)
         positions = self._empty_positions()
@@ -229,6 +320,14 @@ class ChineseArgumentParser(argparse.ArgumentParser):
             if len(paths) == len(tail.split()) and len(flags) == 1:
                 hint = repeated_flag_sentence(paths, flags[0])
                 body = f"{body}（{hint}）"
+        if text.startswith(REQUIRED_PREFIX):
+            stray = self._stray_options()
+            if len(stray) == 1:
+                seen = self._option_owners().get(stray[0], {})
+                owners = [name for name, required in seen.items() if required] or list(seen)
+                if owners:
+                    hint = stray_option_sentence(stray[0], owners, self._required_file_flag())
+                    body = f"{body}（{hint}）"
         if positions:
             spots = "、".join(f"第 {index + 1}" for index in positions)
             return f"{body}（这行命令里{spots}个参数是空字符串，也可能就是它）"
