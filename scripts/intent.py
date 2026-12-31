@@ -2288,6 +2288,25 @@ def project_id_from(name: str, workspaces: list[str] | None) -> str:
     )
 
 
+def borrowed_id_conflict_message(project_id: str, existing: dict, name: str) -> str:
+    """借来的 id 撞上已登记的另一个项目：说清两件事是同一件还是两件，别静默改名。
+
+    真发生过：名字是中文、目录叫 `my-proj`，先登记「结算页」，再登记「库存」——两次都
+    折成 `my-proj`，第二次把「结算页」改名成「库存」还回了个成功，库里只剩一个项目。
+    """
+    return (
+        f"这个 id「{project_id}」是从目录名借来的（名字「{name}」里没有能当 id 的字母数字），"
+        f"而它已经登记过另一个项目：名字「{existing.get('name') or '（空）'}」、"
+        f"要做什么「{existing.get('intent') or '（空）'}」。\n"
+        "  要是两个项目：给新的那个一个英文 id，别让它们共用一个——"
+        f'intent project --id <小写英文-id> --name "{name}" --intent <这个项目要做什么> '
+        "--workspace <目录>\n"
+        f"  要是你想把原来那个改名叫「{name}」：明说 id 再跑一次，"
+        f'intent project --id {project_id} --name "{name}" --intent <这个项目要做什么>'
+        "（已存的判断不动，只改名字）"
+    )
+
+
 def register_project(root: Path, args: argparse.Namespace) -> dict:
     # 站在仓库里登记却没给 --workspace（None）：直接绑当前目录。否则建成一个不绑任何
     # 目录的项目，之后在这仓库里 learn / brief 还是认不出它，等于白登记一次。
@@ -2310,12 +2329,19 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
                 "例如：intent project --name 双轨廓形测量 --intent 站内廓形数据可视化；"
                 "只想给已有项目补目录：intent project --id <项目> --workspace <目录>"
             )
+        # 名字折不出 id、借了目录名的时候要记住这件事：借来的 id 很容易撞上同一个
+        # 目录里已经登记过的另一个项目，那时静默改名等于把别人的判断换到另一个名下。
+        borrowed = slugify_optional(given_name) is None
         project_id = project_id_from(given_name, workspaces)
+    else:
+        borrowed = False
     require_id(project_id, "project ID")
     with write_lock(root):
         authorize(root)
         state = load_state(root)
         existing = state["projects"].get(project_id)
+        if borrowed and existing and (existing.get("name") or "").strip() != given_name:
+            raise ValueError(borrowed_id_conflict_message(project_id, existing, given_name))
         name = given_name or (existing or {}).get("name") or ""
         intent = given_intent or (existing or {}).get("intent") or ""
         missing = [
@@ -2364,6 +2390,13 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
                 "没给的那几项沿用原来的：名字「" + name + "」、"
                 "这个项目要做什么「" + intent + "」；"
                 "要让这个目录被认出来，跑 intent check --cwd <这个目录> 核一遍。"
+            )
+        if borrowed:
+            result["id_note"] = (
+                f"项目 id「{project_id}」是从目录名借的（名字「{given_name}」里没有能当 id "
+                f"的字母数字）。以后 learn / brief / gate 都用 --project {project_id}；"
+                "想换个英文 id：intent project --id <小写英文-id> --name "
+                f'"{given_name}" --intent <这个项目要做什么>'
             )
         return result
 
