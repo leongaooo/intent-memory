@@ -19,6 +19,9 @@ ERROR_LABEL = "报错："
 UNRECOGNIZED_PREFIX = "unrecognized arguments:"
 REQUIRED_PREFIX = "the following arguments are required:"
 
+# 「收一句话」的参数名：`gate` 是 `--text`，`search` / `brief` 是 `--query`。
+SENTENCE_FLAGS = ("--text", "--query")
+
 _TYPE_LABELS = {"int": "整数", "float": "小数"}
 
 # 顺序有意义：先认最具体的句式，最后的兜底只加参数名，不动原句。
@@ -147,6 +150,23 @@ def unrecognized_path_sentence(paths: Sequence[str], flag: str) -> str:
     return (
         f"{head}；这条命令收路径的是 {flag}（一次收一个，多个就重复写，"
         f"例如 {flag} <第一个> {flag} <第二个>）。"
+    )
+
+
+def unrecognized_text_sentence(words: Sequence[str], flag: str) -> str:
+    """`intent gate 发布前先跑全量测试` 这种「把一整句话甩给命令」的一句中文。
+
+    `gate` / `search` / `brief` 的本职就是收一句话，最顺手的写法是直接把它
+    跟在命令后面；argparse 只当「不认识的参数」，人以为是那个词写错了。此前的
+    提示只覆盖「词是路径」（`import scan CLAUDE.md`），句子不是路径，没人说。
+    """
+    if len(words) == 1:
+        head = f"{words[0]} 不是参数名"
+    else:
+        head = f"这 {len(words)} 个词看着是一句话"
+    return (
+        f"{head}；这条命令收一句话的是 {flag}，整句用引号括起来再给，"
+        f'例如 {flag} "<那句话>"。'
     )
 
 
@@ -355,6 +375,23 @@ class ChineseArgumentParser(argparse.ArgumentParser):
             return files[0]
         return None
 
+    def _sentence_flag(self) -> str | None:
+        """这条命令里那个「收一句话」的参数（`--text` / `--query`），认不出就不猜。
+
+        `gate` 收句子的是 `--text`，`search` / `brief` 是 `--query`。这两个名字
+        本身就是「一句话」的意思，所以只认这两个，别的字符串参数一律不当成收句
+        子的（`--project`、`--report` 都不是）。已经写过的参数不再提。
+        """
+        used = set(self._argv_seen)
+        names: list[str] = []
+        for action in self._command_parsers()[-1]._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                continue
+            for option in action.option_strings:
+                if option in SENTENCE_FLAGS and option not in used and option not in names:
+                    names.append(option)
+        return names[0] if len(names) == 1 else None
+
     def explain(self, message: str) -> str:
         """报错正文：先翻译，再按「空字符串 / 多给的路径 / 别处来的参数」补一句。"""
         text = str(message)
@@ -375,6 +412,13 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                 flag = self._path_flag()
                 if flag:
                     body = f"{body}（{unrecognized_path_sentence(paths, flag)}）"
+            elif not paths and not flags:
+                # 把一整句话直接甩给 `gate` / `search` / `brief`：这三条的本职就是
+                # 收一句话，argparse 却只当「不认识的参数」。
+                words = tail.split()
+                flag = self._sentence_flag()
+                if words and flag:
+                    body = f"{body}（{unrecognized_text_sentence(words, flag)}）"
         if text.startswith(REQUIRED_PREFIX):
             stray = self._stray_options()
             if len(stray) == 1:
