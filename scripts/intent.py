@@ -1586,6 +1586,37 @@ def locked_message(lock: Path) -> str:
     )
 
 
+def lock_holds_pid(lock: Path, pid: int) -> bool:
+    """这把锁里写的是不是 `pid` 占的。
+
+    认自己那把锁只看写在文件里的 pid，不看 inode：删掉再建时 Windows 会把文件号
+    回收给下一个文件，靠 inode 认领会把别人那把当成自己的删掉。
+    """
+    try:
+        text = lock.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return any(line.strip() == f"pid={pid}" for line in text.splitlines())
+
+
+def release_lock(lock: Path, pid: int | None = None) -> None:
+    """收尾只删自己那把锁：被外部删掉不算失败，被换成别人那把就不动。
+
+    0.7.37 这里是一句裸 `lock.unlink()`，而 `locked_message` 教人的正是「删掉这个
+    锁文件再重试」：人按提示手动删、编辑器或清理工具顺手删、另一次运行把残留锁
+    清掉，都会让收尾抛 FileNotFoundError。那时正文多半已经写进库了——命令报失败、
+    库里其实写成了，人再跑一次就记两条；正文自己出错时，原错误也会被这句顶掉，
+    真正的原因（比如缺 quote）连影子都没有。锁是互斥用的，不是自己的不能替人解开。
+    """
+    pid = os.getpid() if pid is None else pid
+    if lock.exists() and not lock_holds_pid(lock, pid):
+        return
+    try:
+        lock.unlink()
+    except FileNotFoundError:
+        pass
+
+
 @contextmanager
 def write_lock(root: Path):
     """快速失败的本机写锁；崩溃锁不自动删除，以免误破坏活动写入。"""
@@ -1596,12 +1627,13 @@ def write_lock(root: Path):
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as error:
         raise ValueError(locked_message(lock)) from error
+    identity = os.getpid()
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-            stream.write(f"pid={os.getpid()}\ntime={timestamp()}\n")
+            stream.write(f"pid={identity}\ntime={timestamp()}\n")
         yield
     finally:
-        lock.unlink()
+        release_lock(lock, identity)
 
 
 def atomic_write(path: Path, content: bytes) -> None:
