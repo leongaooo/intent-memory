@@ -130,6 +130,26 @@ def repeated_flag_sentence(paths: Sequence[str], flag: str) -> str:
     )
 
 
+def unrecognized_path_sentence(paths: Sequence[str], flag: str) -> str:
+    """`intent import scan CLAUDE.md AGENTS.md` 这种「路径直接甩给命令」的一句中文。
+
+    这是最顺手的写法，可 argparse 把它当成不认识的参数，只回「不认识的参数：
+    …（-h 可看该子命令全部参数）」，听起来像文件名写错，其实这条命令只认
+    `--from`。此前那类提示只覆盖「已经写了 `--from` 还多给一个」，从头没写
+    `--from` 的那种一直没人说。
+    """
+    if len(paths) == 1:
+        head = f"{paths[0]} 看着是个路径"
+    elif len(paths) == 2:
+        head = f"{paths[0]}、{paths[1]} 看着是路径"
+    else:
+        head = f"这 {len(paths)} 个词看着是路径"
+    return (
+        f"{head}；这条命令收路径的是 {flag}（一次收一个，多个就重复写，"
+        f"例如 {flag} <第一个> {flag} <第二个>）。"
+    )
+
+
 def stray_option_sentence(flag: str, owners: Sequence[str], file_flag: str | None) -> str:
     """这行命令用了一个「挂在别的命令下」的参数，一句中文点出来。
 
@@ -306,6 +326,35 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                 files.append(action.option_strings[0])
         return files[0] if len(files) == 1 else None
 
+    def _path_flag(self) -> str | None:
+        """这条命令里那个「收路径」的参数，认不出唯一一个就不猜。
+
+        `import scan` 有两个 Path 参数：`--from`（可重复，扫哪些文件）和
+        `--out`（写到哪）。这里只认可重复的那个——它才对应「想扫好几个文件」。
+        只有一个 Path 参数的命令（`record` 的 `--input`）就用它。
+        已经写过的参数不再提：人家已经指对了，不该被劝第二遍。
+        """
+        used = set(self._argv_seen)
+        appends: list[str] = []
+        files: list[str] = []
+        for action in self._command_parsers()[-1]._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                continue
+            if not action.option_strings or action.type is not Path:
+                continue
+            name = action.option_strings[0]
+            if name in used:
+                continue
+            if isinstance(action, argparse._AppendAction):
+                appends.append(name)
+            else:
+                files.append(name)
+        if len(appends) == 1:
+            return appends[0]
+        if not appends and len(files) == 1:
+            return files[0]
+        return None
+
     def explain(self, message: str) -> str:
         """报错正文：先翻译，再按「空字符串 / 多给的路径 / 别处来的参数」补一句。"""
         text = str(message)
@@ -320,6 +369,12 @@ class ChineseArgumentParser(argparse.ArgumentParser):
             if len(paths) == len(tail.split()) and len(flags) == 1:
                 hint = repeated_flag_sentence(paths, flags[0])
                 body = f"{body}（{hint}）"
+            elif paths and len(paths) == len(tail.split()) and not flags:
+                # 一个 `--from` 都没写、直接把路径甩给命令：argparse 只当「不认识的
+                # 参数」，人以为文件名写错，其实是该写成 `--from <路径>`。
+                flag = self._path_flag()
+                if flag:
+                    body = f"{body}（{unrecognized_path_sentence(paths, flag)}）"
         if text.startswith(REQUIRED_PREFIX):
             stray = self._stray_options()
             if len(stray) == 1:
