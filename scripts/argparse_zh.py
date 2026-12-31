@@ -10,9 +10,11 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from typing import Sequence
 
 USAGE_LABEL = "用法："
 ERROR_LABEL = "报错："
+UNRECOGNIZED_PREFIX = "unrecognized arguments:"
 
 _TYPE_LABELS = {"int": "整数", "float": "小数"}
 
@@ -74,6 +76,22 @@ def translate(message: str) -> str:
     return text
 
 
+def empty_token_sentence(positions: Sequence[int]) -> str:
+    """命令行里混进空字符串时的一句中文。
+
+    argparse 拼「多余参数」那句话是把剩下的词用空格连起来，空字符串一进这个
+    拼接就消失，报错变成 `unrecognized arguments:` 后面什么都没有——既没换成
+    中文，也看不出是哪个词出的问题。空串的现实来源几乎都是 shell 变量没取到
+    值（`intent search $Q` 而 Q 为空），所以这句要指出位置并给两条出路。
+    """
+    if positions:
+        spots = "、".join(f"第 {index + 1}" for index in positions)
+        head = f"命令行里有 {len(positions)} 个空字符串参数（{spots} 个参数是空的）"
+    else:
+        head = "命令行里有一个看不见内容的空参数"
+    return head + "：多半是变量或引号没写对。去掉它，或者把值填上再跑。"
+
+
 class ChineseArgumentParser(argparse.ArgumentParser):
     """usage 行用「用法：」，报错行用「报错：」，措辞走 translate()。
 
@@ -83,6 +101,7 @@ class ChineseArgumentParser(argparse.ArgumentParser):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._argv_seen: list[str] = []
         self._positionals.title = "位置参数"
         self._optionals.title = "选项"
         for action in self._actions:
@@ -106,6 +125,28 @@ class ChineseArgumentParser(argparse.ArgumentParser):
     def format_help(self) -> str:
         return self._localize(super().format_help())
 
+    def parse_known_args(self, args=None, namespace=None):
+        """记下这行命令收到的词，报错时才能指出空字符串在第几个。"""
+        self._argv_seen = [str(item) for item in (sys.argv[1:] if args is None else args)]
+        return super().parse_known_args(args, namespace)
+
+    def _empty_positions(self) -> list[int]:
+        return [index for index, item in enumerate(self._argv_seen) if not item.strip()]
+
+    def explain(self, message: str) -> str:
+        """报错正文：先翻译，再按「有没有空字符串」补一句。"""
+        text = str(message)
+        body = translate(text)
+        positions = self._empty_positions()
+        if text.startswith(UNRECOGNIZED_PREFIX):
+            tail = text[len(UNRECOGNIZED_PREFIX):].strip()
+            if not tail:
+                return empty_token_sentence(positions)
+        if positions:
+            spots = "、".join(f"第 {index + 1}" for index in positions)
+            return f"{body}（这行命令里{spots}个参数是空字符串，也可能就是它）"
+        return body
+
     def error(self, message: str) -> None:  # noqa: D401 - argparse 约定签名
         self.print_usage(sys.stderr)
-        self.exit(2, f"{self.prog}: {ERROR_LABEL}{translate(message)}\n")
+        self.exit(2, f"{self.prog}: {ERROR_LABEL}{self.explain(message)}\n")

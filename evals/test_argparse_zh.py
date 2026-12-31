@@ -99,6 +99,67 @@ class ArgparseChineseWordingTest(unittest.TestCase):
         self.assertIn("--output", done.stderr)
 
 
+class EmptyArgumentWordingTest(unittest.TestCase):
+    """变量没取到值传进来的是空字符串，argparse 拼句子时会把它吃掉。
+
+    实测（真 pip 0.7.37，Windows）：
+
+        > intent search ""
+        usage: intent.py ...
+        intent.py: error: unrecognized arguments:
+
+    尾巴是空的：既没换中文，也看不出是哪个参数空着。这里要的是「第几个空着、
+    多半是变量没取到值、两条出路」。
+    """
+
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp())
+        self.work = Path(tempfile.mkdtemp())
+        done = run(["init"], self.home, self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_empty_positional_is_explained_in_chinese(self) -> None:
+        done = run(["search", ""], self.home, self.work)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("空字符串参数", done.stderr)
+        self.assertIn("变量或引号", done.stderr)
+        self.assertNotIn("unrecognized arguments", done.stderr)
+        self.assertNotIn("error:", done.stderr)
+
+    def test_empty_tail_never_prints_a_dangling_colon(self) -> None:
+        done = run(["search", ""], self.home, self.work)
+        self.assertEqual(done.returncode, 2)
+        for line in done.stderr.splitlines():
+            self.assertNotRegex(line, r"[：:]\s*$")
+
+    def test_unknown_flag_still_named_with_empty_note(self) -> None:
+        done = run(["search", "", "锁"], self.home, self.work)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("不认识的参数：锁", done.stderr)
+        self.assertIn("空字符串", done.stderr)
+
+    def test_empty_value_for_real_flag_keeps_working(self) -> None:
+        # 成功的路径一字不改：--query "" 是「搜空词」，一直返回空结果且退出 0。
+        done = run(["search", "--query", ""], self.home, self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("matches", done.stdout)
+
+    def test_sentence_names_every_empty_position(self) -> None:
+        from argparse_zh import empty_token_sentence
+
+        text = empty_token_sentence([2, 5])
+        self.assertIn("2 个空字符串参数", text)
+        self.assertIn("第 3", text)
+        self.assertIn("第 6", text)
+
+    def test_sentence_without_positions_still_says_what_to_do(self) -> None:
+        from argparse_zh import empty_token_sentence
+
+        text = empty_token_sentence([])
+        self.assertIn("空参数", text)
+        self.assertIn("去掉它", text)
+
+
 class TranslateTableTest(unittest.TestCase):
     def test_known_sentences(self) -> None:
         cases = {
