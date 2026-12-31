@@ -25,6 +25,8 @@ intent install-skill                                             # 把本技能�
 intent brief --project PROJECT_ID --query "页面 操作 当前目标"
 intent show  --project PROJECT_ID --id EVENT_ID
 intent assess --input feedback.json
+intent record --example                                         # 先看一份能过校验的 inbox 事件（只打印，不写库）
+intent outcome --example                                        # 先看一份能过校验的应用结果（只打印，不写库）
 intent gate  --text "要检查的那句话" --project PROJECT_ID   # 只读：这句话会不会让 CI 变红
 intent learn  --input feedback.json --expected-revision REVISION
 intent outcome --input outcome.json --expected-revision REVISION

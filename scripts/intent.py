@@ -1419,7 +1419,8 @@ def missing_item_message(
         return (
             f"库里没有 id「{item_id}」：这个库还没记过任何东西。\n"
             "  先记一条：`intent record --input <事件.json>`；"
-            "不知道模板长什么样，先跑 `intent demo` 看整套。"
+            "不知道模板长什么样，`intent record --example` 会打一份填满的（只读，不写库）。\n"
+            "  想先看整套示例：`intent demo`（灌进临时库，不动你自己的库）。"
         )
     listed = []
     for known_id, record in known.items():
@@ -2485,6 +2486,95 @@ def learn_example(root: Path) -> dict:
             "quote": "以后订单列表就按 50 条",
         },
         "status": "active",
+    }
+
+
+def record_example(root: Path) -> dict:
+    """收进 inbox 的模板：字段全填好，只把原话和项目名留给人改。
+
+    只打印，不写库；`intent record --example > inbox-event.json` 就能拿到一份
+    能过校验的输入。record 的 --input 只吃 JSON，以前没给样例，第一次用的人
+    只能对着 help 猜 conditions / exclusions 要不要写、来源该填哪几项。
+    """
+    try:
+        state = load_state(root)
+        projects = state.get("projects") or {}
+    except (OSError, ValueError):
+        projects = {}
+    project_id = sorted(projects)[0] if projects else "your-project-id"
+    return {
+        "kind": "project-decision",
+        "operation": "upsert",
+        "scope": "project",
+        "project_id": project_id,
+        "statement": "订单列表默认每页 50 条",
+        "reason": "运营按 50 条核对过导出模板",
+        "conditions": ["列表页与导出一次性全量共用同一分页"],
+        "exclusions": ["导出一次性全量"],
+        "source": {
+            "type": "explicit_user",
+            "reference": "2026-12-25 的对话",
+            "quote": "以后订单列表就按 50 条",
+        },
+        "status": "active",
+        "supersedes": None,
+        "target": None,
+    }
+
+
+def outcome_example(root: Path) -> dict:
+    """应用结果的模板：引用库里一条真判断，其余字段填满。
+
+    只打印，不写库。库里还没有能引用的判断时直接说明白——模板里编一个不存在的
+    rule id，人照着交上来只会再被「这条判断库里找不到」挡一次。
+    """
+    try:
+        state = load_state(root)
+    except (OSError, ValueError):
+        state = {"rules": [], "projects": {}}
+    rules = [rule for rule in state.get("rules", []) if rule.get("status") == "active"]
+    if not rules:
+        raise ValueError(
+            "库里还没有能引用的判断：outcome 记的是「这条判断被用上了」，"
+            "得先有一条生效的判断。\n"
+            "  先记一条：`intent learn --example > first-rule.json`，"
+            "再 `intent learn --input first-rule.json`\n"
+            "  想先看整套示例：`intent demo`（灌进一个临时库，不动你自己的库）"
+        )
+    scoped = [rule for rule in rules if rule.get("project_id")]
+    rule = scoped[0] if scoped else rules[0]
+    project_id = rule.get("project_id") or (
+        sorted(state.get("projects") or {}) or ["your-project-id"]
+    )[0]
+    return {
+        "kind": "application",
+        "scope": "project",
+        "project_id": project_id,
+        "status": "candidate",
+        "statement": "照「" + rule.get("statement", "") + "」做过一次，检查对得上",
+        "reason": "记录这次实际采用与检查结果；没确认的部分留 unknown，不当成本人认可",
+        "conditions": ["当前任务真用到了这条判断"],
+        "exclusions": ["不把这次结果扩展成新的偏好"],
+        "source": {
+            "type": "observed",
+            "reference": "2026-12-31 的这次任务",
+            "quote": "照库里那条判断做的，检查结果一致",
+        },
+        "rule_id": [rule["id"]],
+        "decision_effect": "沿用既有判断，没有另立新规",
+        "outcome": "unknown",
+        "user_correction": "unknown",
+        "assessment": {
+            "result": "unknown",
+            "failure_stage": "none",
+            "retrieved_rule_ids": [rule["id"]],
+            "used_rule_ids": [rule["id"]],
+            "affected_rule_ids": [],
+            "feedback_event_ids": [],
+            "evidence": [],
+            "context_chars": None,
+            "rework_minutes": None,
+        },
     }
 
 
@@ -4226,10 +4316,20 @@ def main() -> int:
         "--report", default=None, help="按 testing/break-cases/TEMPLATE.md 写一份可提交的报告"
     )
     outcome = add_command("outcome", "记一次应用结果，要 application 与 assessment 两部分")
-    outcome.add_argument("--input", type=Path, required=True)
-    outcome.add_argument("--expected-revision", required=True, type=int)
+    outcome.add_argument("--input", type=Path)
+    outcome.add_argument("--expected-revision", type=int)
+    outcome.add_argument(
+        "--example",
+        action="store_true",
+        help="打印一份能过校验的应用结果模板（只输出 JSON，不写库）",
+    )
     recorder = add_command("record", "把一条反馈收进 inbox：先存下来，不当场生效")
-    recorder.add_argument("--input", type=Path, required=True)
+    recorder.add_argument("--input", type=Path)
+    recorder.add_argument(
+        "--example",
+        action="store_true",
+        help="打印一份能过校验的事件模板（只输出 JSON，不写库）",
+    )
     applier = add_command("apply", "把 inbox 里的事件按 revision 落成判断")
     applier.add_argument("--event", required=True)
     applier.add_argument("--expected-revision", required=True, type=int)
@@ -4430,7 +4530,27 @@ def main() -> int:
                     )
                 result = {"revision": catalog["revision"], "asset": matches[0]}
         elif args.command == "record":
-            result = record(root, read_json(args.input))
+            if args.example:
+                result = record_example(root)
+                if not os.environ.get("INTENT_NO_TIPS"):
+                    if result.get("project_id") == "your-project-id":
+                        print(
+                            "库里还没有项目：先 `intent project --workspace . --intent <一句>`，"
+                            "再把模板里的 project_id 换成登记的那个。",
+                            file=sys.stderr,
+                        )
+                    print(
+                        "收进 inbox 不会当场生效：要真变成判断，再 "
+                        "`intent apply --event <上面那个 event_id> --expected-revision <当前 revision>`。",
+                        file=sys.stderr,
+                    )
+            elif args.input is None:
+                raise ValueError(
+                    "record 要 --input（要收进 inbox 的那份事件 JSON）："
+                    "先看一份填满的样子，intent record --example"
+                )
+            else:
+                result = record(root, read_json(args.input))
         elif args.command == "import":
             if args.import_command == "scan":
                 result = import_scan(root, args.sources, args.project, args.out)
@@ -4467,14 +4587,31 @@ def main() -> int:
                     expected = load_state(root)["revision"]
                 result = learn(root, read_json(args.input), expected)
         elif args.command == "outcome":
-            event = read_json(args.input)
-            if event.get("kind") != "application" or "assessment" not in event:
+            if args.example:
+                result = outcome_example(root)
+                if not os.environ.get("INTENT_NO_TIPS"):
+                    print(
+                        "模板的 result 是 unknown：真验证过就换成 verified，"
+                        "并把拿什么验证的填进 assessment.evidence。",
+                        file=sys.stderr,
+                    )
+            elif args.input is None:
                 raise ValueError(
-                    "outcome 只登记带 assessment 的 application 事件："
-                    f"这份事件的 kind 是「{event.get('kind')}」，"
-                    f"assessment {'没写' if 'assessment' not in event else '写了'}"
+                    "outcome 要 --input（带 assessment 的那份 application JSON）："
+                    "先看一份填满的样子，intent outcome --example"
                 )
-            result = learn(root, event, args.expected_revision)
+            else:
+                event = read_json(args.input)
+                if event.get("kind") != "application" or "assessment" not in event:
+                    raise ValueError(
+                        "outcome 只登记带 assessment 的 application 事件："
+                        f"这份事件的 kind 是「{event.get('kind')}」，"
+                        f"assessment {'没写' if 'assessment' not in event else '写了'}"
+                    )
+                expected = args.expected_revision
+                if expected is None:
+                    expected = load_state(root)["revision"]
+                result = learn(root, event, expected)
         elif args.command == "demo":
             result = run_demo()
         elif args.command == "gate":
