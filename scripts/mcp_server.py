@@ -218,14 +218,9 @@ def _default_root() -> Path:
     return Path.home() / ".intent-memory"
 
 
-def run_error_text(exc: Exception) -> str:
-    """把 CLI 的报错原话交给客户端，别附带 Python 异常类名。
-
-    `run_cli` 把 CLI 的 stderr 原样收进 `RuntimeError`，那通常是一段 JSON
-    （`{"error": "Unknown project; …"}`）。要读的是那句话本身：`RuntimeError:` 前缀
-    只会让客户端以为服务坏了，而不是「这个项目没登记」。
-    """
-    message = str(exc).strip()
+def error_sentence(text: str) -> str:
+    """从 CLI 的一段输出里取出那句话：JSON 错误对象优先，否则原样返回。"""
+    message = (text or "").strip()
     try:
         payload = json.loads(message)
     except ValueError:
@@ -235,9 +230,67 @@ def run_error_text(exc: Exception) -> str:
             value = payload.get(key)
             if isinstance(value, str) and value.strip():
                 return value.strip()
+    return message
+
+
+def run_error_text(exc: Exception) -> str:
+    """把 CLI 的报错原话交给客户端，别附带 Python 异常类名。
+
+    `run_cli` 把 CLI 的 stderr 原样收进 `RuntimeError`，那通常是一段 JSON
+    （`{"error": "Unknown project; …"}`）。要读的是那句话本身：`RuntimeError:` 前缀
+    只会让客户端以为服务坏了，而不是「这个项目没登记」。
+    """
+    message = str(exc).strip()
+    sentence = error_sentence(message)
+    if sentence != message:
+        return sentence
     if message:
         return message
     return type(exc).__name__
+
+
+ISSUE_URL = "https://github.com/leongaooo/intent-memory/issues"
+
+
+def cli_failure_text(
+    proc: subprocess.CompletedProcess, out: str, argv: list[str]
+) -> str:
+    """内置命令没给出结果时，翻成一句能照着做的中文。
+
+    这条兜底以前是英文 `empty CLI output`；更常撞上的是 CLI 半路崩了，stderr 里
+    一整段 traceback 被原样丢给客户端——读的人只看到 `FileNotFoundError`，分不清
+    该重试、该改参数，还是这是程序自己的错（第三种，就得报 issue）。
+    """
+    command = "intent " + " ".join(str(part) for part in argv)
+    if len(command) > 120:
+        command = command[:117] + "…"
+    code = proc.returncode
+    stderr_text = (proc.stderr or "").strip()
+    lines = [line.strip() for line in stderr_text.splitlines() if line.strip()]
+    step = (
+        f"下一步：在终端跑一遍 `{command}` 复现，"
+        f"崩出来的最后几行进 issue：{ISSUE_URL}"
+    )
+    if any(line.startswith("Traceback (most recent call last)") for line in lines):
+        return (
+            f"内置命令 `{command}` 半路崩了（退出码 {code}），没给出结果：{lines[-1]}\n"
+            f"这是程序自己的错，不是你填的参数不对，重试也一样。\n{step}"
+        )
+    # CLI 有时把 `{"error": …}` 打到 stderr：读的是那句话本身，别把花括号和转义一起端出去；
+    # 那句话自己就是能照着做的（哪一列、常见原因），不用再挂一段「去报 issue」。
+    if stderr_text:
+        sentence = error_sentence(stderr_text)
+        if sentence != stderr_text:
+            return f"内置命令 `{command}` 失败（退出码 {code}），它报的是：{sentence}"
+        return f"内置命令 `{command}` 失败（退出码 {code}），它报的是：{lines[-1]}\n{step}"
+    if out:
+        sentence = error_sentence(out)
+        if sentence == out:
+            sentence = out[:200].replace(chr(10), " ")
+        return (
+            f"内置命令 `{command}` 打出来的不是结果 JSON（退出码 {code}）：{sentence}\n{step}"
+        )
+    return f"内置命令 `{command}` 没给结果也没报错（退出码 {code}）。\n{step}"
 
 
 def run_cli(root: Path, argv: list[str]) -> dict:
@@ -265,7 +318,10 @@ def run_cli(root: Path, argv: list[str]) -> dict:
             payload = None
     if isinstance(payload, dict) and "error" not in payload:
         return payload
-    raise RuntimeError(out or (proc.stderr or "empty CLI output").strip())
+    if isinstance(payload, dict):
+        # 带 error 键的结果：run_error_text 会从里面取出那句中文报错，别在这儿改写。
+        raise RuntimeError(out)
+    raise RuntimeError(cli_failure_text(proc, out, argv))
 
 
 def handle_call(root: Path, name: str, args: dict) -> str:
