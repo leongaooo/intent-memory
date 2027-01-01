@@ -64,7 +64,7 @@ class RequireWordingTest(unittest.TestCase):
 
     def test_non_string_id_shows_the_type_instead_of_crashing(self) -> None:
         message = self.id_message(None, "rule.id")
-        self.assertIn("NoneType", message, "类型不对时说清是什么类型")
+        self.assertIn("空值", message, "类型不对时说清是什么类型")
         self.assertIn("判断 id", message)
 
     def test_empty_string_id_says_it_was_empty(self) -> None:

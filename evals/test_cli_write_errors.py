@@ -151,22 +151,22 @@ class WriteErrorWordingTests(unittest.TestCase):
     def test_rules_not_a_list_is_named(self) -> None:
         state = self.broken_state()
         state["rules"] = "oops"
-        self.assert_state_error(state, "rules 不是列表", "str")
+        self.assert_state_error(state, "rules 不是列表", "现在是 文本")
 
     def test_projects_null_is_named_with_the_right_shape(self) -> None:
         state = self.broken_state()
         state["projects"] = None
-        self.assert_state_error(state, "projects", "NoneType", "写 {}")
+        self.assert_state_error(state, "projects", "现在是 空值", "写 {}")
 
     def test_revision_not_a_number_is_named(self) -> None:
         state = self.broken_state()
         state["revision"] = "2"
-        self.assert_state_error(state, "revision 不是非负整数", "'2'")
+        self.assert_state_error(state, "revision 不是非负整数", '文本 "2"')
 
     def test_schema_version_mismatch_shows_both(self) -> None:
         state = self.broken_state()
         state["schema_version"] = 99
-        self.assert_state_error(state, "schema_version 是 99", "只认 1", "没动")
+        self.assert_state_error(state, "schema_version 对不上", "数字 99", "只认 1", "没动")
 
     def test_duplicate_rule_id_names_the_id_and_count(self) -> None:
         state = self.broken_state()

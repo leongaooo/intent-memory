@@ -209,7 +209,7 @@ def read_json(path: Path) -> dict:
     if not isinstance(value, dict):
         word = {
             dict: "对象", list: "数组", str: "字符串", bool: "布尔值",
-            int: "数字", float: "数字", type(None): "null",
+            int: "数字", float: "数字", type(None): "空值（null）",
         }.get(type(value), type(value).__name__)
         raise ValueError(
             f"这个 JSON 的顶层不是对象：{path}（现在读到的是{word}，不是 JSON 对象）\n"
@@ -273,7 +273,16 @@ def require_id(value: object, name: str) -> None:
         if isinstance(value, str):
             shown = value if value.strip() else "（空）"
         else:
-            shown = f"（{type(value).__name__}）"
+            shown = f"（{type_phrase(value)}）"
+        if isinstance(value, str) and looks_like_a_path(value):
+            # 传进来的是个文件（`apply --event events/x.json`）。再说「不是合法 id」
+            # 只能让人以为自己拼错了 id，而其实这一步根本不读文件。
+            raise ValueError(
+                f"「{label}」该填 id，不是文件路径：「{shown}」。\n"
+                "  这个参数收的是库里的 id（形如「e-3f2a91c4」），不读文件。"
+                "要收文件，先用 intent record --input <文件> 把它收进 inbox，"
+                "命令会把 event_id 打出来；要按 id 查，先用 intent search 找。"
+            )
         raise ValueError(
             f"「{label}」不是合法 id：「{shown}」。"
             "只收小写字母、数字和连字符，最长 96 位，不能以连字符开头或结尾。"
@@ -294,6 +303,55 @@ def _said(value: object) -> str:
     if isinstance(value, str):
         return f"「{value}」"
     return f"「{value!r}」"
+
+
+# JSON 里的值是什么类型。报「现在是 NoneType」等于把 Python 的话直接印出去：
+# 人要知道的是这一栏被写成了空、还是写成了列表。
+JSON_TYPE_WORDS = {
+    dict: "对象",
+    list: "列表",
+    str: "文本",
+    int: "整数",
+    float: "小数",
+    bool: "真假值",
+    type(None): "空值",
+}
+
+
+def type_phrase(value: object) -> str:
+    """把一栏的类型说成中文（NoneType / str / dict 这些词不进给人看的句子）。"""
+    return JSON_TYPE_WORDS.get(type(value), f"认不出的类型（{type(value).__name__}）")
+
+
+def shown_value(value: object) -> str:
+    """把写坏的那一栏现在是什么说出来。
+
+    None 以前会被 `!r` 印成 `None`，人读到「schema_version 是 None」只能猜
+    「None 是什么、谁写的」；现在说「没有这一项（null）」。字符串带上类型，
+    免得把 `'1'` 和 `1` 看成同一个值。
+    """
+    if value is None:
+        return "空值（null）"
+    if isinstance(value, bool):
+        return f"真假值 {value}"
+    if isinstance(value, str):
+        return f'文本 "{value}"'
+    if isinstance(value, (int, float)):
+        return f"数字 {value}"
+    if isinstance(value, list):
+        return f"列表（{len(value)} 项）"
+    if isinstance(value, dict):
+        return f"对象（{len(value)} 栏）"
+    return f"{type_phrase(value)} {value!r}"
+
+
+def looks_like_a_path(value: str) -> bool:
+    """这个值像不像一个文件路径（`--event` 收 id，有人会把事件文件路径塞进来）。"""
+    try:
+        from argparse_zh import looks_like_file_name, looks_like_path
+    except ImportError:  # 单文件跑测试时路径里可能没有 scripts/
+        return bool(re.search(r"[\\/]", value)) or value.lower().endswith(".json")
+    return looks_like_path(value) or looks_like_file_name(value)
 
 
 def _require_ref_id(value: object, label: str, flag: str) -> None:
@@ -455,17 +513,18 @@ def validate_state(state: dict) -> None:
     """拒绝未知版本和不一致引用，防止损坏数据被静默重置。"""
     if state.get("schema_version") != SCHEMA_VERSION:
         raise state_error(
-            f"data/state.json 的 schema_version 是 {state.get('schema_version')!r}，这份代码只认 {SCHEMA_VERSION}。",
+            f"data/state.json 里的 schema_version 对不上：{shown_value(state.get('schema_version'))}，"
+            f"这份代码只认 {SCHEMA_VERSION}。",
             "数据一个字没动：要么换回能读它的旧版本，要么按 docs 里的迁移说明升一次。",
         )
     if type(state.get("revision")) is not int or state["revision"] < 0:
         raise state_error(
-            f"data/state.json 的 revision 不是非负整数（现在是 {state.get('revision')!r}）。\n"
+            f"data/state.json 的 revision 不是非负整数（现在是 {shown_value(state.get('revision'))}）。\n"
             "/ revision 每次写入 +1，是判断并发的版本号：手改成小数或字符串之后，后面的写入就判不了先后。"
         )
     if not isinstance(state.get("projects"), dict):
         raise state_error(
-            f"data/state.json 的 projects 该是「项目 id → 项目」的对象，现在是 {type(state.get('projects')).__name__}。\n"
+            f"data/state.json 的 projects 该是「项目 id → 项目」的对象，现在是 {type_phrase(state.get('projects'))}。\n"
             "/ 一个项目都没有时写 {}，写成 null 读不动。"
         )
     for project_id, project in state["projects"].items():
@@ -474,12 +533,13 @@ def validate_state(state: dict) -> None:
             require_text(project.get(name), f"project.{name}")
         if not isinstance(project.get("workspaces"), list):
             raise state_error(
-                f"data/state.json 里项目「{project_id}」的 workspaces 不是列表。\n"
+                f"data/state.json 里项目「{project_id}」的 workspaces 不是列表"
+                f"（现在是 {type_phrase(project.get('workspaces'))}）。\n"
                 "/ 它是这个项目认的目录：没有就给 []，别删这一栏。"
             )
     if not isinstance(state.get("rules"), list):
         raise state_error(
-            f"data/state.json 的 rules 不是列表（现在是 {type(state.get('rules')).__name__}）。"
+            f"data/state.json 的 rules 不是列表（现在是 {type_phrase(state.get('rules'))}）。"
         )
     ids = []
     for rule in state["rules"]:
@@ -488,7 +548,7 @@ def validate_state(state: dict) -> None:
         if rule.get("status") not in STATUSES:
             # 报错必须带 id：库里几百条判断时，「Invalid rule status」等于让人从头翻。
             raise ValueError(
-                f"Invalid rule status: {rule['id']} 的 status 是 {rule.get('status')!r}，"
+                f"「{rule['id']}」这条判断的 status 认不出来：现在是 {shown_value(rule.get('status'))}，"
                 f"只认 {', '.join(sorted(STATUSES))}"
             )
         event = {**rule, "status": "candidate"}
@@ -496,12 +556,12 @@ def validate_state(state: dict) -> None:
         validate_event(event)
         if rule["kind"] not in RULE_KINDS:
             raise state_error(
-                f"rule「{rule['id']}」的 kind 是 {rule['kind']!r}，不是判断类事件，不能当规则用。\n"
-                "/ 只有 decision / preference / boundary 这类能成为规则：改它的 kind，或把它从 rules 挪回 inbox。"
+                f"rule「{rule['id']}」的 kind 是 {shown_value(rule['kind'])}，不是判断类事件，不能当规则用。\n"
+                f"/ 能当规则的只有 {', '.join(sorted(RULE_KINDS))} 这三种：改它的 kind，或把它从 rules 挪回 inbox。"
             )
         if rule["status"] == "active" and rule["source"]["type"] != "explicit_user":
             raise state_error(
-                f"rule「{rule['id']}」是 active，但 source.type 是 {rule['source']['type']!r}，不是 explicit_user。\n"
+                f"rule「{rule['id']}」是 active，但 source.type 是 {shown_value(rule['source']['type'])}，不是 explicit_user。\n"
                 "/ active 表示「本人明确说过」：观察到的、推出来的只能留 candidate。改成 candidate，或补上本人的原话。"
             )
         if rule["scope"] == "project" and rule["project_id"] not in state["projects"]:
@@ -3686,8 +3746,10 @@ def check(root: Path, repair: bool = False) -> dict:
         state = load_state(root)
     except ValueError as error:
         # 校验就没过的库重放不了，--repair 也就无从下手；直接说清唯一出路。
+        # 这句单独起一行：跟在长句后面用「；」接，读起来像同一句话没说完。
         raise ValueError(
-            f"{error}；data/state.json 读不过校验，重放核对做不了（--repair 也修不了）"
+            f"{error}\n"
+            "/ 这份 data/state.json 读不过校验，重放核对做不了（--repair 也修不了）。"
         ) from None
     catalog = read_capabilities(root, state)
     events = {}

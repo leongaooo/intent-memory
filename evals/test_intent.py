@@ -995,7 +995,7 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_malicious_event_id_cannot_escape_inbox(self) -> None:
-        with self.assertRaisesRegex(ValueError, "「事件 id」不是合法 id：「../../state」"):
+        with self.assertRaisesRegex(ValueError, "「事件 id」该填 id，不是文件路径：「../../state」"):
             intent.apply(self.root, "../../state", 0)
         with self.assertRaises(ValueError):
             intent.safe_path(self.root, self.root / "../outside.json")
