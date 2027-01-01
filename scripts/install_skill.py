@@ -288,13 +288,14 @@ def install(
     stale: list[Path] | None = None,
     remove_stale: bool = False,
 ) -> int:
+    created = not target.exists()
     if target.exists() and any(target.iterdir()):
         if not (target / "SKILL.md").exists() and not force:
             print(f"{target} 里没有 SKILL.md，不像技能目录。确认是这里就加 --force。", file=sys.stderr)
             return 2
     stale = stale or []
     if dry_run:
-        report(changes, target, dry=True, stale=stale, remove_stale=remove_stale)
+        report(changes, target, dry=True, stale=stale, remove_stale=remove_stale, created=created)
         return 0
     target.mkdir(parents=True, exist_ok=True)
     for relative in changes["add"] + changes["update"]:
@@ -304,7 +305,7 @@ def install(
     for relative in changes["remove"]:
         (target / relative).unlink()
     prune_empty(target)
-    report(changes, target, dry=False, stale=stale, remove_stale=remove_stale)
+    report(changes, target, dry=False, stale=stale, remove_stale=remove_stale, created=created)
     if stale and remove_stale:
         for copy in stale:
             # 软链接、Windows 的目录联接点都只是别名：删它就等于删别人那份。
@@ -344,9 +345,16 @@ def report(
     dry: bool,
     stale: list[Path] | tuple[Path, ...] = (),
     remove_stale: bool = False,
+    created: bool = False,
 ) -> None:
     verb = "会" if dry else "已"
     print(f"源 {version_of(SOURCE)}（{rule_count(SOURCE)} 条判断）→ 目标 {version_of(target)}（{rule_count(target)} 条判断）")
+    if created:
+        # 路径写错一个字母也会"成功"：不点一句，人以为那是原来就有的技能目录。
+        if dry:
+            print("目标还没建：这次只比差异，不建目录。要装就去掉 --check / --dry-run。")
+        else:
+            print("目标原来不存在，按技能目录新建了它（上面那行「目标」是装完才读到的版本）。")
     print(f"{verb}新增 {len(changes['add'])}、更新 {len(changes['update'])}、删除 {len(changes['remove'])}，未变 {changes['same']}")
     for relative in changes["remove"]:
         print(f"  - {relative}")
@@ -409,12 +417,20 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     target = Path(args.target).expanduser().resolve() if args.target else default_target()
+    # `--target` 指到一个文件上（`…/skills/intent-memory/SKILL.md`，或者随手敲出的
+    # `notes.txt`）时，`iterdir()` 会抛 NotADirectoryError，整条命令崩成 traceback。
+    # 人给的是一个"位置"，得先把这个位置要的是目录说清楚；`--check` 也走这条。
+    if target.exists() and not target.is_dir():
+        print(f"--target 要的是一个技能目录，这是个文件：{target}", file=sys.stderr)
+        print("  给一个目录（例如 ~/.claude/skills/intent-memory）；要装的东西不在这个位置上，就换一条路径。", file=sys.stderr)
+        return 2
+    created = not target.exists()
     changes = plan(target)
     drift = len(changes["add"]) + len(changes["update"]) + len(changes["remove"])
     stale = stale_copies(target)
 
     if args.check:
-        report(changes, target, dry=True, stale=stale, remove_stale=False)
+        report(changes, target, dry=True, stale=stale, remove_stale=False, created=created)
         return 1 if drift or stale else 0
 
     if not args.no_backup:
