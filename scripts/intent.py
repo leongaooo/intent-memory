@@ -4310,21 +4310,68 @@ def hoist_global_options(argv: list[str]) -> list[str]:
     return moved + rest if moved else argv
 
 
+# 这两条子命令由各自模块收尾，不进 argparse（见 split_standalone_command）。
+STANDALONE_COMMANDS = ("install-skill", "hook")
+
+
+def split_standalone_command(argv: list[str]) -> tuple[str, list[str]] | None:
+    """把 `hook` / `install-skill` 从 argv 里挑出来，其余词交给它们各自的实现。
+
+    这两条不进 argparse：`hook` 的输出是贴进会话的纯文本，`install-skill` 的参数
+    （`--target` / `--check` / `--dry-run`…）挂在各自模块里。原先只认 `argv[1]`
+    那一格，于是 `--root` 一出现两处都错：
+
+    - 写在前面（`intent --root <库> install-skill --check`）：命令名不在第 1 格，
+      掉进 argparse；可 argparse 里这两条只挂了 `rest`，`--check` 就成了
+      「不认识的参数：--check」，人按提示去看 `-h`，看到的又是一份没有 --check
+      的帮助。
+    - 写在后面（`intent install-skill --check --root <库>`）：`--root` 原样递给
+      install_skill，它没有这个参数，同样报「不认识」。
+
+    这里先把 `--root` / `--root=` 摘出来，再看剩下第一个词是不是这两条之一；
+    是就把 `--root` 还给需要的那个（`hook` 认它，`install-skill` 不吃、直接摘掉，
+    它的本职只是同步技能目录，不碰库）。不是就返回 None，仍走 argparse——
+    免得 `intent search --query hook` 这种把命令名当参数值的情况被误认。
+    """
+    roots: list[str] = []
+    rest: list[str] = []
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--root" and index + 1 < len(argv):
+            roots = ["--root", argv[index + 1]]
+            index += 2
+            continue
+        if token.startswith("--root="):
+            roots = [token]
+            index += 1
+            continue
+        rest.append(token)
+        index += 1
+    if not rest or rest[0] not in STANDALONE_COMMANDS:
+        return None
+    name = rest[0]
+    tail = roots + rest[1:] if name == "hook" else rest[1:]
+    return name, tail
+
+
 def main() -> int:
     use_utf8_stdio()
-    if len(sys.argv) > 1 and sys.argv[1] == "install-skill":
-        try:
-            from .install_skill import main as install_main
-        except ImportError:
-            from install_skill import main as install_main
-        return install_main(sys.argv[2:])
-    if len(sys.argv) > 1 and sys.argv[1] == "hook":
+    standalone = split_standalone_command(sys.argv[1:])
+    if standalone is not None:
+        name, rest = standalone
+        if name == "install-skill":
+            try:
+                from .install_skill import main as install_main
+            except ImportError:
+                from install_skill import main as install_main
+            return install_main(rest)
         # 会话钩子单独走一条路：输出是给人/宿主看的纯文本，不套 JSON 外壳。
         try:
             from .hook_context import main as hook_main
         except ImportError:
             from hook_context import main as hook_main
-        return hook_main(sys.argv[2:])
+        return hook_main(rest)
     try:
         from .argparse_zh import ChineseArgumentParser
     except ImportError:

@@ -636,6 +636,20 @@ class ChineseArgumentParser(argparse.ArgumentParser):
             return f"{body}（这行命令里{spots}个参数是空字符串，也可能就是它）"
         return body
 
+    def _error_owner(self, message: str) -> "argparse.ArgumentParser":
+        """这次的报错该印谁的用法行、挂谁的名字。
+
+        「不认识的参数」一律由顶层解析器发出（子命令自己看不到多出来的词），
+        可人敲的是 `install-skill`。照顶层印，那行会把 26 条子命令全列一遍——
+        等于告诉他「去看这个子命令的参数」，却把别人的参数表贴在上面。
+        同一句话（`-h 可看该子命令全部参数`）配一个顶层的用法行，人也找不到
+        该看哪一条。所以认得出走到哪条命令，就印那条命令的。
+        """
+        if not str(message).startswith(UNRECOGNIZED_PREFIX):
+            return self
+        return self._command_parsers()[-1]
+
     def error(self, message: str) -> None:  # noqa: D401 - argparse 约定签名
-        self.print_usage(sys.stderr)
-        self.exit(2, f"{self.prog}: {ERROR_LABEL}{self.explain(message)}\n")
+        parser = self._error_owner(message)
+        parser.print_usage(sys.stderr)
+        self.exit(2, f"{parser.prog}: {ERROR_LABEL}{self.explain(message)}\n")
