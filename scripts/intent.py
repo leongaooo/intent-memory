@@ -3348,7 +3348,33 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
             f"导出包只能写在 exports/ 下：现在给的是 {output}（库是 {root}）\n"
             "  例：--output exports/intent-memory.zip"
         )
-    output.parent.mkdir(parents=True, exist_ok=True)
+    if len(relative.parts) == 1:
+        # `--output exports`（只给目录名、没写文件名）：照旧会把这个目录名当成包名，
+        # 在库根造出一个叫 `exports`、没有后缀的 zip —— 它占住了 exports 这个位置，
+        # 之后所有正常导出都撞「父路径是文件」。别让人先造垃圾再自己撞墙。
+        raise ValueError(
+            f"--output 要写成一个文件名，现在给的是 exports 目录本身：{output}\n"
+            "  写成 exports/<名字>.zip；直接给目录名会在库根造出一个没有后缀的包，"
+            "把后面正常的导出全堵住。\n"
+            "  例：intent export --mode public --output exports/intent-memory.zip"
+        )
+    if output.is_dir():
+        raise ValueError(
+            f"--output 指的是一个已经存在的目录：{output}\n"
+            "  包要写成一个文件名，不能给目录。\n"
+            "  例：intent export --mode public --output exports/intent-memory.zip"
+        )
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+    except (FileExistsError, NotADirectoryError):
+        # 线上原话是 `[WinError 183] 当文件已存在时，无法创建该文件。`
+        # ——那不是给人看的，也说不清到底哪一格是文件。
+        raise ValueError(
+            f"{output.parent} 现在是个文件，不是目录，装不下导出包：\n"
+            f"  先看清楚这份 {output.parent.name} 是什么（可能是别的工具留下的、"
+            "也可能是以前把目录名当包名导出来的），把它挪走或改名，再导出。\n"
+            "  例：intent export --mode public --output exports/intent-memory.zip"
+        ) from None
     with write_lock(root):
         state = load_state(root)
         files = export_files(root, mode)
@@ -3376,7 +3402,19 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
                     archive.writestr(name, data)
                 archive.writestr("intent-memory/manifest.json", json_bytes(manifest))
             # 硬链接独占发布完整文件：已有包拒绝覆盖，失败不会留下半成品。
-            os.link(temporary, output)
+            try:
+                os.link(temporary, output)
+            except FileExistsError:
+                # 原话是 `[WinError 183] … '.export-9calz0f6' -> '…\ok.zip'`：
+                # 临时文件名甩到人脸上，真正该说的一句（重名、不覆盖）反倒没有。
+                # 仍然抛 FileExistsError（调用方与测试按这个类型判「拒绝覆盖」），
+                # 只是把话换成人的话。
+                raise FileExistsError(
+                    f"已经有一个同名的导出包了：{output}\n"
+                    "  这个不覆盖（免得把你上一次导的那份盖掉），所以这次没导成。\n"
+                    "  换个名字再导，或者先把旧的那份挪走。\n"
+                    "  例：intent export --mode public --output exports/intent-memory-2.zip"
+                ) from None
         finally:
             os.unlink(temporary)
         absent = manifest["missing"]
