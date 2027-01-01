@@ -913,7 +913,7 @@ def validate_assessment(event: dict) -> None:
         )
     if not isinstance(assessment, dict):
         raise ValueError(
-            f"assessment 要写成对象（{{...}}），这次是 {type(assessment).__name__}"
+            f"assessment 要写成对象（{{...}}），这次是 {type_phrase(assessment)}"
         )
     result = assessment.get("result")
     if result not in {"verified", "corrected", "unknown"}:
@@ -951,7 +951,7 @@ def validate_assessment(event: dict) -> None:
         )
         if not isinstance(values, list):
             raise ValueError(
-                f"assessment.{field} 要写成列表（[...]），这次是 {type(values).__name__}"
+                f"assessment.{field} 要写成列表（[...]），这次是 {type_phrase(values)}"
             )
         for value in values:
             require_text(value, field)

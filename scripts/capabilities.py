@@ -81,13 +81,29 @@ def field_help(name: object) -> tuple[str, str]:
     return ("「" + key + "」", FIELD_HELP_FALLBACK)
 
 
+# 写坏的那一栏现在是什么类型，说成中文。第 99 轮改：以前这里直接 `type(value).__name__`，
+# 于是 `asset-use --input {}` 一句报错里连印七次「（NoneType）」——栏名、怎么补都在，
+# 唯独「这一栏根本没出现」被印成了 Python 的类型名。`None` 在这一面只有一个意思：
+# JSON 里没这一栏（或写成 null），所以按 intent.py 既有的说法叫「（没给）」。
+SHOWN_TYPE_WORDS = {
+    type(None): "（没给）",
+    list: "（列表）",
+    dict: "（对象）",
+}
+
+
 def shown(value: object) -> str:
-    """把写错的值原样带出来：空串说「（空）」，类型不对说类型名，不崩。"""
+    """把写错的值原样带出来：空串「（空）」、没这一栏「（没给）」、类型不对给中文类型。"""
     if isinstance(value, str):
         return value if value.strip() else "（空）"
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
+    if isinstance(value, bool):
+        return "（true）" if value else "（false）"
+    if isinstance(value, (int, float)):
         return str(value)
-    return "（" + type(value).__name__ + "）"
+    word = SHOWN_TYPE_WORDS.get(type(value))
+    if word:
+        return word
+    return "（认不出的类型：" + type(value).__name__ + "）"
 
 
 def _text(value: object, name: str) -> None:
