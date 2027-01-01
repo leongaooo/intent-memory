@@ -3392,12 +3392,73 @@ def export_bundle(root: Path, mode: str, output: Path) -> dict:
     return result
 
 
+def interpreter_is_pathlike(value: str) -> bool:
+    """--python 给的是「一个路径」还是「PATH 里的名字」。
+
+    只看稳定特征（分隔符、盘符、.exe 这类后缀），不看这台机器上当下有没有这个文件：
+    同一行命令换个目录敲就换说法，最难解释；名字类（python3、py）本来就靠客户端那边查 PATH。
+    """
+    if not value:
+        return False
+    if "/" in value or "\\" in value:
+        return True
+    if re.match(r"^[A-Za-z]:", value):
+        return True
+    return value.lower().endswith((".exe", ".bat", ".cmd", ".sh", ".py"))
+
+
+def interpreter_notes(tool: str, python: str | None, interpreter: str) -> None:
+    """--python 这一格写歪时先说一句——配置照样打，但别让人拿着配置去猜。
+
+    这一屏的 stdout 是给人粘进客户端的配置块，不能掺话；说明走 stderr。
+    """
+    if python is None:
+        return
+    said = python.strip()
+    if not said:
+        print(
+            f"{tool} 的 --python 后面是空的：这一格要的是一个解释器的路径。\n"
+            f"  空着不会报错，直接用当前这个：{interpreter}\n"
+            "  要别的就写全，比如 --python /usr/bin/python3.12。",
+            file=sys.stderr,
+        )
+        return
+    if not interpreter_is_pathlike(said):
+        return
+    target = Path(said).expanduser()
+    absolute = target if target.is_absolute() else Path.cwd() / target
+    if not absolute.exists():
+        print(
+            f"{tool} 的 --python 指的解释器找不到：{said}\n"
+            "  这一格写的是客户端将来启动服务器时用的那个 python。写歪了，配置照样打得出来，"
+            "客户端那边点起来只会回一句 spawn … ENOENT 之类的话，看不出是这里写错了。\n"
+            "  不知道这台机器上是哪个：`which python3`（Windows：`where python`）看一眼。\n"
+            f"  没有特别要求就整个省掉 --python，用当前这个：{sys.executable}",
+            file=sys.stderr,
+        )
+        return
+    if absolute.is_dir():
+        print(
+            f"{tool} 的 --python 给的是个目录，不是解释器：{said}\n"
+            f"  要给到解释器那个文件，比如 {sys.executable}。",
+            file=sys.stderr,
+        )
+        return
+    if os.name != "nt" and not os.access(absolute, os.X_OK):
+        print(
+            f"{tool} 的 --python 指的文件在这台机器上不能直接执行：{said}\n"
+            f"  客户端会照这个路径去启动，起不来。换一个能执行的解释器，比如 {sys.executable}。",
+            file=sys.stderr,
+        )
+
+
 def render_mcp_config(root: Path, client: str, python: str | None = None) -> str:
     """生成粘进客户端就能用的配置块——装这一步不该只有人手点得动。
 
     路径全部绝对化：客户端的 cwd 通常是 System32 之类的地方，相对路径一定失败。
     """
     interpreter = python or sys.executable
+    interpreter_notes("mcp-config", python, interpreter)
     if "sandbox" in interpreter.lower():
         print(
             "warning: 当前解释器在沙箱路径里，别的机器/别的会话可能没有；"
@@ -3435,6 +3496,7 @@ def render_mcp_config(root: Path, client: str, python: str | None = None) -> str
 def install_link(root: Path, client: str, python: str | None = None) -> str:
     """Cursor / VS Code 的一键安装深链：点一下把服务器写进客户端配置。"""
     interpreter = python or sys.executable
+    interpreter_notes("install-link", python, interpreter)
     server = Path(__file__).resolve().parent / "mcp_server.py"
     entry = {
         "command": interpreter,
