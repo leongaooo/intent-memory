@@ -1458,17 +1458,29 @@ def revision_conflict_message(
 
     `event_in_inbox=False` 用在「这个事件压根不在收件箱」的时候（#134 复测指出）：
     那时原句「事件还留在 inbox 里，不用重敲内容」是假的——先把事件补齐才谈得上
-    重试，照着那句只是想再撞一次同一道门。
+    重试，照着那句只是想再撞同一道门。
+
+    方向也要分（第 98 轮自理）：原句只说「中间有人写过」，那只在「手上的号比库里旧」
+    （expected < current）时成立。号给大了（expected > current）时库里还没写过这一版，
+    没人抢在中间写，也不存在要覆盖谁——那句会把人的注意力引去查「谁改了我的库」。
     """
     kept = (
         "你那一步没落库，事件还留在 inbox 里，不用重敲内容。"
         if event_in_inbox
         else "你那一步没落库；事件补齐之后再重试才作数。"
     )
+    if expected > current:
+        cause = (
+            "库里还没写过这一版——你带的号比库里新，多半是从另一个库/另一台机器"
+            "抄来的、--root 指到了别的库，或者数字敲大了"
+        )
+        why = "这不是错，也不是有人抢着写：" + kept
+    else:
+        cause = "中间有人写过（另一次 learn/project、另一个终端、或 check --repair）"
+        why = "这是防覆盖，不是错：" + kept
     return (
-        f"库的 revision 已经是 {current}，你这次带的是 {expected}：中间有人写过"
-        f"（另一次 learn/project、另一个终端、或 check --repair），版本号没对上。\n"
-        f"/ 这是防覆盖，不是错：{kept}\n"
+        f"库的 revision 已经是 {current}，你这次带的是 {expected}：{cause}，版本号没对上。\n"
+        f"/ {why}\n"
         f"/ 下一步：{retry}"
     )
 
