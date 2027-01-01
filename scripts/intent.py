@@ -246,6 +246,7 @@ FIELD_HELP = {
     "project intent": ("项目意图", "填一句话说这项目要干什么，比如「把轨面病害标出来给人复核」。"),
     "rule.id": ("判断 id", "填这条判断的短名，比如「r-export-paging」。"),
     "item ID": ("条目 id", "填判断 id 或事件 id，比如「r-export-paging」。"),
+    "asset id": ("资产 id", "填资产 id，比如「shelf-count-off-by-one」。"),
     "event_id": ("事件 id", "填形如「e-3f2a91c4」的事件 id。"),
     "event ID": ("事件 id", "填形如「e-3f2a91c4」的事件 id。"),
     "applied event ID": ("已写入的事件 id", "填形如「e-3f2a91c4」的事件 id。"),
@@ -4483,6 +4484,40 @@ def use_utf8_stdio() -> None:
             continue
 
 
+def input_value_problem(argv: list[str]) -> str | None:
+    """`--input` 这一格只收文件路径。收到「一段 JSON 内容」或者空值时，先说清它要的是路径。
+
+    这两句原先都没有：`asset-use --input '{}'` 回「找不到这个文件：{}
+    确认路径写对了；库还没建的话，先跑一次 intent init」——人给的是内容不是路径，
+    库也早就建好了，两条提示都指错方向；`--input ""` 被 `Path("")` 变成 `.`，
+    于是回「这是个目录，不是 JSON 文件：.」，人明明什么都没给。
+    看的是原始 argv（`Path` 转换之后空值已经和 `.` 分不开了），只动说法，不动退出码。
+    """
+    raw_values: list[str] = []
+    for index, token in enumerate(argv):
+        if token == "--input" and index + 1 < len(argv):
+            raw_values.append(argv[index + 1])
+        elif token.startswith("--input="):
+            raw_values.append(token.split("=", 1)[1])
+    for raw in raw_values:
+        text = raw.strip()
+        if not text:
+            return (
+                "--input 后面是空的：这一格要的是一个 JSON 文件的路径。\n"
+                "  给一个文件，比如 --input events/记录.json"
+                "（没收进来之前它还不存在，先 record --example 拿一份模板照着填）。"
+            )
+        if text[0] in "{[":
+            shown = text if len(text) <= 40 else text[:40] + "…"
+            return (
+                f"--input 要的是文件路径，不是一段 JSON 内容：现在给的是「{shown}」。\n"
+                "  这一格只读文件，不读贴在命令行上的内容：把这段存成 .json（比如"
+                " events/记录.json），再把那个路径给 --input。\n"
+                "  模板：intent record --example"
+            )
+    return None
+
+
 def hoist_global_options(argv: list[str]) -> list[str]:
     '''`intent check --root <库>` 是几乎每个新用户都会写的顺序，而 argparse 只认子命令前面的 --root。
 
@@ -4842,6 +4877,11 @@ def main() -> int:
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
     try:
+        # --input 收到的是「一段 JSON 内容」或者空值：先说清这一格收的是路径，
+        # 别让人照着「找不到这个文件 / 这是个目录」去改一个从来没被当文件读的东西。
+        problem = input_value_problem(sys.argv[1:])
+        if problem:
+            raise ValueError(problem)
         if args.command == "demo" or (args.command == "gate" and args.demo):
             # 这两条都只用自带库，不写库，连目录都不建。
             root = Path(args.root)
@@ -4931,6 +4971,9 @@ def main() -> int:
                     args.include_candidates,
                 )
             else:
+                # --id 是空的、或者给的是文件路径时，「当前范围里没有这个资产」
+                # 会把人赶去找项目作用域——其实这一格压根没拿到 id。
+                require_id(args.id, "asset id")
                 matches = [
                     asset
                     for asset in catalog["assets"]
