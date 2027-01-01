@@ -4484,30 +4484,52 @@ def use_utf8_stdio() -> None:
             continue
 
 
-def input_value_problem(argv: list[str]) -> str | None:
-    """`--input` 这一格只收文件路径。收到「一段 JSON 内容」或者空值时，先说清它要的是路径。
+PATH_FLAG_EMPTY_WORDING = {
+    "--input": (
+        "--input 后面是空的：这一格要的是一个 JSON 文件的路径。\n"
+        "  给一个文件，比如 --input events/记录.json"
+        "（没收进来之前它还不存在，先 record --example 拿一份模板照着填）。"
+    ),
+    "--from": (
+        "--from 后面是空的：这一格要的是要扫的文件或目录的路径。\n"
+        "  空着不会当成「当前目录」，只会变成「.」，于是回一句"
+        "「没找到能扫的规则文件：.」——看着像是这目录里真的没有规则文件。\n"
+        "  想扫当前目录：整个省掉 --from；要指定就写全，比如 --from CLAUDE.md。"
+    ),
+    "--out": (
+        "--out 后面是空的：这一格要的是一个文件名（候选写到哪个文件）。\n"
+        "  空着等于把「.」当文件名，写不进去也不说清。\n"
+        "  想落盘就给名字，比如 --out import-candidates.json；只想看就整个省掉 --out。"
+    ),
+}
 
-    这两句原先都没有：`asset-use --input '{}'` 回「找不到这个文件：{}
+
+def path_flag_problem(argv: list[str]) -> str | None:
+    """收路径的几格（`--input` / `--from` / `--out`）拿到空值，或 `--input` 拿到内容时，先说清它们要什么。
+
+    这几句原先都没有：`asset-use --input '{}'` 回「找不到这个文件：{}
     确认路径写对了；库还没建的话，先跑一次 intent init」——人给的是内容不是路径，
     库也早就建好了，两条提示都指错方向；`--input ""` 被 `Path("")` 变成 `.`，
     于是回「这是个目录，不是 JSON 文件：.」，人明明什么都没给。
+
+    空值这一族不止 `--input`：`import scan --from ""` 同样被 `Path("")` 变成 `.`，
+    于是回「没找到能扫的规则文件：.」——人什么都没给，却读到一句「这个目录里没有」，
+    会让人去改一份从来没被当成路径读的东西。`--out ""` 也把「.」当文件名。
+
     看的是原始 argv（`Path` 转换之后空值已经和 `.` 分不开了），只动说法，不动退出码。
     """
-    raw_values: list[str] = []
+    raw_values: list[tuple[str, str]] = []
     for index, token in enumerate(argv):
-        if token == "--input" and index + 1 < len(argv):
-            raw_values.append(argv[index + 1])
-        elif token.startswith("--input="):
-            raw_values.append(token.split("=", 1)[1])
-    for raw in raw_values:
+        for flag in PATH_FLAG_EMPTY_WORDING:
+            if token == flag and index + 1 < len(argv):
+                raw_values.append((flag, argv[index + 1]))
+            elif token.startswith(flag + "="):
+                raw_values.append((flag, token.split("=", 1)[1]))
+    for flag, raw in raw_values:
         text = raw.strip()
         if not text:
-            return (
-                "--input 后面是空的：这一格要的是一个 JSON 文件的路径。\n"
-                "  给一个文件，比如 --input events/记录.json"
-                "（没收进来之前它还不存在，先 record --example 拿一份模板照着填）。"
-            )
-        if text[0] in "{[":
+            return PATH_FLAG_EMPTY_WORDING[flag]
+        if flag == "--input" and text[0] in "{[":
             shown = text if len(text) <= 40 else text[:40] + "…"
             return (
                 f"--input 要的是文件路径，不是一段 JSON 内容：现在给的是「{shown}」。\n"
@@ -4877,9 +4899,10 @@ def main() -> int:
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
     try:
-        # --input 收到的是「一段 JSON 内容」或者空值：先说清这一格收的是路径，
-        # 别让人照着「找不到这个文件 / 这是个目录」去改一个从来没被当文件读的东西。
-        problem = input_value_problem(sys.argv[1:])
+        # 收路径的几格（--input / --from / --out）拿到空值、或 --input 拿到一段内容：
+        # 先说清这一格收的是什么，别让人照着「找不到这个文件 / 这是个目录 / 没找到能扫的规则文件」
+        # 去改一个从来没被当成路径读的东西。
+        problem = path_flag_problem(sys.argv[1:])
         if problem:
             raise ValueError(problem)
         if args.command == "demo" or (args.command == "gate" and args.demo):
