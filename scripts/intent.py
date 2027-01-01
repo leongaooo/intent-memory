@@ -1461,6 +1461,58 @@ def revision_conflict_message(current: int, expected: int, retry: str) -> str:
     )
 
 
+def numbered_problems(lead: str, problems: list[str]) -> str:
+    """同一门槛上有多件事说错时，按 ①②③ 排在一条报错里，让人一趟改完。
+
+    为啥要抽出来：`learn` 与 `apply` 都会撞到「好几件事同时不对」，
+    分开各写一遍编号排版，迟早两边不一致（一条用①、一条用1.）。
+    """
+    numbered = "\n".join(
+        "  " + "①②③④⑤"[index - 1] + text.replace("\n", "\n    ")
+        for index, text in enumerate(problems, 1)
+    )
+    return lead + "\n" + numbered
+
+
+def inbox_event_ids(root: Path, applied: set[str] | None = None) -> list[str]:
+    """收件箱里还等着 apply 的事件 id：`apply` 找不到 id 时点名用，省得人去猜抄错哪个字。
+
+    `applied` 传进来就滤掉已应用的：收件箱里的文件 apply 之后不会删，
+    连「已经应用过的」一起点名，人会拿着一个再 apply 一遍、只换来 already_applied。
+    """
+    inbox = safe_path(root, root / "data/inbox")
+    if not inbox.is_dir():
+        return []
+    ids = sorted(path.stem for path in inbox.glob("*.json"))
+    if applied is None:
+        return ids
+    return [item for item in ids if item not in applied]
+
+
+def missing_event_message(event_id: str, known: list[str]) -> str:
+    """`apply --event` 指了一个收件箱里没有的 id：说清给的是哪个、现有的是哪些、下一步敲什么。
+
+    为啥要有这句：`apply` 原先直接去读 `data/inbox/<id>.json`，读不到就落进
+    「找不到这个文件：D:\\…\\data\\inbox\\xxx.json 确认路径写对了；库还没建的话，
+    先跑一次 intent init」——人给的是 id 不是路径，库也就建好了，这两条都指错方向。
+    """
+    head = (
+        f"收件箱里没有事件「{event_id}」：apply 只认已经收进收件箱的事件 id，"
+        "不按文件路径找，也不会替你新建。"
+    )
+    if known:
+        shown = "、".join(f"「{item}」" for item in known[:3])
+        more = f" 等 {len(known)} 个" if len(known) > 3 else ""
+        tail = f"\n  现在还没 apply 的有：{shown}{more}"
+    else:
+        tail = "\n  现在没有等着 apply 的事件（收件箱是空的，或里面的都已经应用过）"
+    return (
+        head + tail
+        + "\n  收一份：`intent record --input <事件 JSON>`（模板：`intent record --example`），"
+        "命令会把 event_id 打出来，再拿它 apply"
+    )
+
+
 def filename_mismatch_message(filename: str, inside: object, want: str) -> str:
     """事件文件名与里面写的 event_id 对不上：报出两边真值，给两条改法。"""
     return (
@@ -2039,12 +2091,27 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         state = load_state(root)
         if event_id in state["applied_events"]:
             return {"revision": state["revision"], "already_applied": True}
+        path = safe_path(root, root / "data/inbox" / f"{event_id}.json")
+        problems: list[str] = []
+        if not path.exists():
+            # 先看事件在不在：库里没有这个 id 时，版本那句「你那一步没落库，事件还留在
+            # inbox 里，不用重敲内容」就是假的（压根没有这个事件）。
+            problems.append(missing_event_message(
+                event_id, inbox_event_ids(root, set(state["applied_events"]))
+            ))
         if state["revision"] != expected_revision:
-            raise ValueError(revision_conflict_message(
+            problems.append(revision_conflict_message(
                 state["revision"], expected_revision,
                 "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 apply",
             ))
-        event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
+        if len(problems) == 1:
+            raise ValueError(problems[0])
+        if problems:
+            # id 抄错和版本过时同时撞上时一次说全：改对 id 之后还得再撞一次版本，等于两轮。
+            raise ValueError(numbered_problems(
+                f"apply 这一步现在有 {len(problems)} 件事要说清，一次说全：", problems
+            ))
+        event = read_json(path)
         if event.get("event_id") != event_id:
             raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
         validate_feedback_sources(root, event)
@@ -2937,13 +3004,9 @@ def learn_from_flags(root: Path, args) -> dict:
     if len(problems) == 1:
         raise ValueError(problems[0])
     if problems:
-        numbered = "\n".join(
-            "  " + "①②③④⑤"[index - 1] + text.replace("\n", "\n    ")
-            for index, text in enumerate(problems, 1)
-        )
-        raise ValueError(
-            f"learn 这一步现在有 {len(problems)} 件事要说清，一次说全：\n" + numbered
-        )
+        raise ValueError(numbered_problems(
+            f"learn 这一步现在有 {len(problems)} 件事要说清，一次说全：", problems
+        ))
     kind_from_scope = False
     if not kind:
         kind = "preference" if args.scope == "global" else "project-decision"
