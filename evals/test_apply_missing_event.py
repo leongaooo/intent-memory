@@ -11,6 +11,12 @@
 
 现在：先看这个 id 在不在收件箱里；不在就点名给的是哪个 id、还等着 apply 的有哪几个、
 收一份该怎么敲。版本也过时时两件事排在一条报错里（①②），一趟改完。
+
+第 97 轮补一句（外部复测 #134 指出）：①② 拼在一条里之后，②还带着原来那段
+「这是防覆盖，不是错：你那一步没落库，事件还留在 inbox 里，不用重敲内容」——
+事件压根不在收件箱时这句是假的，照它还只是把版本号改对、再撞同一道门。
+现在只有事件真的在收件箱里才保留这句；不在时②改说「事件补齐之后再重试才作数」，
+下一步也指回①。
 """
 
 from __future__ import annotations
@@ -152,10 +158,22 @@ class MissingEventTest(ApplyBase):
         self.assertLess(message.index("收件箱里没有事件"), message.index("revision"),
                         "先说他给错了 id，再说版本")
 
+    def test_missing_plus_stale_revision_drops_the_inbox_claim(self) -> None:
+        """#134：事件压根不在收件箱时，②不能再说「事件还留在 inbox 里，不用重敲内容」。"""
+        self.learn_one()
+        done = run(["apply", "--event", MISSING, "--expected-revision", "0"],
+                   self.home, self.work)
+        self.assertEqual(done.returncode, 1)
+        message = error_text(done)
+        self.assertNotIn("事件还留在 inbox 里", message, "收件箱里没有这个事件，这句是假的")
+        self.assertNotIn("不用重敲内容", message)
+        self.assertIn("事件补齐之后再重试才作数", message, "改说真话：先补齐再谈重试")
+        self.assertIn("先按①", message, "②的下一步要指回①，别让他只改版本号")
+
 
 class UnchangedPathsTest(ApplyBase):
     def test_existing_event_with_stale_revision_keeps_revision_sentence(self) -> None:
-        """事件真在收件箱里时，仍只讲版本，别被这次改动带出「收件箱里没有」。"""
+        """事件真在收件箱里时，仍只讲版本，那句「事件还留在 inbox 里」要留着。"""
         self.learn_one()
         event_id = self.record_global()
         done = run(["apply", "--event", event_id, "--expected-revision", "0"],
@@ -164,6 +182,8 @@ class UnchangedPathsTest(ApplyBase):
         message = error_text(done)
         self.assertNotIn("收件箱里没有事件", message)
         self.assertIn("revision", message)
+        self.assertIn("事件还留在 inbox 里", message,
+                      "事件真在收件箱时，这句是真的，删掉会丢一条有用信息")
 
     def test_path_as_event_id_keeps_its_own_sentence(self) -> None:
         """`--event` 收到路径仍说「该填 id，不是文件路径」，别串成收件箱没有。"""

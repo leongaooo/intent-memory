@@ -1451,12 +1451,24 @@ def state_error(message: str, help_text: str = STATE_HELP) -> "StoreCheckError":
     )
 
 
-def revision_conflict_message(current: int, expected: int, retry: str) -> str:
-    """版本对不上时，说清库里是多少、手上是多少、下一步敲什么。"""
+def revision_conflict_message(
+    current: int, expected: int, retry: str, *, event_in_inbox: bool = True
+) -> str:
+    """版本对不上时，说清库里是多少、手上是多少、下一步敲什么。
+
+    `event_in_inbox=False` 用在「这个事件压根不在收件箱」的时候（#134 复测指出）：
+    那时原句「事件还留在 inbox 里，不用重敲内容」是假的——先把事件补齐才谈得上
+    重试，照着那句只是想再撞一次同一道门。
+    """
+    kept = (
+        "你那一步没落库，事件还留在 inbox 里，不用重敲内容。"
+        if event_in_inbox
+        else "你那一步没落库；事件补齐之后再重试才作数。"
+    )
     return (
         f"库的 revision 已经是 {current}，你这次带的是 {expected}：中间有人写过"
         f"（另一次 learn/project、另一个终端、或 check --repair），版本号没对上。\n"
-        f"/ 这是防覆盖，不是错：你那一步没落库，事件还留在 inbox 里，不用重敲内容。\n"
+        f"/ 这是防覆盖，不是错：{kept}\n"
         f"/ 下一步：{retry}"
     )
 
@@ -2092,17 +2104,28 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event_id in state["applied_events"]:
             return {"revision": state["revision"], "already_applied": True}
         path = safe_path(root, root / "data/inbox" / f"{event_id}.json")
+        event_present = path.exists()
         problems: list[str] = []
-        if not path.exists():
+        if not event_present:
             # 先看事件在不在：库里没有这个 id 时，版本那句「你那一步没落库，事件还留在
             # inbox 里，不用重敲内容」就是假的（压根没有这个事件）。
             problems.append(missing_event_message(
                 event_id, inbox_event_ids(root, set(state["applied_events"]))
             ))
         if state["revision"] != expected_revision:
+            if event_present:
+                retry = (
+                    "重跑 intent brief 看最新 revision，"
+                    "再带新的 --expected-revision 重做这次 apply"
+                )
+            else:
+                retry = (
+                    "先按①把事件收进收件箱（或把 id 改对），再重跑 intent brief 看最新 revision，"
+                    "带新的 --expected-revision 重做这次 apply"
+                )
             problems.append(revision_conflict_message(
-                state["revision"], expected_revision,
-                "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 apply",
+                state["revision"], expected_revision, retry,
+                event_in_inbox=event_present,
             ))
         if len(problems) == 1:
             raise ValueError(problems[0])
