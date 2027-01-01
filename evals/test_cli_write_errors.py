@@ -74,8 +74,11 @@ class WriteErrorWordingTests(unittest.TestCase):
         self.assertIn("已经是 0", message)
         self.assertIn("带的是 3", message)
         self.assertIn("--expected-revision", message)
-        # 也要说清代价：那一步没落库、内容不用重敲。
-        self.assertIn("inbox", message)
+        # 也要说清代价：那一步没落库、原参数还能原样再敲一次。
+        # learn 要新写的事件在版本检查通过后才落盘，被拒时 data/inbox 里没有东西，
+        # 所以这里不该再出现「还留在 inbox 里」（#138）。
+        self.assertIn("参数还在你手上", message)
+        self.assertNotIn("inbox", message)
 
     def test_project_conflict_shows_both_numbers(self) -> None:
         with self.assertRaises(ValueError) as caught:
