@@ -2844,7 +2844,8 @@ def learn_from_flags(root: Path, args) -> dict:
     是这条规矩能不能在别处被误用的关键，替人补上就等于替人做决定。
 
     项目缺失和字段缺失一起说完：两个门槛都在同一条命令行上，先让人补参数、
-    补完再告诉他库里还没项目，等于同一个坑让人撞两次。
+    补完再告诉他库里还没项目，等于同一个坑让人撞两次。kind 写错也一样——
+    它要到 validate_event() 才校验，不提到同一条报错里就同样要撞两次。
 
     --scope global 不给 --kind 时按 preference 记：全局判断本来就不该是
     project-decision，拿默认值去撞 scope 校验只会回一句英文把人挡在门外。
@@ -2913,21 +2914,36 @@ def learn_from_flags(root: Path, args) -> dict:
             "。空列表不算填了：无条件规则也要写清适用范围（--when）和不适用场景（--except），"
             "这两样正是别人会不会误用这条判断的关键"
         )
-    if missing and project_gap:
-        raise ValueError(
-            "learn 这一步现在缺两件事，一次说全：\n"
-            "  ①" + project_gap + "\n"
-            "  ②" + "、".join(missing) + hint
-            + "。先看一份填满的样子：intent learn --example"
-        )
-    if missing:
-        raise ValueError(
-            "learn 缺这些字段，不代填：" + "、".join(missing) + hint
-            + "。先看一份填满的样子：intent learn --example"
-        )
-    if project_gap:
-        raise ValueError(project_gap)
     kind = getattr(args, "kind", None)
+    kind_gap = ""
+    if kind and kind not in KINDS:
+        # kind 写错时别让它被「缺字段」那句先盖住：人补齐 --when/--except 再跑一遍，
+        # 才被告知这个 kind 根本不存在——同一个门槛让人撞两次。
+        kind_gap = kind_error(kind)
+    problems = []
+    if kind_gap:
+        problems.append(kind_gap)
+    missing_text = ""
+    if missing:
+        missing_text = (
+            "缺这些字段，不代填：" + "、".join(missing) + hint
+            + "。先看一份填满的样子：intent learn --example"
+        )
+        problems.append(missing_text)
+    if project_gap:
+        problems.append(project_gap)
+    if len(problems) == 1 and missing_text and not kind_gap:
+        raise ValueError("learn " + missing_text)
+    if len(problems) == 1:
+        raise ValueError(problems[0])
+    if problems:
+        numbered = "\n".join(
+            "  " + "①②③④⑤"[index - 1] + text.replace("\n", "\n    ")
+            for index, text in enumerate(problems, 1)
+        )
+        raise ValueError(
+            f"learn 这一步现在有 {len(problems)} 件事要说清，一次说全：\n" + numbered
+        )
     kind_from_scope = False
     if not kind:
         kind = "preference" if args.scope == "global" else "project-decision"
@@ -3201,6 +3217,13 @@ def missing_whitelist(files: dict[str, bytes]) -> list[str]:
 
 
 def export_bundle(root: Path, mode: str, output: Path) -> dict:
+    if str(output).strip() in {"", "."}:
+        # `--output ""` 会被 argparse 转成 `.`，照着「现在给的是」印出来就是库目录本身，
+        # 看上去像是人真给了一个目录 —— 其实他什么都没填。
+        raise ValueError(
+            "导出包要写成一个文件名，--output 现在是空的：\n"
+            "  例：intent export --mode public --output exports/intent-memory.zip"
+        )
     raw = output if output.is_absolute() else root / output
     try:
         # 用解析过的路径判越界：`../x.md` 字面上还挂在库下面，
