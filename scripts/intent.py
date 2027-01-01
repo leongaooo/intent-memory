@@ -891,6 +891,33 @@ def search_state(state: dict, query: str, project_id: str | None, limit: int) ->
     ]
 
 
+def search_query_note(query: str) -> str:
+    """`search` 拿不到能检索的词时，先说清这一屏为什么一条命中都没有。
+
+    `search` 是「按问题找判断」。话里没有词时 `search_state()` 会跳过词过滤，
+    把在用的判断按 id 原样铺前几条——`brief` 正是靠这个语义铺「本目录该用的
+    判断」。可在 search 这一屏照铺，人会把「前几条」当成「命中」，以为要问的
+    那件事库里真有对应判断，然后按不相干的话去改主意。所以这里把两种「没有
+    词」分开说，各给一条出路；有词时一个字不加。
+    """
+    if terms(query):
+        return ""
+    if not query.strip():
+        return (
+            "search 没给要查的问题：--query 是空的（或者只有空白），这回一条判断都不算命中。\n"
+            "  以前这一格空着会把库里在用的判断按 id 铺前几条，看着像命中，其实跟你要问的事无关。\n"
+            "  要问一句话：intent search --query 发布前要不要跑全量测试\n"
+            "  要看这个目录该用的判断：intent brief\n"
+            "  要看全部清单：intent assets"
+        )
+    return (
+        f"search 的 --query 里有字，但拆不出能检索的词：给的是{_said(query.strip())}——"
+        "标点、单个字母、以及 the / and 这类虚词都不进检索。\n"
+        "  换成说得具体的词：intent search --query 导出重名\n"
+        "  不知道该问什么，先看这个目录该用的判断：intent brief"
+    )
+
+
 def kind_phrase(kind: object) -> str:
     """报错里提 kind 时的一句话。
 
@@ -5120,10 +5147,17 @@ def main() -> int:
                 if args.project
                 else resolve_project(state, None, os.getcwd())
             )
+            note = search_query_note(args.query)
+            matches: list = []
+            if note:
+                # 说明走 stderr，stdout 仍是那份 JSON：`search` 的输出一直给人看。
+                print(note, file=sys.stderr)
+            else:
+                matches = search_state(state, args.query, project_id, args.limit)
             result = {
                 "revision": state["revision"],
                 "project": state["projects"].get(project_id),
-                "matches": search_state(state, args.query, project_id, args.limit),
+                "matches": matches,
             }
         elif args.command == "index":
             with write_lock(root):
