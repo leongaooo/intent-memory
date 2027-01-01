@@ -229,14 +229,29 @@ def stale_copies(target: Path) -> list[Path]:
     active = real(target)
     source = real(SOURCE)
     found = []
-    for candidate in sorted(root.iterdir()):
-        if not candidate.is_dir():
+    try:
+        children = sorted(root.iterdir())
+    except OSError:
+        # 连目录都读不了：这一趟就当没看见，装技能本身不该因此失败。
+        return []
+    for candidate in children:
+        try:
+            if not candidate.is_dir():
+                continue
+            resolved = real(candidate)
+            if (
+                resolved == active
+                or active.is_relative_to(resolved)
+                or source.is_relative_to(resolved)
+            ):
+                continue
+            if (candidate / "SKILL.md").exists() and skill_name(candidate) == name:
+                found.append(candidate)
+        except OSError:
+            # 兄弟目录里常有别人的、权限不够的（`/tmp` 下尤其多）。这里只是「顺带
+            # 看一眼有没有旧副本」，查不动就当它不是——不能让一次检查把安装变成
+            # 一段 PermissionError 的 traceback（`--check` 也一样）。
             continue
-        resolved = real(candidate)
-        if resolved == active or active.is_relative_to(resolved) or source.is_relative_to(resolved):
-            continue
-        if (candidate / "SKILL.md").exists() and skill_name(candidate) == name:
-            found.append(candidate)
     return found
 
 
