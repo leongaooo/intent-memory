@@ -342,6 +342,20 @@ def stray_option_sentence(flag: str, owners: Sequence[str], file_flag: str | Non
     return sentence
 
 
+def stray_value_sentence(flag: str, token: str, command: str) -> str:
+    """值直接甩在命令后面时的一句中文：这条命令要「参数名 值」成对写。
+
+    `intent show 判断 id` 是顺手的写法，可 `show` 收 id 的是 `--id`。argparse
+    缺必填参数时只报「缺必填参数：--id」，那串 id 从头到尾不出现，人看到的
+    是「我明明给了 id」——和「多给了个路径」是同一件事的另一面。
+    """
+    example = f"{command} {flag} {token}"
+    return (
+        f"你后面那个 `{token}` 看着像是 {flag} 要的值：这条命令要写成 "
+        f"`{example}`，值前面带上参数名，命令才知道它是给谁的"
+    )
+
+
 def _parser_tree(parser: argparse.ArgumentParser):
     """一整棵解析树：顶层加上它下面所有子命令（含子命令的子命令）。"""
     yield parser
@@ -559,6 +573,46 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                     names.append(option)
         return names[0] if len(names) == 1 else None
 
+    def _example_prefix(self) -> str:
+        """给人抄的那条命令该从哪起头：`intent` 还是 `intent show`。"""
+        label = _command_label(self._command_parsers()[-1], str(self._root_parser().prog))
+        return "intent" if label == "整条命令" else f"intent {label}"
+
+    def _leftover_tokens(self) -> list[str]:
+        """这行命令里既不是参数、也不是某个参数的值、也不是子命令的那些词。
+
+        只在「缺必填参数」这条路上用，认的是「值直接甩在命令后面」：
+        `intent show abc123` 里的 `abc123`。参数后面的那个词算它的值，不能
+        误认成多给的东西（`authorize --source x` 的 `x` 就是 `--source` 的值）。
+        """
+        takes_value: set[str] = set()
+        subcommands: set[str] = set()
+        for parser in self._command_parsers():
+            for action in parser._actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    subcommands.update(str(name) for name in action.choices)
+                    continue
+                if not action.option_strings:
+                    continue
+                if action.nargs == 0:
+                    continue
+                takes_value.update(action.option_strings)
+        leftovers: list[str] = []
+        skip_next = False
+        for token in self._argv_seen:
+            if skip_next:
+                skip_next = False
+                continue
+            if token.startswith("-"):
+                # `--flag=值` 自带值，只有「参数名单独一个词」才吃掉后面那个。
+                if token in takes_value:
+                    skip_next = True
+                continue
+            if token in subcommands:
+                continue
+            leftovers.append(token)
+        return leftovers
+
     def _missing_subcommand(self, missing: Sequence[str]) -> str | None:
         """「缺必填参数」说的就是「没挑子命令」时，返回一句指路的正文。
 
@@ -630,6 +684,14 @@ class ChineseArgumentParser(argparse.ArgumentParser):
                     owners = [name for name, required in seen.items() if required] or list(seen)
                     if owners:
                         hint = stray_option_sentence(stray[0], owners, self._required_file_flag())
+                        body = f"{body}（{hint}）"
+                else:
+                    # 值是直接甩在命令后面的：`intent show abc123`。缺的那个又正好
+                    # 是带值的参数（`--id`），就把那串词点出来，给出能抄的一行。
+                    flags = [name for name in missing if name.startswith("-")]
+                    leftovers = self._leftover_tokens()
+                    if len(flags) == 1 and len(leftovers) == 1:
+                        hint = stray_value_sentence(flags[0], leftovers[0], self._example_prefix())
                         body = f"{body}（{hint}）"
         if positions:
             spots = "、".join(f"第 {index + 1}" for index in positions)

@@ -183,6 +183,10 @@ def read_json(path: Path) -> dict:
     '/nope/e.json'`、`Expecting value: line 1 column 1 (char 0)`、
     `Expected JSON object: …`。人都看不懂，更不知道该补哪个 flag。
     """
+    def not_a_file() -> ValueError:
+        """目录不是文件——两个分支说的是同一句话，别写成两份。"""
+        return ValueError(f"这是个目录，不是 JSON 文件：{path}\n  给一个文件，比如 events/<事件 id>.json")
+
     try:
         text = path.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
@@ -191,8 +195,13 @@ def read_json(path: Path) -> dict:
             "  确认路径写对了；库还没建的话，先跑一次 intent init。"
         )
     except IsADirectoryError:
-        raise ValueError(f"这是个目录，不是 JSON 文件：{path}\n  给一个文件，比如 events/<事件 id>.json")
+        raise not_a_file()
     except PermissionError:
+        # Windows 上读一个目录抛的是 PermissionError（WinError 5），不是
+        # IsADirectoryError：人被劝去「改权限」，可他要做的是换成文件。
+        # 报错得说「现在是什么」，不是照抄异常的名字。
+        if path.is_dir():
+            raise not_a_file()
         raise ValueError(f"没有读权限：{path}\n  换一个能读的文件，或先把权限改过来。")
     except UnicodeDecodeError:
         raise ValueError(
