@@ -320,6 +320,87 @@ def run_cli(root: Path, argv: list[str]) -> dict:
     raise RuntimeError(cli_failure_text(proc, out, argv))
 
 
+def number_arg(
+    tool: str,
+    args: dict,
+    name: str,
+    low: int,
+    high: int | None,
+    use: str,
+    too_low: str,
+    too_high: str = "",
+) -> int | None:
+    """MCP 那侧的整数参数：主机给字符串、给 0、给一串中文，都得回人话。
+
+    以前这里直接 `int(args["limit"])`：宿主把数字写成 `"3"` 能碰巧过，写成
+    `"三千"` 就把 `invalid literal for int() with base 10: '三千'` 原样交出去；
+    更常见的是 `0`——`if args.get("limit")` 把它当成"没给"，于是悄悄按默认 5 条
+    跑，人以为自己只要 0 条。`low`/`high` 这段范围是说明书里写死的，越界同样回
+    人话，不借 argparse 那句「复现一遍再去提 issue」——那一句是给崩溃用的。
+    """
+    value = args.get(name)
+    if value is None:
+        return None
+    if isinstance(value, str):
+        spelled = f"「{value.strip()}」"
+    else:
+        spelled = f" {json.dumps(value, ensure_ascii=False)}"
+    parsed = None
+    if isinstance(value, bool):
+        parsed = None
+    elif isinstance(value, int):
+        parsed = value
+    elif isinstance(value, float) and value.is_integer():
+        parsed = int(value)
+    elif isinstance(value, str) and value.strip().lstrip("+-").isdigit():
+        parsed = int(value.strip())
+    span = f"{low}–{high}" if high is not None else f"不小于 {low}"
+    if parsed is None:
+        raise ValueError(
+            f"{tool} 的 {name} 要一个整数（{span}），给的是{spelled}。\n"
+            f"  {use}\n"
+            f"  用默认值就整个省掉 {name} 这一项。"
+        )
+    if parsed < low:
+        raise ValueError(
+            f"{tool} 的 {name} 给了 {parsed}，够不着下限（{span}）：{too_low}\n"
+            f"  用默认值就整个省掉 {name} 这一项。"
+        )
+    if high is not None and parsed > high:
+        raise ValueError(
+            f"{tool} 的 {name} 给了 {parsed}，超过上限（{span}）：{too_high}\n"
+            f"  用默认值就整个省掉 {name} 这一项。"
+        )
+    return parsed
+
+
+def id_list_arg(tool: str, args: dict, name: str, missing_text: str) -> list[str]:
+    """`id` 收字符串或字符串列表；收到数字别让它变成 `'int' object is not iterable'`。"""
+    value = args.get(name)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ValueError(missing_text)
+    if isinstance(value, str):
+        return [value.strip()]
+    if isinstance(value, (int, float, bool)) or not isinstance(value, (list, tuple)):
+        spelled = json.dumps(value, ensure_ascii=False)
+        raise ValueError(
+            f"{tool} 的 {name} 要的是 id 字符串（e- 开头那串），给的是 {spelled}："
+            "这个是数字，不是 id。\n"
+            "  不知道 id：先 memory_brief 看清单，清单里每条都带 id。"
+        )
+    items = [item for item in value if isinstance(item, str) and item.strip()]
+    if len(items) != len([item for item in value if str(item).strip()]):
+        spelled = json.dumps(value, ensure_ascii=False)
+        raise ValueError(
+            f"{tool} 的 {name} 列表里混了不是字符串的项：{spelled}。\n"
+            "  id 是 e- 开头那串（字符串），数字不等于 id。"
+        )
+    items = [item.strip() for item in items]
+    if not items:
+        raise ValueError(missing_text)
+    return items
+
+
 def handle_call(root: Path, name: str, args: dict) -> str:
     if name == "memory_brief":
         argv = ["brief", "--query", str(args.get("query", ""))]
@@ -329,15 +410,40 @@ def handle_call(root: Path, name: str, args: dict) -> str:
             # 上面说明书承诺过：不给 project 就只读跨项目判断，绝不按服务器
             # 所在目录猜项目。这条承诺得由 --global 兑现，不能靠碰巧站的目录。
             argv += ["--global"]
-        if args.get("limit"):
-            argv += ["--limit", str(int(args["limit"]))]
-        if args.get("budget"):
-            argv += ["--budget", str(int(args["budget"]))]
+        limit = number_arg(
+            "memory_brief",
+            args,
+            "limit",
+            1,
+            20,
+            "limit 是这次最多回几条判断，默认 5 条。",
+            "0 条等于什么都没回，要少回就给 1。",
+            "一次最多 20 条；再多就更该用 query 把范围收紧，而不是一次全铺开。",
+        )
+        if limit is not None:
+            argv += ["--limit", str(limit)]
+        budget = number_arg(
+            "memory_brief",
+            args,
+            "budget",
+            1,
+            None,
+            "budget 是这份结果最多占多少个字符（不是 token），默认 6000。",
+            "0 字符装不下任何一条判断，要默认就省掉这一项。",
+        )
+        if budget is not None:
+            argv += ["--budget", str(budget)]
         return json.dumps(run_cli(root, argv), ensure_ascii=False)
 
     if name == "memory_show":
-        ids = args.get("id")
-        ids = [ids] if isinstance(ids, str) else list(ids or [])
+        ids = id_list_arg(
+            "memory_show",
+            args,
+            "id",
+            "memory_show 缺 id：要看哪条判断得说清楚。\n"
+            "  填法：id 是 e- 开头那串，也可以给一串。\n"
+            "  不知道 id：先 memory_brief 看清单，或 intent brief --query <关键词>。",
+        )
         if not ids:
             raise ValueError(
                 "memory_show 缺 id：要看哪条判断得说清楚。\n"
@@ -468,6 +574,17 @@ def learn_call(root: Path, args: dict) -> dict:
     revision = args.get("expected_revision")
     if revision is None:
         revision = current_revision(root)
+    else:
+        revision = number_arg(
+            "memory_learn",
+            args,
+            "expected_revision",
+            0,
+            None,
+            "expected_revision 是写之前看到的库版本号（brief / check 里的 revision），"
+            "用来防两个宿主同时写。",
+            "0 等于说这个库还空着，库里有东西就会被拒；不确定就省掉这一项，按当前版本写。",
+        )
     handle = tempfile.NamedTemporaryFile(
         "w", suffix=".json", prefix="intent-learn-", delete=False, encoding="utf-8"
     )
@@ -475,7 +592,7 @@ def learn_call(root: Path, args: dict) -> dict:
         json.dump(event, handle, ensure_ascii=False)
         handle.close()
         return run_cli(
-            root, ["learn", "--input", handle.name, "--expected-revision", str(int(revision))]
+            root, ["learn", "--input", handle.name, "--expected-revision", str(revision)]
         )
     finally:
         if not handle.closed:
@@ -543,6 +660,16 @@ def withdraw_call(root: Path, args: dict) -> dict:
     revision = args.get("expected_revision")
     if revision is None:
         revision = current_revision(root)
+    else:
+        revision = number_arg(
+            "memory_withdraw",
+            args,
+            "expected_revision",
+            0,
+            None,
+            "expected_revision 是撤之前看到的库版本号（brief / check 里的 revision）。",
+            "0 等于说这个库还空着，库里有东西就会被拒；不确定就省掉这一项。",
+        )
     handle = tempfile.NamedTemporaryFile(
         "w", suffix=".json", prefix="intent-withdraw-", delete=False, encoding="utf-8"
     )
@@ -550,7 +677,7 @@ def withdraw_call(root: Path, args: dict) -> dict:
         json.dump(event, handle, ensure_ascii=False)
         handle.close()
         return run_cli(
-            root, ["learn", "--input", handle.name, "--expected-revision", str(int(revision))]
+            root, ["learn", "--input", handle.name, "--expected-revision", str(revision)]
         )
     finally:
         if not handle.closed:
