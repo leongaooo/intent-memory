@@ -1452,7 +1452,7 @@ def state_error(message: str, help_text: str = STATE_HELP) -> "StoreCheckError":
 
 
 def revision_conflict_message(
-    current: int, expected: int, retry: str, *, event_in_inbox: bool = True
+    current: int, expected: int, retry: str, *, event_in_inbox: bool | None = True
 ) -> str:
     """版本对不上时，说清库里是多少、手上是多少、下一步敲什么。
 
@@ -1460,15 +1460,21 @@ def revision_conflict_message(
     那时原句「事件还留在 inbox 里，不用重敲内容」是假的——先把事件补齐才谈得上
     重试，照着那句只是想再撞同一道门。
 
+    `event_in_inbox=None` 用在「这条命令根本不碰收件箱」的时候（#138 指出，`project`
+    与要新写事件的 `learn`）：inbox 里一个文件都没有，谈「还留在 inbox 里」是假的，
+    说「事件补齐之后再重试」也不对——这两条命令本来就不要求先 `record`。那时该说的是
+    参数还在你手上，核对最新 revision 之后原样再敲一次。
+
     方向也要分（第 98 轮自理）：原句只说「中间有人写过」，那只在「手上的号比库里旧」
     （expected < current）时成立。号给大了（expected > current）时库里还没写过这一版，
     没人抢在中间写，也不存在要覆盖谁——那句会把人的注意力引去查「谁改了我的库」。
     """
-    kept = (
-        "你那一步没落库，事件还留在 inbox 里，不用重敲内容。"
-        if event_in_inbox
-        else "你那一步没落库；事件补齐之后再重试才作数。"
-    )
+    if event_in_inbox is None:
+        kept = "你那一步没落库，参数还在你手上：核对最新 revision 之后原样再敲一次。"
+    elif event_in_inbox:
+        kept = "你那一步没落库，事件还留在 inbox 里，不用重敲内容。"
+    else:
+        kept = "你那一步没落库；事件补齐之后再重试才作数。"
     if expected > current:
         cause = (
             "库里还没写过这一版——你带的号比库里新，多半是从另一个库/另一台机器"
@@ -2649,6 +2655,7 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
             raise ValueError(revision_conflict_message(
                 state["revision"], expected,
                 "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 project",
+                event_in_inbox=None,
             ))
         # 只补目录 / 只改名时，没给的那几项沿用库里的原值，别清空。
         state["projects"][project_id] = {
@@ -3113,6 +3120,7 @@ def learn(root: Path, event: dict, expected_revision: int) -> dict:
             raise ValueError(revision_conflict_message(
                 state["revision"], expected_revision,
                 "重跑 intent brief 看最新 revision，再带新的 --expected-revision 重做这次 learn",
+                event_in_inbox=True if saved else None,
             ))
         is_new = saved is None
         if is_new:
