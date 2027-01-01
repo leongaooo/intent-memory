@@ -65,10 +65,20 @@ class FieldHelpTest(unittest.TestCase):
     def test_shown_never_crashes_on_odd_values(self) -> None:
         self.assertEqual(capabilities.shown(""), "（空）")
         self.assertEqual(capabilities.shown("  "), "（空）")
-        self.assertEqual(capabilities.shown(None), "（NoneType）")
-        self.assertEqual(capabilities.shown(["a"]), "（list）")
+        # 第 99 轮改：没这一栏不再印 Python 的 NoneType，按 intent.py 的说法叫「（没给）」。
+        self.assertEqual(capabilities.shown(None), "（没给）")
+        self.assertEqual(capabilities.shown(["a"]), "（列表）")
+        self.assertEqual(capabilities.shown({"a": 1}), "（对象）")
+        self.assertEqual(capabilities.shown(True), "（true）")
         self.assertEqual(capabilities.shown(9), "9")
         self.assertEqual(capabilities.shown("../../state"), "../../state")
+
+    def test_shown_never_says_a_python_type_name(self) -> None:
+        """一句话要人看得懂：NoneType / list / dict 这些词不该出现在给人看的值里。"""
+        for value in (None, ["a"], {"a": 1}, True, False, object()):
+            self.assertNotIn("NoneType", capabilities.shown(value))
+            self.assertNotIn("（list）", capabilities.shown(value))
+            self.assertNotIn("（dict）", capabilities.shown(value))
 
 
 def run(args: list[str], home: Path, cwd: Path) -> subprocess.CompletedProcess:
