@@ -452,11 +452,34 @@ PROJECT_MISSING_HELP = (
 )
 
 
-def require_project_id(value: object) -> None:
-    """项目 id 这一格：没给说没给，写错了才说字符集。"""
+def require_project_id(value: object, json_from: str | None = None) -> None:
+    """项目 id 这一格：没给说没给，写错了才说字符集。
+
+    json_from 是这份事件从哪条命令的 --input 读进来的。走 --input 时项目 id
+    写在 JSON 的 "project_id" 那一栏，命令行上的 --project 压根不读；原来一律
+    回「--project 没给」，人明明在命令行上给了 --project，照着报错再加一遍
+    还是同一句，来回跑。
+    """
     if value is None or (isinstance(value, str) and not value.strip()):
+        if json_from:
+            where = (
+                "  走 --input 的时候，命令行上的 --project 不读：这个 id 要写进这份 JSON。"
+                if json_from == "learn"
+                else f"  {json_from} 的 --input 只读这份 JSON：把 id 写进那一栏。"
+            )
+            raise ValueError(
+                '--input 的 JSON 里 "project_id" 没给：'
+                "scope=project 的判断得写清它属于哪个项目。\n"
+                '  先登记：intent project --name "<项目名>" --intent "<这个目录要解决什么>"，'
+                "命令会把项目 id 打出来；登记过哪些项目，intent check 里能看到。\n"
+                + where
+            )
         raise ValueError(PROJECT_MISSING_HELP)
-    _require_ref_id(value, "项目 id", "--project")
+    _require_ref_id(
+        value,
+        "项目 id",
+        '--input 的 JSON 里 "project_id"' if json_from else "--project",
+    )
 
 
 NEAR_MISS_KEYS = {
@@ -553,7 +576,7 @@ def validate_event(
             "global（跨项目都算）、project（只算某个项目，要同时给 --project）"
         )
     if scope == "project":
-        require_project_id(event.get("project_id"))
+        require_project_id(event.get("project_id"), json_from=json_from)
     elif event.get("project_id") is not None:
         raise ValueError(
             f"scope=global 的事件不能带项目 id（现在带了 {_said(event['project_id'])}）："
@@ -3439,6 +3462,38 @@ def asset_example(root: Path, usage: bool = False, kind: str = "module") -> dict
     return usage_record
 
 
+def learn_input_ignored_flags(args) -> list[str]:
+    """`learn --input` 时命令行上给了、又不会被读的旗标。
+
+    learn 有两个入口：一份 JSON，或者一句一个字段。同时给的时候先认 JSON，
+    命令行上的 --project / --status / --when 一声不响地丢掉——人以为自己改成
+    了候选、记到了某个项目，回头 brief 对不上，还得重来一遍。这里把给了的旗标
+    念出来，值一个都不用动。--expected-revision 是真读的，不在此列。
+    """
+    given = []
+    if (getattr(args, "statement", None) or "").strip():
+        given.append("--statement")
+    if (getattr(args, "reason", None) or "").strip():
+        given.append("--reason")
+    if [item for item in (getattr(args, "conditions", None) or []) if item.strip()]:
+        given.append("--when")
+    if [item for item in (getattr(args, "exclusions", None) or []) if item.strip()]:
+        given.append("--except")
+    if (getattr(args, "quote", None) or "").strip():
+        given.append("--quote")
+    if (getattr(args, "reference", None) or "").strip():
+        given.append("--reference")
+    if getattr(args, "project", None):
+        given.append("--project")
+    if getattr(args, "scope", "project") != "project":
+        given.append("--scope")
+    if getattr(args, "kind", None):
+        given.append("--kind")
+    if getattr(args, "status", "active") != "active":
+        given.append("--status")
+    return given
+
+
 def learn_from_flags(root: Path, args) -> dict:
     """把命令行上的几个字段拼成一条判断，再走同一条 learn。
 
@@ -5977,6 +6032,15 @@ def main() -> int:
                 expected = args.expected_revision
                 if expected is None:
                     expected = load_state(root)["revision"]
+                ignored = learn_input_ignored_flags(args)
+                if ignored and not os.environ.get("INTENT_NO_TIPS"):
+                    print(
+                        "这次记的是 --input 那份 JSON：命令行上给的 "
+                        + "、".join(ignored)
+                        + " 不读（写成候选、记给哪个项目、条件与例外都以 JSON 为准）。"
+                        "要改就改 JSON，或改用 --statement 这套字段、不给 --input。",
+                        file=sys.stderr,
+                    )
                 result = learn(
                     root,
                     read_input_json(args.input, "learn"),
