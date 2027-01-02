@@ -12,8 +12,9 @@
 search 这一屏照铺，人会把「前几条」当成「命中」，以为要问的那件事库里真有对应
 判断。最容易踩的是 `--query "$VAR"` 而变量没取到值。
 
-这里钉住：没有词时 matches 为空、话说在 stderr；有词时（命中与 0 命中）一个字不
-加；`brief` 的「全列」语义原样保留。
+这里钉住：没有词时 matches 为空、话说在 stderr；有词时命中一个字不加，0 命中另有一句
+（「比过了、库里没有」`search_miss_note`，见 test_search_zero_hit_note.py）；`brief` 的
+「全列」语义原样保留。
 """
 
 from __future__ import annotations
@@ -131,11 +132,13 @@ class SearchWithoutQuestionTest(unittest.TestCase):
             [m["rule"]["statement"] for m in matches], ["导出重名时不要覆盖已有文件"]
         )
 
-    def test_query_with_word_but_no_hit_stays_silent(self) -> None:
+    def test_query_with_word_but_no_hit_gets_its_own_line(self) -> None:
         done = self.raw(["search", "--query", "数据库迁移"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout)["matches"], [])
-        self.assertEqual(done.stderr, "", "0 命中与「没给词」不是一件事，别混成一句")
+        self.assertNotEqual(done.stderr, "", "0 命中也不是「没给词」，得说一句")
+        self.assertNotIn("没给要查的问题", done.stderr, "与「没给词」不是一件事")
+        self.assertIn("没有一条判断含这些词", done.stderr)
 
     def test_brief_still_lists_everything(self) -> None:
         done = self.raw(["brief"])

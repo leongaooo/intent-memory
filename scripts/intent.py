@@ -987,6 +987,47 @@ def search_query_note(query: str) -> str:
     )
 
 
+def search_miss_note(state: dict, query: str, project_id: str | None) -> str:
+    """有词、也确实比过，但一条都没命中时，说清这一屏空的原因。
+
+    `search` 原来只在「拆不出词」时说一句；有词但零命中就把 `"matches": []`
+    原样交出去，屏幕上和「库里根本没有判断」「库指错了」「安装坏了」长得一样。
+    人最常见的动作是照着更含糊的话再搜一遍，或者以为判断没记上而重记一条。
+    所以这里按「词落在谁的范围内」分开说，并把出路写成能直接粘的命令。
+    """
+    query_terms = terms(query)
+    if not query_terms:
+        # 拆不出词那种另有一条（search_query_note），这里不重复。
+        return ""
+    inside = 0
+    outside = 0
+    for rule in state["rules"]:
+        if rule["status"] != "active":
+            continue
+        if not query_terms & terms(rule_searchable(rule)):
+            continue
+        if rule["scope"] == "project" and rule.get("project_id") != project_id:
+            outside += 1
+        else:
+            inside += 1
+    if not inside and not outside:
+        return (
+            f"search 比过了：库里现在没有一条判断含这些词（{_said(query.strip())}）。\n"
+            "  不是装坏了，也不是没搜对——只是没人记过这件事。\n"
+            "  换更贴近的说法再搜：intent search --query 发布前 全量测试\n"
+            "  看这个目录该用的判断：intent brief\n"
+            "  看库里全部判断：intent assets"
+        )
+    if not inside:
+        return (
+            f"search 比过了：这些词在这个范围里一条都没有，但库里有 {outside} 条含它们——"
+            "那些判断记在别的项目下，不在这个目录的范围里。\n"
+            "  跨项目那份（scope=global）：intent brief --global\n"
+            "  到记它的那个项目目录里搜，或给 --project <项目名>"
+        )
+    return ""
+
+
 def kind_phrase(kind: object) -> str:
     """报错里提 kind 时的一句话。
 
@@ -5596,6 +5637,10 @@ def main() -> int:
                 print(note, file=sys.stderr)
             else:
                 matches = search_state(state, args.query, project_id, args.limit)
+                if not matches:
+                    miss = search_miss_note(state, args.query, project_id)
+                    if miss:
+                        print(miss, file=sys.stderr)
             result = {
                 "revision": state["revision"],
                 "project": state["projects"].get(project_id),
