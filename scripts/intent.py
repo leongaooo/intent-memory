@@ -3727,14 +3727,12 @@ def integration_report(
                 row["next"] = authorize_command()
 
     version = own_version()
-    found = next(
-        (
-            candidate
-            for candidate in (dirs if dirs is not None else skill_dirs())
-            if (candidate / "SKILL.md").exists()
-        ),
-        None,
-    )
+    candidates = [
+        candidate
+        for candidate in (dirs if dirs is not None else skill_dirs())
+        if (candidate / "SKILL.md").exists()
+    ]
+    found = candidates[0] if candidates else None
     if found is None:
         rows.append(
             {
@@ -3750,12 +3748,14 @@ def integration_report(
         detail = f"{found}，{installed}（本机 {version}）"
         if not same:
             detail += "，版本落后"
+        note, extra = duplicate_skill_note(candidates[1:], found)
+        detail += note
         rows.append(
             {
                 "step": "技能",
                 "ok": True,
                 "detail": detail,
-                "next": "" if same else "intent install-skill",
+                "next": extra or ("" if same else "intent install-skill"),
             }
         )
 
@@ -3765,6 +3765,36 @@ def integration_report(
     else:
         verdict = "可用：库、项目、钩子都通了"
     return {"rows": rows, "verdict": verdict, "project_id": project_id}
+
+
+def duplicate_skill_note(others: list[Path], found: Path) -> tuple[str, str]:
+    """别的目录里也装着同名技能时，只报一份就等于说「通了」。
+
+    AI 宿主按目录扫技能，读到哪份看它扫的顺序：`~/.agents/skills/intent-memory`
+    和 `~/.agents/skills/personal-intent` 同时存在时（换过目录名就会留下这种旧副本，
+    而旧副本的 data/ 里往往正是真判断库），这里原来只拿排在前面的那份说事，
+    另一份一个字不提——宿主读旧的那份，人就按旧说明办事，新装的那份白装。
+
+    只报，不删：目录可能是别人手建的。清理只覆盖同一个根目录下的副本
+    （见 install_skill.stale_copies），别处那份得本人自己删，所以话要说清范围。
+    """
+    if not others:
+        return "", ""
+
+    def root_of(path: Path) -> Path:
+        try:
+            return Path(os.path.realpath(path))
+        except OSError:
+            return path
+
+    parts = "、".join(f"「{path}」（{skill_version(path) or '未知版本'}）" for path in others)
+    same_root = [path for path in others if root_of(path.parent) == root_of(found.parent)]
+    note = f"；另有 {len(others)} 份也装着同名技能，宿主读到的可能是另一份：{parts}"
+    if same_root:
+        note += "（同一目录下的旧副本能一并清掉）"
+        return note, "intent install-skill --remove-stale"
+    note += "（别处那份不在 --remove-stale 的范围里，要手动删掉那个目录）"
+    return note, ""
 
 
 def skill_dirs() -> list[Path]:
