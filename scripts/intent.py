@@ -372,6 +372,22 @@ def _require_ref_id(value: object, label: str, flag: str) -> None:
         )
 
 
+# 空着和写错格式是两件事。`scope=project` 却回「只能填小写字母」，人会去改字符集，
+# 而他要做的是先登记一个项目、把命令打出来的 id 抄过来。
+PROJECT_MISSING_HELP = (
+    "--project 没给：scope=project 的判断得写清它属于哪个项目。\n"
+    '  先登记：intent project --name "<项目名>" --intent "<这个目录要解决什么>"，'
+    "命令会把项目 id 打出来；登记过哪些项目，intent check 里能看到。"
+)
+
+
+def require_project_id(value: object) -> None:
+    """项目 id 这一格：没给说没给，写错了才说字符集。"""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ValueError(PROJECT_MISSING_HELP)
+    _require_ref_id(value, "项目 id", "--project")
+
+
 def validate_event(event: dict) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
     kind = event.get("kind")
@@ -390,7 +406,7 @@ def validate_event(event: dict) -> None:
             "global（跨项目都算）、project（只算某个项目，要同时给 --project）"
         )
     if scope == "project":
-        _require_ref_id(event.get("project_id"), "项目 id", "--project")
+        require_project_id(event.get("project_id"))
     elif event.get("project_id") is not None:
         raise ValueError(
             f"scope=global 的事件不能带项目 id（现在带了 {_said(event['project_id'])}）："
@@ -401,16 +417,42 @@ def validate_event(event: dict) -> None:
             "project-decision（改某个项目怎么做的判断）必须落在项目下："
             "加 --project <项目 id>，别用 --scope global"
         )
-    for name, flag in (("statement", "--statement"), ("reason", "--reason")):
-        if not isinstance(event.get(name), str) or not event[name].strip():
+    # 「没给」「给错了类型」「给了但空着」是三件事，三句不同的话。
+    # 挤成一句「不能是空的」，人给了 123 也读到「是空的」，会回去补一遍同一个值。
+    for name, flag, gloss, example in (
+        ("statement", "--statement", "这一句判断本身", "订单列表默认每页 50 条"),
+        ("reason", "--reason", "为什么这么定", "运营按 50 条核对过导出模板"),
+    ):
+        value = event.get(name)
+        if value is None:
+            raise ValueError(
+                f"{flag} 没给：{gloss}得写出来，写不出这句说明这次还不该记。\n"
+                "  先看一份填满的样子：intent learn --example"
+            )
+        if not isinstance(value, str):
+            raise ValueError(
+                f"{flag} 给的是{type_phrase(value)}，这一格要一句话（字符串）：{_said(value)}\n"
+                f'  例：{flag} "{example}"'
+            )
+        if not value.strip():
             raise ValueError(f"{flag} 不能是空的：这一句写不出来，说明这次还不该记")
     for name, flag, gloss in (
         ("conditions", "--when", "什么情况下成立"),
         ("exclusions", "--except", "什么情况下不适用"),
     ):
-        if not isinstance(event.get(name), list) or not event[name]:
+        value = event.get(name)
+        if value is None:
+            raise ValueError(f"{flag} 没给：{gloss}，至少要一条（可以给多次）")
+        if isinstance(value, str):
+            # JSON 里把数组写成一句话，是最常见的一次：回「至少要一条」等于没听见他给了什么。
+            raise ValueError(
+                f"{flag} 给的是一个字符串，不是列表：一条一条分开写。\n"
+                f'  --input 的 JSON 里写成 ["第一句", "第二句"]；命令行里就给两次 {flag}。'
+                f"现在给的是「{value}」"
+            )
+        if not isinstance(value, list) or not value:
             raise ValueError(f"{flag} 至少要一条：{gloss}（可以给多次）")
-        for item in event[name]:
+        for item in value:
             if not isinstance(item, str) or not item.strip():
                 raise ValueError(f"{flag} 里有空的一条：{gloss}，把那一句话补上")
     source = event.get("source")
@@ -424,8 +466,21 @@ def validate_event(event: dict) -> None:
             f"来源类型 {_said(source_type)} 只有三种：{SOURCE_TYPE_HELP}\n"
             '  例：--source explicit_user --quote "本人的原话，照抄"'
         )
-    if not isinstance(source.get("reference"), str) or not source["reference"].strip():
-        raise ValueError("--source 不能是空的：写清这句话从哪来（哪天哪次对话、哪份文档）")
+    reference = source.get("reference")
+    if reference is None or (isinstance(reference, str) and not reference.strip()):
+        # 原来这句说的是 `--source 不能是空的`，可人明明给了 source（还带了 quote）：
+        # 他说的是这格错了，人却去改另一格。这一格在 JSON 里叫 source.reference，
+        # 命令行里对应 --reference（来源标号）。
+        raise ValueError(
+            "--reference 没给：「来源标号」要写清这句话从哪来（哪天哪次对话、哪份文档），"
+            '比如「2026-12-25 的对话」。\n'
+            "  这一格是 JSON 里的 source.reference，和 --source（来源类型）不是同一格。"
+        )
+    if not isinstance(reference, str):
+        raise ValueError(
+            f"--reference 给的是{type_phrase(reference)}，这一格要一段出处说明（字符串）：{_said(reference)}\n"
+            '  例：--reference "2026-12-25 的对话"'
+        )
     if not isinstance(source.get("quote"), str) or not source["quote"].strip():
         raise ValueError("--quote 不能是空的：把本人的原话照抄进来，不要改写")
     status = event.get("status", "candidate")
@@ -483,7 +538,7 @@ def validate_query(event: dict) -> None:
             "global（跨项目都算）、project（只算某个项目，要同时给 --project）"
         )
     if scope == "project":
-        _require_ref_id(event.get("project_id"), "项目 id", "--project")
+        require_project_id(event.get("project_id"))
     elif event.get("project_id") is not None:
         raise ValueError(
             f"scope=global 的事件不能带项目 id（现在带了 {_said(event['project_id'])}）："
