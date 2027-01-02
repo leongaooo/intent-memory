@@ -4170,6 +4170,26 @@ def integration_report(
     return {"rows": rows, "verdict": verdict, "project_id": project_id}
 
 
+def store_shape(skill_dir: Path) -> tuple[int, int] | None:
+    """这份技能目录的 `data/` 里有没有库；有就回（条数, revision）。
+
+    只为把话说准：别处那份可能是换目录名之前留下的旧副本，而它的 `data/`
+    往往正是 `INTENT_HOME` 指着的那张库。读不动或不是库就回 None，别猜。
+    """
+    state = skill_dir / "data" / "state.json"
+    if not state.is_file():
+        return None
+    try:
+        data = json.loads(state.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    rules = data.get("rules")
+    if not isinstance(rules, list):
+        return None
+    revision = data.get("revision")
+    return len(rules), revision if isinstance(revision, int) else 0
+
+
 def duplicate_skill_note(others: list[Path], found: Path) -> tuple[str, str]:
     """别的目录里也装着同名技能时，只报一份就等于说「通了」。
 
@@ -4180,6 +4200,13 @@ def duplicate_skill_note(others: list[Path], found: Path) -> tuple[str, str]:
 
     只报，不删：目录可能是别人手建的。清理只覆盖同一个根目录下的副本
     （见 install_skill.stale_copies），别处那份得本人自己删，所以话要说清范围。
+
+    更要紧的是：那份副本的 data/ 里可能就装着**当前这张库**。本机实测
+    `INTENT_HOME` 正指着 `~/.agents/skills/personal-intent`——它既是换目录名
+    留下的旧副本，也是 219 条判断、revision 286 的活库。那种情况一条命令都不能递：
+    `--remove-stale` 会打包 `data/` 再把目录整个删掉，库里那张活表就没了
+    （备份是 zip，不会自己回来）。所以先认库：是活库就只说「先把库挪过去」，
+    给了条数与 revision；不是活库才按原来的口径说。
     """
     if not others:
         return "", ""
@@ -4190,12 +4217,40 @@ def duplicate_skill_note(others: list[Path], found: Path) -> tuple[str, str]:
         except OSError:
             return path
 
+    def sheltered(path: Path) -> bool:
+        """这份副本是不是当前这张库所在的目录（`INTENT_HOME` 指到它这里）。"""
+        try:
+            root = root_of(default_root())
+        except OSError:
+            return False
+        # 库根就是技能目录本身（`<目录>/data/state.json`）；也容一手有人把
+        # `INTENT_HOME` 直接指到 `data/` 上。
+        return root_of(path) == root or root_of(path / "data") == root
+
     parts = "、".join(f"「{path}」（{skill_version(path) or '未知版本'}）" for path in others)
     same_root = [path for path in others if root_of(path.parent) == root_of(found.parent)]
     note = f"；另有 {len(others)} 份也装着同名技能，宿主读到的可能是另一份：{parts}"
+    live = next(((path, shelf) for path in others if (shelf := store_shape(path)) and sheltered(path)), None)
+    if live:
+        path, (count, revision) = live
+        note += (
+            f"（「{path}」下的 `data/` 就是当前这张库：{count} 条判断、revision {revision}。"
+            "`--remove-stale` 会把那个目录整个删掉，别对它用；"
+            "先把 `INTENT_HOME` 指到新目录、把库挪过去，再清旧目录）"
+        )
+        return note, "intent install-skill"
     if same_root:
         note += "（同一目录下的旧副本能一并清掉）"
         return note, "intent install-skill --remove-stale"
+    shape = next(((path, shelf) for path in others if (shelf := store_shape(path))), None)
+    if shape:
+        path, (count, revision) = shape
+        note += (
+            f"（别处那份不在 --remove-stale 的范围里；但「{path}」下的 `data/` 里是 "
+            f"{count} 条判断、revision {revision}——`INTENT_HOME` 指着它时删目录就等于删库，"
+            "先把库挪出来或让 `INTENT_HOME` 指回别处，再删那个目录）"
+        )
+        return note, ""
     note += "（别处那份不在 --remove-stale 的范围里，要手动删掉那个目录）"
     return note, ""
 
