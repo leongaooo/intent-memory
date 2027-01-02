@@ -131,7 +131,9 @@ class LearnFieldWordingTest(unittest.TestCase):
 
     def test_missing_project_id_does_not_talk_about_character_set(self) -> None:
         message = self.learn(self.variant(project_id=None))
-        self.assertIn("--project 没给", message)
+        self.assertIn('--input 的 JSON 里 "project_id" 没给', message)
+        self.assertNotIn("--project 没给", message, "第 124 轮：他要是给了 --project，不能再说没给")
+        self.assertIn("命令行上的 --project 不读", message, "得说清该改 JSON 那一栏")
         self.assertNotIn("不能当 id", message, "空着不是「格式不对」")
         self.assertIn("intent project", message, "得给登记项目的那一条命令")
 
@@ -168,7 +170,8 @@ class LearnFieldWordingTest(unittest.TestCase):
         done = run(["record", "--input", str(path)], self.home, self.work)
         self.assertEqual(done.returncode, 1)
         message = json.loads(done.stderr)["error"]
-        self.assertIn("--project 没给", message)
+        self.assertIn('--input 的 JSON 里 "project_id" 没给', message)
+        self.assertIn("record 的 --input 只读这份 JSON", message, "record 没有 --project 这条旗标")
         self.assertNotIn("不能当 id", message)
 
 
