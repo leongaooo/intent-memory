@@ -249,6 +249,25 @@ INPUT_TEMPLATE_HINT = {
     "asset-use": "intent asset-use --example",
 }
 
+# 空库那一步：库里一个项目都没有时，写入这条路原来只给「先登记一个项目」。
+# 可跨项目的判断本来就该是 global，`--scope global` 当时就能写进去——把人赶去
+# 建项目，等于为了记一条「提交信息用中文」先编一个项目名。两条出路口都得给。
+NO_PROJECT_LEARN_NOTE = (
+    "库里还没有项目，先登记一句："
+    "intent project --name <名字> --intent <这个项目要做什么>；"
+    "跨项目都成立的判断不用建项目——intent learn 后面加上 --scope global 现在就能记"
+)
+
+# record 的模板默认是 project-decision + scope project + 占位项目 id，三样要一起改
+# 才能收成一条跨项目事件：kind 不动的话，光把 scope 改成 global 会被「改某个项目
+# 怎么做的判断必须落在项目下」拦下——那一步提示只指了另一条路，等于又走一趟。
+NO_PROJECT_RECORD_EXAMPLE_NOTE = (
+    "库里还没有项目：先 `intent project --workspace . --intent <一句>`，"
+    "再把模板里的 project_id 换成登记的那个；"
+    "跨项目都成立的事件不用建项目——把模板里的 kind 写成 preference、"
+    "scope 写成 global、project_id 那一行去掉，就能直接收进 inbox。"
+)
+
 
 def read_input_json(raw, command: str) -> dict:
     """`--input` 这一格给人填的路径读不到时，说的是「这一格收什么」。
@@ -3406,10 +3425,7 @@ def learn_from_flags(root: Path, args) -> dict:
         state = load_state(root)
         projects = sorted((state.get("projects") or []))
         if not projects:
-            project_gap = (
-                "库里还没有项目，先登记一句："
-                "intent project --name <名字> --intent <这个项目要做什么>"
-            )
+            project_gap = NO_PROJECT_LEARN_NOTE
         else:
             # brief / show / gate / hook / import scan 都按当前目录认项目；写入这头
             # 原来只数库里有几个项目，于是站在自己项目的目录里 learn 也得先猜 --project，
@@ -5670,11 +5686,7 @@ def main() -> int:
                 result = record_example(root)
                 if not os.environ.get("INTENT_NO_TIPS"):
                     if result.get("project_id") == "your-project-id":
-                        print(
-                            "库里还没有项目：先 `intent project --workspace . --intent <一句>`，"
-                            "再把模板里的 project_id 换成登记的那个。",
-                            file=sys.stderr,
-                        )
+                        print(NO_PROJECT_RECORD_EXAMPLE_NOTE, file=sys.stderr)
                     print(
                         "收进 inbox 不会当场生效：要真变成判断，再 "
                         "`intent apply --event <上面那个 event_id> --expected-revision <当前 revision>`。",
