@@ -4146,6 +4146,40 @@ def format_gate(result: dict) -> str:
     return "\n".join(lines)
 
 
+def gate_blank_text_note(text: str | None) -> str:
+    """`--text` 给了但只有空白时，说清这一格是干什么的。
+
+    不能沿用 validate_query() 那句「--statement 不能是空的」：gate 没有
+    `--statement` 这个参数，人照着那句改，改的还是上一条命令。
+    """
+    if text is None or text.strip():
+        return ""
+    return (
+        "gate 的 --text 后面是空的（或者只有空白）：这一格是「要拿去看会不会红的那句话」，"
+        "空着就没得比，也就不可能红——那是「没比过」，不是「库说没事」。\n"
+        '  给一句话：intent gate --text "订单列表默认每页 50 条"\n'
+        "  只想先看效果：intent gate --demo"
+    )
+
+
+def gate_no_terms_note(text: str) -> str:
+    """这句话拆不出检索词时，别把「没比过」说成「库里没有相近判断」。
+
+    gate 的结论行只有两种：「会红」和「不会红：库里没有相近判断」。标点、
+    单字、虚词拆不出词时，比对根本没发生，那一行照样写「库里没有相近判断」——
+    CI 里这就是一次无声放行，而人读到的是「问过了，没事」。
+    """
+    if terms(text):
+        return ""
+    return (
+        f"gate 的 --text 拆不出能检索的词：给的是「{text}」——"
+        "标点、单个字母、以及 the / and 这类虚词都不进检索。\n"
+        "  这一回没有任何判断参与比对，所以「不会红」只说明没比过，"
+        "不说明库里没有相近判断。\n"
+        '  换成说得具体的词再跑：intent gate --text "订单列表默认每页 50 条"'
+    )
+
+
 def gate_cli_line(result: dict) -> str:
     """拼一条能照抄的 gate 命令；跑的是自带库就带上 --demo。
 
@@ -5033,6 +5067,9 @@ def main() -> int:
             result = run_demo()
         elif args.command == "gate":
             # --demo 本身就是"用自带样例试一次"，再让人补 --text 就等于把样例藏起来。
+            blank = gate_blank_text_note(args.text)
+            if blank:
+                raise ValueError(blank)
             text = args.text if args.text else (GATE_DEMO_TEXT if args.demo else None)
             if not text:
                 raise ValueError(
@@ -5046,6 +5083,10 @@ def main() -> int:
                 args.limit,
                 demo=args.demo,
             )
+            # 话走 stderr：管道里那一份 JSON 是给脚本读的，字段一个不能变。
+            no_terms = gate_no_terms_note(text)
+            if no_terms:
+                print(no_terms, file=sys.stderr)
             if args.report:
                 target = report_target(
                     args.report,
