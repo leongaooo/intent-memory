@@ -240,6 +240,45 @@ def read_json(path: Path) -> dict:
     return value
 
 
+# 哪条子命令有 --example：说缺文件时只能点这些，点了别的等于教人敲一条不存在的命令。
+INPUT_TEMPLATE_HINT = {
+    "record": "intent record --example",
+    "learn": "intent learn --example",
+    "outcome": "intent outcome --example",
+    "asset-save": "intent asset-save --example",
+    "asset-use": "intent asset-use --example",
+}
+
+
+def read_input_json(raw, command: str) -> dict:
+    """`--input` 这一格给人填的路径读不到时，说的是「这一格收什么」。
+
+    为什么单拎一份：`read_json` 那句「确认路径写对了；库还没建的话，先跑一次
+    intent init」本来是给库内部的文件（`data/state.json`、`authorization.json`）
+    写的——那些真缺就是没建库。`--input` 是人自己写的 JSON，文件不在的原因几乎
+    只有一个：相对路径敲错了、或者站在别的目录里敲。库早就建好了，却被劝去再
+    `init` 一遍，人照着做只会更糊涂（`apply --event` 指错 id 那回已经把同一个
+    坑封掉了，见 missing_event_message）。
+
+    只换说法：路径原样回显，退出码与 stdout 交给上层，一个字都不动。
+    """
+    path = Path(raw)
+    if path.exists():
+        return read_json(path)
+    shown = str(raw)
+    tail = (
+        f"要一份能过校验的模板：{INPUT_TEMPLATE_HINT[command]}"
+        if command in INPUT_TEMPLATE_HINT
+        else f"字段要求：intent {command} -h"
+    )
+    raise ValueError(
+        f"找不到这个文件：{shown}\n"
+        f"  {command} 的 --input 收的是一个 JSON 文件的路径（不是 id、不是一句话）："
+        "相对路径按当前目录算，确认这个文件真在、名字没写错。\n"
+        f"  {tail}"
+    )
+
+
 def json_bytes(value: dict) -> bytes:
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
@@ -5574,7 +5613,7 @@ def main() -> int:
             else:
                 result = save_capability_input(
                     root,
-                    read_json(args.input),
+                    read_input_json(args.input, args.command),
                     args.expected_revision,
                     usage=usage,
                 )
@@ -5638,20 +5677,22 @@ def main() -> int:
                     "先看一份填满的样子，intent record --example"
                 )
             else:
-                result = record(root, read_json(args.input))
+                result = record(root, read_input_json(args.input, "record"))
         elif args.command == "import":
             if args.import_command == "scan":
                 result = import_scan(root, args.sources, args.project, args.out)
             elif args.import_command == "boundary":
                 result = import_boundary(
                     root,
-                    read_json(args.input),
+                    read_input_json(args.input, "import boundary"),
                     args.expected_revision,
                     args.project,
                 )
             else:
                 result = import_apply(
-                    root, read_json(args.input), args.expected_revision
+                    root,
+                    read_input_json(args.input, "import apply"),
+                    args.expected_revision,
                 )
         elif args.command == "apply":
             result = apply(root, args.event, args.expected_revision)
@@ -5673,7 +5714,12 @@ def main() -> int:
                 expected = args.expected_revision
                 if expected is None:
                     expected = load_state(root)["revision"]
-                result = learn(root, read_json(args.input), expected, json_from="learn")
+                result = learn(
+                    root,
+                    read_input_json(args.input, "learn"),
+                    expected,
+                    json_from="learn",
+                )
         elif args.command == "outcome":
             if args.example:
                 result = outcome_example(root)
@@ -5689,7 +5735,7 @@ def main() -> int:
                     "先看一份填满的样子，intent outcome --example"
                 )
             else:
-                event = read_json(args.input)
+                event = read_input_json(args.input, "outcome")
                 if event.get("kind") != "application" or "assessment" not in event:
                     raise ValueError(
                         "outcome 只登记带 assessment 的 application 事件："
@@ -5786,7 +5832,7 @@ def main() -> int:
                 result = show_items(state, events, args.id, project_id)
             else:
                 result = assess_feedback(
-                    state, events, read_json(args.input), args.limit
+                    state, events, read_input_json(args.input, "assess"), args.limit
                 )
         elif args.command == "review":
             result = review(root, args.reference, args.event)
