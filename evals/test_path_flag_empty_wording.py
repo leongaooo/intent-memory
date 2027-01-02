@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -94,7 +95,8 @@ class OldWordingStillHoldsTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, "不给 --from 仍是一次正常扫描")
         text = payload(done)
         self.assertIn("没找到能扫的规则文件：", text)
-        self.assertIn(str(self.work), text, "回的是当前目录的绝对路径，不是「.」")
+        # 比 JSON 里的原值，不比转义后的字面量（Windows 的 `\` 在 JSON 里是 `\\`）
+        self.assertIn(str(self.work), json.loads(done.stdout)["next"], "回的是当前目录的绝对路径，不是「.」")
         self.assertNotIn("--from 后面是空的", text)
 
     def test_missing_from_still_goes_to_missing_list(self) -> None:
@@ -102,7 +104,11 @@ class OldWordingStillHoldsTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, "给了但不存在：进 missing，不改退出码")
         text = payload(done)
         self.assertIn("missing", text)
-        self.assertIn("/nope/x.md", text)
+        missing = json.loads(done.stdout)["missing"]
+        self.assertTrue(
+            any(os.path.normcase(Path(item)) == os.path.normcase(Path("/nope/x.md")) for item in missing),
+            f"missing 里该是这个路径（按本平台写法）：{missing}",
+        )
 
     def test_stdin_style_input_empty_wording_unchanged(self) -> None:
         done = run(["asset-use", "--input", ""], self.home, self.work)

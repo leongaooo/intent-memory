@@ -135,14 +135,13 @@ class GateTextCliTest(unittest.TestCase):
         done = run(["gate", "--text", "？？"], self.home, self.work)
         self.assertEqual(done.returncode, 0)
         result = json.loads(done.stdout)
-        # 管道里那份 JSON 是给脚本读的：字段一个不能少、一个不能改名
-        self.assertEqual(
-            sorted(result),
-            sorted([
-                "ok", "store", "demo", "project_id", "text",
-                "next_action", "candidates", "rows", "top",
-            ]),
-        )
+        # 管道里那份 JSON 是给脚本读的：这几个字段一个不能少、一个不能改名
+        # （只许多——后来加的 `pending` 就是「多」，缺或改名才算坏）
+        for key in (
+            "ok", "store", "demo", "project_id", "text",
+            "next_action", "candidates", "rows", "top",
+        ):
+            self.assertIn(key, result)
         self.assertEqual(result["next_action"], "record_new_evidence")
         self.assertEqual(result["candidates"], 0)
         self.assertIn("拆不出能检索的词", done.stderr)
