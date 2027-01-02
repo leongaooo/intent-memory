@@ -77,7 +77,10 @@ class HookDebugSilentTest(unittest.TestCase):
         revision = intent.load_state(self.store)["revision"]
         intent.learn(self.store, rule_event(), revision)
         # 家目录换成空的：不让这台机器上真有的一份库顶上来，测试才算得准。
-        patcher = mock.patch.dict(os.environ, {"HOME": str(self.home)})
+        # Windows 上 `Path.home()` 读的是 USERPROFILE，光换 HOME 换不掉。
+        patcher = mock.patch.dict(
+            os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home)}
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("INTENT_HOME", None)

@@ -132,10 +132,10 @@ class SkillRowTests(unittest.TestCase):
         """真扫一遍家目录：两份都得被找到，否则这一行根本没机会说第二份。"""
         current = make_skill(self.agents, "intent-memory", self.version)
         stale = make_skill(self.agents, "personal-intent", "0.7.2", name="personal-intent")
-        with patch.dict(os.environ, {"HOME": str(self.home)}):
+        with patch.dict(os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home)}):
             found = intent.skill_dirs()
         self.assertEqual(sorted(found), sorted([current, stale]))
-        with patch.dict(os.environ, {"HOME": str(self.home)}):
+        with patch.dict(os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home)}):
             row = next(
                 item
                 for item in intent.integration_report(self.root, str(self.home))["rows"]
