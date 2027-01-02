@@ -3541,7 +3541,9 @@ def learn(
         saved = None
         for path in sorted(inbox.glob("*.json")):
             existing = read_json(safe_path(root, path))
-            validate_event(existing)
+            # 这是库里已有的那份文件，不是这次敲的命令：坏在这一栏要点文件名。
+            # 点 `--statement` 的话，人回头看自己的命令行，那一格明明给了。
+            validate_event(existing, library=f"data/inbox/{path.name}")
             if path.stem != existing.get("event_id"):
                 raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
             if event_content(existing) == event_content(event):
