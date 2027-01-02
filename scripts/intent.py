@@ -5427,8 +5427,9 @@ def main() -> int:
         nargs="?",
         const="module",
         default=None,
-        help="打印一份能过校验的资产模板（只输出 JSON，不写库），"
-        "可指明形态：--example pitfall",
+        help="打印一份能过校验的资产模板（只输出 JSON，不写库）；"
+        "形态有 " + " / ".join(ASSET_KINDS) + " 三种，例如 --example pitfall，"
+        "不写就是 module",
     )
     asset_use = add_command("asset-use", "记一次资产被用上，要 --input；并发写才用 --expected-revision")
     asset_use.add_argument("--input", type=Path)
@@ -5558,14 +5559,14 @@ def main() -> int:
         dest="conditions",
         action="append",
         default=[],
-        help="成立条件，可重复：--when 列表页与导出共用同一分页",
+        help="成立条件，可重复；例如 --when 列表页与导出共用同一分页",
     )
     learner.add_argument(
         "--except",
         dest="exclusions",
         action="append",
         default=[],
-        help="例外，可重复：--except 导出一次性全量",
+        help="例外，可重复；例如 --except 导出一次性全量",
     )
     learner.add_argument("--project")
     learner.add_argument("--scope", choices=("project", "global"), default="project")
