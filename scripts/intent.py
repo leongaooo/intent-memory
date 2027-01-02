@@ -1052,6 +1052,95 @@ def search_miss_note(state: dict, query: str, project_id: str | None) -> str:
     return ""
 
 
+def project_list_phrase(state: dict, ids: list) -> str:
+    """把项目 id 念成人认得的样子：最多三个，后面只报个数。
+
+    只印 id 的话，人得自己回忆 demo 是哪个仓库；只印名字又没法直接粘进
+    `--project`。两个都给，超出的折成「等 N 个」。
+    """
+    named = []
+    for project_id in ids[:3]:
+        name = (state["projects"].get(project_id) or {}).get("name") or "没起名"
+        named.append(f"{project_id}（{name}）")
+    phrase = "、".join(named)
+    if len(ids) > 3:
+        phrase += f" 等 {len(ids)} 个"
+    return phrase
+
+
+def brief_empty_note(
+    state: dict,
+    project_id: str | None,
+    only_global: bool,
+    query: str,
+    rules: list,
+) -> str:
+    """`brief` 一条都没选出来时，说清这一屏为什么是空的。
+
+    `brief` 是「这个目录该用的判断」，也是新库的第一次正脸。原来零条时只把
+    `"rules": []` 交出去，屏幕上和「库是空的」「判断记在别的项目下」「这轮的
+    --query 没命中」长得一样：新用户会以为没装好，老用户会以为刚记的那条丢了、
+    于是重记一遍。所以照 `search` 的两句话思路，这里按四种空法分开说，出口
+    仍走 stderr，stdout 那份 JSON 一个字段不动。
+    """
+    if rules:
+        # 选出来了就不说话：有内容的一屏不需要解释。
+        return ""
+    active = [rule for rule in state["rules"] if rule["status"] == "active"]
+    if not active:
+        return (
+            f"brief 这一屏是空的：库里（revision {state['revision']}）现在一条判断都没有。\n"
+            "  写入默认是关的（这是产品设计，不是装坏了）：先给来源和你的原话，再记第一条。\n"
+            '  第一步：intent authorize --source "2026-12-25 的对话" '
+            '--quote "以后订单列表就按 50 条"\n'
+            "  第二步：intent learn --example 看模板，填好再传；"
+            "想先看整套示例：intent demo（临时库，不动你自己的库）"
+        )
+    elsewhere: dict = {}
+    for rule in active:
+        if rule["scope"] != "project":
+            continue
+        owner = rule.get("project_id")
+        if owner != project_id:
+            elsewhere[owner] = elsewhere.get(owner, 0) + 1
+    others = sorted(pid for pid in elsewhere if pid)
+    if only_global:
+        return (
+            "brief --global 这一屏是空的：库里现在没有跨项目（scope=global）的判断。\n"
+            f"  在用的 {len(active)} 条都记在具体项目下：{project_list_phrase(state, others)}\n"
+            "  到那些项目的目录里跑 brief，或指名：intent brief --project <项目 id>"
+        )
+    if project_id is None:
+        return (
+            "brief 没认出这个目录属于哪个项目，这一屏只放跨项目判断——"
+            "而库里一条跨项目的都没有。\n"
+            f"  在用的 {len(active)} 条都记在具体项目下：{project_list_phrase(state, others)}\n"
+            "  站到登记过的目录里再跑，或指名：intent brief --project <项目 id>"
+            "（那个目录还没登记就先 intent project --id … --workspace …）"
+        )
+    mine = [rule for rule in active
+            if rule["scope"] == "project" and rule.get("project_id") == project_id]
+    if mine:
+        return (
+            f"brief 比过了：项目 {project_id} 下有 {len(mine)} 条在用判断，"
+            f"但 --query 里这些词{_said(query.strip())}一条都没命中。\n"
+            "  不加 --query 看这个项目该用的判断：intent brief\n"
+            "  换更贴近的说法：intent brief --query 订单列表"
+        )
+    if not others:
+        # 到得了这里只剩一种空法：库里在用的判断全落在别的项目下（没有跨项目的）。
+        # 一个都没有的情形已经被「库里一条判断都没有」那句接走了。
+        return (
+            f"brief 这一屏是空的：项目 {project_id} 下现在没有判断。\n"
+            "  记一条：intent learn --example 看模板；想先看整套示例：intent demo"
+        )
+    return (
+        f"brief 这一屏是空的：项目 {project_id} 下现在没有判断，也没有跨项目的判断。\n"
+        f"  在用的 {len(active)} 条都记在别的项目下：{project_list_phrase(state, others)}\n"
+        "  看跨项目那份：intent brief --global；换项目：intent brief --project <项目 id>"
+    )
+
+
 def kind_phrase(kind: object) -> str:
     """报错里提 kind 时的一句话。
 
@@ -5624,15 +5713,22 @@ def main() -> int:
                         ),
                     )
                 )
-                if project_id is None and not args.only_global and sys.stderr.isatty():
+                result = build_brief(
+                    state, events, args.query, project_id, args.limit, args.budget
+                )
+                # 空的那一屏必须自己解释一句：话走 stderr，stdout 仍是那份 JSON。
+                # 目录没对上项目时这条已经说到了「为什么只剩跨项目判断」，别再说一遍。
+                note = brief_empty_note(
+                    state, project_id, args.only_global, args.query, result["rules"]
+                )
+                if note:
+                    print(note, file=sys.stderr)
+                elif project_id is None and not args.only_global and sys.stderr.isatty():
                     print(
                         "没认出这个目录属于哪个项目：站到已登记的目录里，或加 "
                         "--project <id>。",
                         file=sys.stderr,
                     )
-                result = build_brief(
-                    state, events, args.query, project_id, args.limit, args.budget
-                )
                 result = attach_capabilities(root, state, result, args.query)
             elif args.command == "show":
                 # 站在已登记的仓库里查刚学的那条判断，就该按这个仓库找；不然同一
