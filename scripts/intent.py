@@ -459,6 +459,34 @@ def require_project_id(value: object) -> None:
     _require_ref_id(value, "项目 id", "--project")
 
 
+NEAR_MISS_KEYS = {
+    "statement": ("text", "judgement", "judgment", "decision", "rule", "content", "summary", "intent"),
+    "reason": ("why", "because", "rationale", "basis", "reasoning"),
+    "conditions": ("when", "condition", "whens", "criteria", "case", "cases", "context"),
+    "exclusions": ("except", "exception", "exceptions", "exclusion", "exempt", "scope_out"),
+}
+
+
+def near_miss_key_hint(event: dict, name: str) -> str:
+    """缺的这一栏没写，但写了个意思相近的别的键名：把他自己写的名字念出来。
+
+    `--input` 的 JSON 是照 `--example` 抄的，最容易把一栏写成近义词：
+    「什么情况下成立」抄成 `when`、「什么时候不适用」抄成 `except`、
+    「这一句判断」抄成 `text`。原来只回一句「"conditions" 没给」——他明明
+    写了，回头核对半天看不出哪不对；这里点出他写的键名与该改成哪个，
+    值一个都不用动。没写近义词就一个字都不加。
+    """
+    aliases = NEAR_MISS_KEYS.get(name, ())
+    for key in event:
+        if key == name or key not in aliases:
+            continue
+        return (
+            f'你这份 JSON 里写的是 "{key}"——这一栏的名字是 "{name}"，'
+            "把键名改过来就行，值不用动。\n"
+        )
+    return ""
+
+
 def validate_event(
     event: dict,
     json_from: str | None = None,
@@ -547,6 +575,7 @@ def validate_event(
         if value is None:
             raise ValueError(
                 f"{label} 没给：{gloss}得写出来，写不出这句说明这次还不该记。\n"
+                f"{near_miss_key_hint(event, name) if json_like else ''}"
                 f"{template}"
             )
         if not isinstance(value, str):
@@ -569,6 +598,7 @@ def validate_event(
             if json_like or library:
                 raise ValueError(
                     f"{label} 没给：{gloss}，至少要一条。\n"
+                    f"{near_miss_key_hint(event, name) if json_like else ''}"
                     f'  例："{name}": ["第一句", "第二句"]'
                 )
             raise ValueError(f"{label} 没给：{gloss}，至少要一条{repeated}")
