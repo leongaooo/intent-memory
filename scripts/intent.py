@@ -69,6 +69,19 @@ def kind_error(value: object) -> str:
         '--reason "<为什么>" --quote "<本人原话>"'
     )
 STATUSES = {"active", "candidate", "superseded", "withdrawn"}
+# 给人看的状态说法：list 里那几个英文词（candidate / superseded / withdrawn）在
+# 「这条为什么不拦」这句话里必须翻成人话，不然人得回去查文档才知道差别。
+# 「像同一件事、但没在拦」这条线要比查重更严：查重宁可多报（漏判是静默的），
+# 而这份名单不改判定，误报只会教人以后不看这一行。0.3 是「近同句」的下限，
+# 实测同一个意思换个说法通常 0.4 以上，只是同主题（对外文案 / 报错）多在 0.1 上下。
+PENDING_SIM = 0.3
+
+STATUS_WORDS = {
+    "candidate": "候选",
+    "superseded": "已被新判断取代",
+    "withdrawn": "已撤下",
+}
+
 FAILURE_STAGES = {
     "entry",
     "retrieval",
@@ -1474,6 +1487,51 @@ def assess_feedback(
         "next_action": "review_existing" if candidates else "record_new_evidence",
         "must_preserve_feedback": True,
     }
+
+
+def pending_rules(
+    state: dict, text: str, scope: str, project_id: str | None, limit: int = 3
+) -> list[dict]:
+    """同一范围里「像同一件事、但不在拦」的判断：候选 / 已被取代 / 已撤下。
+
+    为什么不拦是对的：这些判断本来就不进默认建议（生成出来的 data/index.md 第一句
+    就写着「候选和历史不进入默认建议」）。可 gate 的结论句只有两种，「没命中」和
+    「命中了但还没生效」长得一模一样——前者的下一步是写一条新证据，后者是去确认
+    那条已有判断的口径，指错方向就白改一遍。
+
+    所以这份名单只回答一件事：它是不是已经像同一件事、只是还没在拦。
+    不参与 next_action、不参与退出码，也绝不把候选算进 rows。
+    """
+    needle = terms(text)
+    grams = spelling_grams(text)
+    same_scope = lambda rule: (rule["scope"], rule.get("project_id")) == (scope, project_id)  # noqa: E731
+    active = [rule for rule in state["rules"] if rule["status"] == "active" and same_scope(rule)]
+    frequency = term_frequency(active)
+    rows = []
+    for rule in state["rules"]:
+        if rule["status"] == "active" or not same_scope(rule):
+            continue
+        scores = overlap_scores(needle, grams, rule["statement"])
+        by_statement = looks_duplicate(scores, relaxed=True)
+        strong, soft, hits = anchor_hits(needle, rule, frequency)
+        # 门槛比 active 那条高：这份名单不改判定，误报只会教人以后不看这一行。
+        # 只认「整句像」、明确的专指词（英文/数字/包名），或两个词都在且整句沾边较多。
+        by_anchor = strong >= 1
+        by_text = (by_statement or soft >= 2) and scores["similarity"] >= PENDING_SIM
+        if not (by_text or by_anchor):
+            continue
+        rows.append(
+            {
+                "id": rule["id"],
+                "status": rule["status"],
+                "statement": rule["statement"],
+                "similarity": round(scores["similarity"], 3),
+                "matched_in": "statement" if by_text else "anchors",
+                "anchors": hits if by_anchor and not by_text else [],
+            }
+        )
+    rows.sort(key=lambda item: (-item["similarity"], item["id"]))
+    return rows[:limit]
 
 
 class StoreCheckError(ValueError):
@@ -4176,6 +4234,10 @@ def gate(
         proposal["project_id"] = project
     result = assess_feedback(state, events, proposal, limit)
     top = (result["candidates"] or [None])[0]
+    # 只在一条也没撞上时才算这份名单：有红的时候人看的是那条红，多一行只会稀释它。
+    pending = [] if result["candidates"] else pending_rules(
+        state, text, proposal["scope"], project, limit
+    )
     return {
         "ok": True,
         "store": version_of_store(root),
@@ -4184,6 +4246,7 @@ def gate(
         "text": text,
         "next_action": result["next_action"],
         "candidates": len(result["candidates"]),
+        "pending": {"count": len(pending), "rows": pending},
         "rows": [
             {
                 "id": row["id"],
@@ -4261,7 +4324,24 @@ def format_gate(result: dict) -> str:
                 "这属于改判断，得本人点头；只 learn 一条新判断不会让这条红消失"
             )
     else:
-        lines.append("结论   不会红：record_new_evidence，库里没有相近判断")
+        pending = result.get("pending") or {}
+        rows = pending.get("rows") or []
+        if rows:
+            # 「没命中」和「命中了但还没在拦」在旧输出里长得一模一样，而两者下一步
+            # 完全不同：前者写一条新证据，后者先去确认那条已有判断的口径。
+            status_word = STATUS_WORDS.get(rows[0]["status"], rows[0]["status"])
+            lines.append("结论   不会红：record_new_evidence，没有在拦的相近判断")
+            lines.append(
+                f"另有   库里还有 {pending.get('count', len(rows))} 条{status_word}的判断像同一件事："
+                f"「{rows[0]['statement']}」（相似度 {rows[0]['similarity']}）；"
+                "候选和历史不进默认建议，所以没拦"
+            )
+            lines.append(
+                "       要它开始拦：先确认口径就是这条，再按本人原话重记一遍（intent learn "
+                '--status active --quote "…"）；这里不自动把候选转成生效'
+            )
+        else:
+            lines.append("结论   不会红：record_new_evidence，库里没有相近判断")
         lines.append(
             "       如果你认为它该红，这就是一条漏判："
             f"{gate_cli_line(result)} --report break.md 生成报告，再按 CONTRIBUTING 第三节提交"
