@@ -4,6 +4,8 @@
 
 宿主把 stdout 当上下文塞进会话。读不到库、项目没登记、工作区映射有歧义时
 一律不输出、退出 0——hook 不能把会话弄挂。只读：不建库、不加锁、不写入。
+这些「不输出」的原因不会自己冒出来（会话开头不该有噪音），加 --debug 才打
+到 stderr；不加时 stdout 与 stderr 都一个字不多。
 
     --root       判断库根目录；默认 $INTENT_HOME，其次 ~/.intent-memory，再次本仓库
     --cwd        会话所在目录，默认当前目录
@@ -30,7 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import intent  # noqa: E402
 
 
-def resolve_root(explicit: str | None) -> Path | None:
+def root_candidates(explicit: str | None) -> list[Path]:
+    """按优先级列出会去找的判断库位置；--debug 要靠它说清查过哪几格。"""
     candidates = []
     if explicit:
         candidates.append(Path(explicit).expanduser())
@@ -39,10 +42,30 @@ def resolve_root(explicit: str | None) -> Path | None:
     candidates.append(Path.home() / ".intent-memory")
     candidates.append(Path.home() / ".agents" / "skills" / "intent-memory")
     candidates.append(Path(__file__).resolve().parent.parent)
-    for candidate in candidates:
+    return candidates
+
+
+def resolve_root(explicit: str | None) -> Path | None:
+    for candidate in root_candidates(explicit):
         if (candidate / "data" / "state.json").is_file():
             return candidate
     return None
+
+
+def say_debug(enabled: bool, message: str) -> None:
+    """--debug 才有的话，一律走 stderr，stdout 一个字不动。"""
+    if enabled:
+        print("hook_context: " + message, file=sys.stderr)
+
+
+def registered_line(state: dict) -> str:
+    rows = []
+    for project_id in sorted(state["projects"]):
+        project = state["projects"][project_id]
+        name = project.get("name") or project_id
+        where = "、".join(project.get("workspaces") or []) or "（还没绑目录）"
+        rows.append(f"「{project_id}」（{name}）→ {where}")
+    return "；".join(rows)
 
 
 def active_rules(state: dict, project_id: str | None) -> tuple[list[dict], list[dict]]:
@@ -159,14 +182,57 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = resolve_root(args.root)
         if root is None:
+            # 钩子静默是对的，但 --debug 问的就是「为什么一个字都不贴」。这一句
+            # 之前根本没有：库没找到、目录没登记、库里没有在用判断，三条最常撞的
+            # 路全安静返回 0，人只能靠猜，猜错就往「钩子没装」那条路去重装一遍。
+            say_debug(
+                args.debug,
+                "没找到判断库，这回一个字都不贴。看过的位置："
+                + "、".join(str(path) for path in root_candidates(args.root))
+                + "。先 intent init（默认建在 ~/.intent-memory），"
+                "或用 --root 指到已经有 data/state.json 的那一格",
+            )
             return 0
+        given = Path(args.root).expanduser() if args.root else None
+        if given is not None and given != root:
+            say_debug(
+                args.debug,
+                f"--root 那格没有 data/state.json：{given}；这回用的是 {root}，"
+                "贴进来的是那一份的判断。要的正是它就改 --root，不是就先看路径写错没有",
+            )
         state = intent.load_state(root)
         project_id = intent.resolve_project(state, None, args.cwd)
         if not project_id:
+            if not state["projects"]:
+                said = (
+                    "这个目录没对到项目，这回一个字都不贴：库里还没登记过项目"
+                    f"（{root}）。先 intent project --name \"<项目名>\" "
+                    "--intent \"<这个目录要解决什么>\"，登记过钩子才认得出这个目录"
+                )
+            else:
+                said = (
+                    f"这个目录没对到项目，这回一个字都不贴：{args.cwd} 不在任何已登记项目的目录下。"
+                    f"已登记的是：{registered_line(state)}。"
+                    "给其中一个补上这个目录：intent project --id <项目id> --workspace \"<这个目录>\""
+                )
+            say_debug(args.debug, said)
             return 0
         project, globals_ = active_rules(state, project_id)
+        if not project and not globals_:
+            say_debug(
+                args.debug,
+                f"项目「{project_id}」登记了，但库里一条在用（active）的判断都没有，"
+                "候选和历史不进上下文，于是这次什么都不贴。要它开始贴：按本人原话重记一遍"
+                "（intent learn --status active --quote \"…\"）",
+            )
         project = project[: max(args.limit, 0)]
         globals_ = globals_[: max(args.global_limit, 0)] if args.global_limit else []
+        if not project and not globals_ and args.limit <= 0:
+            say_debug(
+                args.debug,
+                f"--limit 给了 {args.limit}，项目判断被限成 0 条；--global 又没给，"
+                "于是这次什么都不贴。去掉 --limit 或给个正数",
+            )
         # 纠正次数只在事件里，要读一遍 data/inbox。读不动就当没有：标注少一件，
         # 好过会话开头整段判断都不贴。勾子不能因为统计挂掉。
         try:
