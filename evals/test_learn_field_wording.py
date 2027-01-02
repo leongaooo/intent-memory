@@ -111,7 +111,7 @@ class LearnFieldWordingTest(unittest.TestCase):
 
     def test_missing_reason_says_no_one_gave_it(self) -> None:
         message = self.learn(self.variant(reason=None))
-        self.assertIn("--reason 没给", message)
+        self.assertIn('--input 的 JSON 里 "reason" 没给', message)
         self.assertNotIn("不能是空的", message, "没给与给了空值是两件事")
         self.assertIn("intent learn --example", message, "得给一条能接着做的路")
 
@@ -119,7 +119,7 @@ class LearnFieldWordingTest(unittest.TestCase):
         message = self.learn(self.variant(conditions="列表页与导出一致"))
         self.assertNotIn("至少要一条", message, "他给了一条，回「至少要一条」等于没读")
         self.assertIn("不是列表", message)
-        self.assertIn("--when", message, "得点名命令行里对应的那一格")
+        self.assertIn('"conditions"', message, "得点名 JSON 里对应的那一栏")
         self.assertIn("列表页与导出一致", message, "把他给的原话照出来")
 
     def test_missing_reference_points_at_reference_not_source(self) -> None:
@@ -139,7 +139,7 @@ class LearnFieldWordingTest(unittest.TestCase):
 
     def test_whitespace_only_statement_still_says_empty(self) -> None:
         message = self.learn(self.variant(statement="   "))
-        self.assertIn("--statement 不能是空的", message, "给了空白仍是「空」")
+        self.assertIn('--input 的 JSON 里 "statement" 不能是空的', message, "给了空白仍是「空」")
 
     def test_bad_project_id_still_talks_about_character_set(self) -> None:
         message = self.learn(self.variant(project_id="Bad_ID"))

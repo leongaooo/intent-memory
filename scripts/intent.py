@@ -401,8 +401,19 @@ def require_project_id(value: object) -> None:
     _require_ref_id(value, "项目 id", "--project")
 
 
-def validate_event(event: dict) -> None:
-    """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。"""
+def validate_event(event: dict, json_from: str | None = None) -> None:
+    """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。
+
+    json_from 是这条事件从哪条命令的 --input 读进来的（"record" / "learn"）。
+    从 JSON 进来时缺一栏不能再点名 --statement / --when 这类命令行旗标：
+    record 根本没有这些旗标，人照着加只会被回一句 unrecognized arguments，
+    来回来跑一趟；该点的是 JSON 里那一栏的名字。
+    """
+
+    def _label(name: str, flag: str) -> str:
+        return f'--input 的 JSON 里 "{name}"' if json_from else flag
+
+    template = f"intent {json_from} --example" if json_from else "intent learn --example"
     kind = event.get("kind")
     if kind not in KINDS:
         raise ValueError(kind_error(kind))
@@ -437,37 +448,50 @@ def validate_event(event: dict) -> None:
         ("reason", "--reason", "为什么这么定", "运营按 50 条核对过导出模板"),
     ):
         value = event.get(name)
+        label = _label(name, flag)
         if value is None:
             raise ValueError(
-                f"{flag} 没给：{gloss}得写出来，写不出这句说明这次还不该记。\n"
-                "  先看一份填满的样子：intent learn --example"
+                f"{label} 没给：{gloss}得写出来，写不出这句说明这次还不该记。\n"
+                f"  先看一份填满的样子：{template}"
             )
         if not isinstance(value, str):
+            sample = f'"{name}": "{example}"' if json_from else f'{flag} "{example}"'
             raise ValueError(
-                f"{flag} 给的是{type_phrase(value)}，这一格要一句话（字符串）：{_said(value)}\n"
-                f'  例：{flag} "{example}"'
+                f"{label} 给的是{type_phrase(value)}，这一格要一句话（字符串）：{_said(value)}\n"
+                f"  例：{sample}"
             )
         if not value.strip():
-            raise ValueError(f"{flag} 不能是空的：这一句写不出来，说明这次还不该记")
+            raise ValueError(f"{label} 不能是空的：这一句写不出来，说明这次还不该记")
     for name, flag, gloss in (
         ("conditions", "--when", "什么情况下成立"),
         ("exclusions", "--except", "什么情况下不适用"),
     ):
         value = event.get(name)
+        label = _label(name, flag)
         if value is None:
-            raise ValueError(f"{flag} 没给：{gloss}，至少要一条（可以给多次）")
+            if json_from:
+                raise ValueError(
+                    f"{label} 没给：{gloss}，至少要一条。\n"
+                    f'  例："{name}": ["第一句", "第二句"]'
+                )
+            raise ValueError(f"{label} 没给：{gloss}，至少要一条（可以给多次）")
         if isinstance(value, str):
             # JSON 里把数组写成一句话，是最常见的一次：回「至少要一条」等于没听见他给了什么。
+            tail = (
+                f'  --input 的 JSON 里写成 ["第一句", "第二句"]。'
+                if json_from
+                else f'  --input 的 JSON 里写成 ["第一句", "第二句"]；命令行里就给两次 {flag}。'
+            )
             raise ValueError(
-                f"{flag} 给的是一个字符串，不是列表：一条一条分开写。\n"
-                f'  --input 的 JSON 里写成 ["第一句", "第二句"]；命令行里就给两次 {flag}。'
+                f"{label} 给的是一个字符串，不是列表：一条一条分开写。\n"
+                f"{tail}"
                 f"现在给的是「{value}」"
             )
         if not isinstance(value, list) or not value:
-            raise ValueError(f"{flag} 至少要一条：{gloss}（可以给多次）")
+            raise ValueError(f"{label} 至少要一条：{gloss}（可以给多次）")
         for item in value:
             if not isinstance(item, str) or not item.strip():
-                raise ValueError(f"{flag} 里有空的一条：{gloss}，把那一句话补上")
+                raise ValueError(f"{label} 里有空的一条：{gloss}，把那一句话补上")
     source = event.get("source")
     source_type = source.get("type") if isinstance(source, dict) else source
     if not isinstance(source, dict) or source_type not in {
@@ -2280,7 +2304,8 @@ def first_run_hint(cwd: Path) -> str | None:
 
 
 def record(root: Path, event: dict) -> dict:
-    validate_event(event)
+    # record 只有 --input 一个入口，缺栏要点 JSON 里的栏名而不是命令行旗标。
+    validate_event(event, json_from="record")
     saved = {
         **deepcopy(event),
         "event_id": f"e-{uuid.uuid4()}",
@@ -3312,14 +3337,22 @@ def learn_from_flags(root: Path, args) -> dict:
     return result
 
 
-def learn(root: Path, event: dict, expected_revision: int) -> dict:
+def learn(
+    root: Path,
+    event: dict,
+    expected_revision: int,
+    json_from: str | None = None,
+) -> dict:
     """持锁保存并应用反馈；状态提交失败时保留事件供同内容重试恢复。
 
     先规划合法状态再发布事件，避免非法范围留下新文件。事件和状态是两次
     文件提交，不能承诺跨文件事务；中断后相同内容会复用原事件而非重复创建。
     原话真实性、语义查重及适用范围仍由执行者负责。
+
+    json_from 只为一句报错服务：从 --input 读进来的事件缺栏时，报错要点
+    JSON 里那一栏的名字，不点名命令行旗标（见 validate_event）。
     """
-    validate_event(event)
+    validate_event(event, json_from=json_from)
     with write_lock(root):
         authorize(root)
         state = load_state(root)
@@ -5505,7 +5538,7 @@ def main() -> int:
                 expected = args.expected_revision
                 if expected is None:
                     expected = load_state(root)["revision"]
-                result = learn(root, read_json(args.input), expected)
+                result = learn(root, read_json(args.input), expected, json_from="learn")
         elif args.command == "outcome":
             if args.example:
                 result = outcome_example(root)
