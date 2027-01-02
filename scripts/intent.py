@@ -3575,22 +3575,34 @@ def integration_report(
     if text:
         rows.append({"step": "钩子", "ok": True, "detail": f"能输出 {len(text.splitlines())} 行判断"})
     else:
-        rows.append(
-            {
-                "step": "钩子",
-                "ok": False,
-                "detail": "该目录下 intent hook 没有输出"
+        # 「钩子没输出」不止一种原因，而这行以前把全部都写成「写第一条判断」。
+        # 库里已经有候选判断（import scan/apply 进去的，或来源不是本人原话、只能先
+        # 记成 candidate 的）时，钩子照样一个字都不贴——但下一步不是再写一条，而是
+        # 把那条确认成在用。照旧句去写，等于把已经记过的话再说一遍。
+        pending = pending_rules_in_scope(state, project_id)
+        if project_id and pending:
+            detail = (
+                f"intent hook 没输出：库里 {pending} 条候选判断还没确认，"
+                "候选和历史不进上下文"
+            )
+            next_step = (
+                "先确认那条（按本人原话重记一遍）："
+                "intent learn --status active --quote \"<你当时说的那句>\""
+            )
+        else:
+            detail = (
+                "该目录下 intent hook 没有输出"
                 if project_id
-                else "项目没登记，钩子不会输出",
-                # 给一条能直接粘的命令：模板由 --example 打出来，不让用户自己造字段。
-                "next": (
-                    "intent learn --example > first-rule.json（把原话换成你的那句）"
-                    f"，再 intent learn --input first-rule.json --expected-revision {state['revision']}"
-                    if project_id
-                    else "先登记项目，再写第一条判断"
-                ),
-            }
-        )
+                else "项目没登记，钩子不会输出"
+            )
+            # 给一条能直接粘的命令：模板由 --example 打出来，不让用户自己造字段。
+            next_step = (
+                "intent learn --example > first-rule.json（把原话换成你的那句）"
+                f"，再 intent learn --input first-rule.json --expected-revision {state['revision']}"
+                if project_id
+                else "先登记项目，再写第一条判断"
+            )
+        rows.append({"step": "钩子", "ok": False, "detail": detail, "next": next_step})
 
     if not writes_enabled(root):
         # 写入还关着时，项目行递出去的 project 命令跑下去只会报「Learning disabled」，
@@ -3720,6 +3732,23 @@ def hook_text(root: Path, cwd: Path) -> str:
     with redirect_stdout(buffer):
         hook_main(["--root", str(root), "--cwd", str(cwd)])
     return buffer.getvalue().strip()
+
+
+def pending_rules_in_scope(state: dict, project_id: str | None) -> int:
+    """这个目录能看到的候选判断有几条（项目 + 通用）。
+
+    和钩子的口径对齐：钩子只贴 active，所以这些存在与否决定它是「真没有」
+    还是「有但还没确认」——后者要人去确认，不是再写一条。
+    """
+    count = 0
+    for rule in state["rules"]:
+        if rule.get("status") != "candidate":
+            continue
+        if rule.get("scope") == "global":
+            count += 1
+        elif rule.get("scope") == "project" and rule.get("project_id") == project_id:
+            count += 1
+    return count
 
 
 # PR 门禁那一段：`check --workflow` 直接打这个，存成文件就生效，不用再翻文档。
