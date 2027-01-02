@@ -1221,6 +1221,21 @@ def brief_empty_note(
         return ""
     active = [rule for rule in state["rules"] if rule["status"] == "active"]
     if not active:
+        # 「零条在用」也不止一种现场：真的一次没记过，和记过了但停在候选
+        # （import scan / apply 进去的，或来源不是本人原话、只能先记 candidate 的）。
+        # 两种都递「库里一条判断都没有、先 authorize」，等于把已经记过的话再教一遍，
+        # 而那条候选就躺在这一屏 JSON 的 candidate_hint 里。
+        pending = pending_rules_in_scope(state, project_id)
+        if pending:
+            return (
+                f"brief 这一屏是空的：库里（revision {state['revision']}）"
+                f"{pending} 条判断停在候选（status=candidate），候选不进 brief。\n"
+                "  看那条候选写了什么：intent show --id <候选 id>"
+                "（id 就在这一屏 JSON 的 candidate_hint 里）\n"
+                '  确认它就是在用的判断：按本人原话重记一遍、写成 active —— '
+                'intent learn --status active --quote "<你当时说的那句>"\n'
+                "  候选是「等本人确认」的一格，不是装坏了：只有本人原话能置为 active。"
+            )
         return (
             f"brief 这一屏是空的：库里（revision {state['revision']}）现在一条判断都没有。\n"
             "  写入默认是关的（这是产品设计，不是装坏了）：先给来源和你的原话，再记第一条。\n"
