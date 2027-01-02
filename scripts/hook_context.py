@@ -170,13 +170,30 @@ def main(argv: list[str] | None = None) -> int:
     except ImportError:
         from argparse_zh import ChineseArgumentParser
     parser = ChineseArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root")
-    parser.add_argument("--cwd", default=os.getcwd())
-    parser.add_argument("--limit", type=int, default=6)
-    parser.add_argument("--global", dest="global_limit", type=int, default=3)
-    parser.add_argument("--max-chars", type=int, default=1200)
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--debug", action="store_true")
+    parser.add_argument(
+        "--root",
+        help="判断库在哪；不给就按 INTENT_HOME、~/.intent-memory、本仓库依次找",
+    )
+    parser.add_argument("--cwd", default=os.getcwd(), help="会话所在目录，默认当前目录")
+    parser.add_argument("--limit", type=int, default=6, help="项目判断最多几条，默认 6")
+    parser.add_argument(
+        "--global",
+        dest="global_limit",
+        type=int,
+        default=3,
+        help="通用判断最多几条，默认 3；0 表示不贴",
+    )
+    parser.add_argument(
+        "--max-chars", type=int, default=1200, help="总字符预算，默认 1200；0 表示不限"
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="出机器可读的 JSON，而不是给模型读的正文"
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="把「为什么一个字都不贴」写到 stderr；不加时一声不响",
+    )
     args = parser.parse_args(argv)
 
     try:

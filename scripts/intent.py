@@ -5402,21 +5402,47 @@ def main() -> int:
         return commands.add_parser(name, help=line, description=line)
 
     authorizer = add_command("authorize", "记录授权来源与原话；先走完这一步，写入才会打开")
-    authorizer.add_argument("--source", default=None)
-    authorizer.add_argument("--quote", default=None)
-    authorizer.add_argument("--off", action="store_true")
+    authorizer.add_argument(
+        "--source", default=None, help="这次授权的来源，比如「2026-12-26 本机对话」"
+    )
+    authorizer.add_argument(
+        "--quote", default=None, help="本人在这次授权里说的原话，照抄，不改写"
+    )
+    authorizer.add_argument(
+        "--off",
+        action="store_true",
+        help="关掉授权，之后所有写入都会被拒；要再开就另给 --source 与 --quote",
+    )
     assets = add_command("assets", "按问题挑出可复用的资产（只读，可带候选）")
-    assets.add_argument("--query", default="")
-    assets.add_argument("--project")
-    assets.add_argument("--workspace")
-    assets.add_argument("--limit", type=int, default=3)
-    assets.add_argument("--budget", type=int, default=3000)
-    assets.add_argument("--include-candidates", action="store_true")
+    assets.add_argument(
+        "--query", default="", help="要解决的那件事，越具体越容易挑到"
+    )
+    assets.add_argument(
+        "--project", help="只在这个项目的资产里挑；不给就按当前目录认"
+    )
+    assets.add_argument(
+        "--workspace", help="按哪个目录反查项目，可重复；与 --project 二选一"
+    )
+    assets.add_argument("--limit", type=int, default=3, help="最多挑几份，默认 3")
+    assets.add_argument(
+        "--budget", type=int, default=3000, help="紧凑 JSON 字符预算，非 token，默认 3000"
+    )
+    assets.add_argument(
+        "--include-candidates",
+        action="store_true",
+        help="候选（candidate）也一起挑，默认只看 active",
+    )
     asset_show = add_command("asset-show", "按 id 看一份资产的全文")
-    asset_show.add_argument("--id", required=True)
-    asset_show.add_argument("--project")
+    asset_show.add_argument(
+        "--id", required=True, help="资产的 id；用 intent assets 看有哪些"
+    )
+    asset_show.add_argument(
+        "--project", help="按哪个项目找；不给就按当前目录认"
+    )
     asset_save = add_command("asset-save", "存一份资产，要 --input；并发写才用 --expected-revision")
-    asset_save.add_argument("--input", type=Path)
+    asset_save.add_argument(
+        "--input", type=Path, help="要存的那份资产 JSON 的路径；模板用 --example"
+    )
     asset_save.add_argument(
         "--expected-revision",
         type=int,
@@ -5432,7 +5458,9 @@ def main() -> int:
         "不写就是 module",
     )
     asset_use = add_command("asset-use", "记一次资产被用上，要 --input；并发写才用 --expected-revision")
-    asset_use.add_argument("--input", type=Path)
+    asset_use.add_argument(
+        "--input", type=Path, help="要记上的那份使用记录 JSON 的路径；模板用 --example"
+    )
     asset_use.add_argument(
         "--expected-revision",
         type=int,
@@ -5479,36 +5507,81 @@ def main() -> int:
         "mcp-config", "打印客户端的 MCP 配置块（绝对路径，可直接粘）"
     )
     mcp_config.add_argument(
-        "--client", default="generic", choices=["generic", "cursor", "claude", "vscode", "codex"]
+        "--client",
+        default="generic",
+        choices=["generic", "cursor", "claude", "vscode", "codex"],
+        help="写给哪个客户端，默认 generic（哪家都不是时用的通用块）",
     )
     mcp_config.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
     link = add_command("install-link", "打印 Cursor / VS Code 的一键安装深链")
-    link.add_argument("--client", default="cursor", choices=["cursor", "vscode"])
+    link.add_argument(
+        "--client",
+        default="cursor",
+        choices=["cursor", "vscode"],
+        help="给哪个编辑器出深链，默认 cursor",
+    )
     link.add_argument("--python", default=None, help="解释器路径，默认当前解释器")
     search = add_command("search", "在已生效的判断里按问题检索（只读）")
-    search.add_argument("--query", default="")
-    search.add_argument("--project")
-    search.add_argument("--limit", type=int, choices=range(1, 21), default=6)
+    search.add_argument(
+        "--query", default="", help="要检索的问题；不给就把在用的判断全列出来"
+    )
+    search.add_argument(
+        "--project", help="只搜这个项目；不给就按当前目录认"
+    )
+    search.add_argument(
+        "--limit",
+        type=int,
+        choices=range(1, 21),
+        default=6,
+        help="最多回几条，默认 6",
+    )
     brief = add_command("brief", "打印当前目录该用的判断（只读，默认认当前目录）")
-    brief.add_argument("--query", default="")
-    brief.add_argument("--project")
-    brief.add_argument("--workspace")
+    brief.add_argument(
+        "--query", default="", help="只留和这句话相关的判断；不给就按项目全给"
+    )
+    brief.add_argument(
+        "--project", help="按哪个项目给；不给就按当前目录认"
+    )
+    brief.add_argument(
+        "--workspace", help="按哪个目录反查项目，可重复；与 --project 二选一"
+    )
     brief.add_argument(
         "--global",
         dest="only_global",
         action="store_true",
         help="只看跨项目都成立的判断，不按当前目录认项目（宿主集成用）",
     )
-    brief.add_argument("--limit", type=int, choices=range(1, 21), default=5)
+    brief.add_argument(
+        "--limit",
+        type=int,
+        choices=range(1, 21),
+        default=5,
+        help="项目判断最多几条，默认 5",
+    )
     brief.add_argument(
         "--budget", type=int, default=6000, help="紧凑 JSON 字符预算，非 token"
     )
     show = add_command("show", "按 id 看判断全文，含来源与原话")
-    show.add_argument("--id", action="append", required=True)
-    show.add_argument("--project")
+    show.add_argument(
+        "--id", action="append", required=True, help="判断的 id，可重复（--id a --id b）"
+    )
+    show.add_argument(
+        "--project", help="按哪个项目找；不给就按当前目录认"
+    )
     assessor = add_command("assess", "评估一份反馈：该记成什么、和已有判断重不重")
-    assessor.add_argument("--input", type=Path, required=True)
-    assessor.add_argument("--limit", type=int, choices=range(1, 21), default=5)
+    assessor.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="被评估的那份反馈 JSON 的路径（至少要有 statement）",
+    )
+    assessor.add_argument(
+        "--limit",
+        type=int,
+        choices=range(1, 21),
+        default=5,
+        help="查重时最多比几条已有判断，默认 5",
+    )
     demo = add_command("demo", "用自带的三条合成判断跑一次 assess，不写任何东西")
     gate_parser = add_command(
         "gate", "问一句话会不会让 CI 变红（只读，本地复现 action；会红时退出码 1）"
@@ -5516,8 +5589,16 @@ def main() -> int:
     gate_parser.add_argument(
         "--text", default=None, help="要检查的那句话，照原样抄；带 --demo 时可以不给"
     )
-    gate_parser.add_argument("--project", default=None)
-    gate_parser.add_argument("--limit", type=int, choices=range(1, 21), default=3)
+    gate_parser.add_argument(
+        "--project", default=None, help="按哪个项目的判断比；不给就按当前目录认"
+    )
+    gate_parser.add_argument(
+        "--limit",
+        type=int,
+        choices=range(1, 21),
+        default=3,
+        help="最多比几条，默认 3",
+    )
     gate_parser.add_argument(
         "--demo",
         action="store_true",
@@ -5535,7 +5616,9 @@ def main() -> int:
         help="打印一份能过校验的应用结果模板（只输出 JSON，不写库）",
     )
     recorder = add_command("record", "把一条反馈收进 inbox：先存下来，不当场生效")
-    recorder.add_argument("--input", type=Path)
+    recorder.add_argument(
+        "--input", type=Path, help="要收进 inbox 的那份事件 JSON 的路径；模板用 --example"
+    )
     recorder.add_argument(
         "--example",
         action="store_true",
@@ -5545,8 +5628,16 @@ def main() -> int:
     applier.add_argument("--event", required=True)
     applier.add_argument("--expected-revision", required=True, type=int)
     learner = add_command("learn", "一步写入一条判断（record + apply 的捷径）")
-    learner.add_argument("--input", type=Path)
-    learner.add_argument("--expected-revision", type=int)
+    learner.add_argument(
+        "--input",
+        type=Path,
+        help="一份能过校验的事件 JSON 的路径（不是 id、不是一句话）",
+    )
+    learner.add_argument(
+        "--expected-revision",
+        type=int,
+        help="默认读当前版本号，并发写才需要显式传",
+    )
     learner.add_argument(
         "--example",
         action="store_true",
@@ -5568,8 +5659,15 @@ def main() -> int:
         default=[],
         help="例外，可重复；例如 --except 导出一次性全量",
     )
-    learner.add_argument("--project")
-    learner.add_argument("--scope", choices=("project", "global"), default="project")
+    learner.add_argument(
+        "--project", help="写进哪个项目；不给就按当前目录认，认不出会要你指名"
+    )
+    learner.add_argument(
+        "--scope",
+        choices=("project", "global"),
+        default="project",
+        help="写进项目里，还是跨项目都成立；默认 project",
+    )
     learner.add_argument(
         "--kind",
         default=None,
@@ -5581,11 +5679,23 @@ def main() -> int:
     )
     learner.add_argument("--quote", help="本人的原话，照抄，不改写")
     learner.add_argument(
-        "--status", choices=("active", "candidate"), default="active"
+        "--status",
+        choices=("active", "candidate"),
+        default="active",
+        help="默认 active（会进 brief）；先存成待定的就写 candidate",
     )
     reviewer = add_command("review", "复核 inbox：哪些事件该转成判断，哪些不收")
-    reviewer.add_argument("--reference", required=True)
-    reviewer.add_argument("--event", action="append", default=[])
+    reviewer.add_argument(
+        "--reference",
+        required=True,
+        help="这次要核验的标记；去 inbox 里找来源含这个串的事件",
+    )
+    reviewer.add_argument(
+        "--event",
+        action="append",
+        default=[],
+        help="必须已经落成判断的 event id，可重复；缺一条就 ok=false",
+    )
     importer = add_command(
         "import", "从 CLAUDE.md / AGENTS.md 抽候选判断（scan 只读，apply 才入库）"
     )
@@ -5620,16 +5730,37 @@ def main() -> int:
         help="把填好理由和例外的候选逐条写入判断库",
         description="把填好理由和例外的候选逐条写入判断库",
     )
-    import_apply_parser.add_argument("--input", type=Path, required=True)
-    import_apply_parser.add_argument("--expected-revision", type=int, required=True)
+    import_apply_parser.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="填好理由与例外的那份候选 JSON 的路径",
+    )
+    import_apply_parser.add_argument(
+        "--expected-revision",
+        type=int,
+        required=True,
+        help="写前要核对的版本号；跟库里对不上就整批一个字都不写",
+    )
     import_boundary_parser = import_commands.add_parser(
         "boundary",
         help="把一条边界样本（examples/boundaries 的七字段）直接写进判断库",
         description="把一条边界样本（examples/boundaries 的七字段）直接写进判断库",
     )
-    import_boundary_parser.add_argument("--input", type=Path, required=True)
-    import_boundary_parser.add_argument("--project")
-    import_boundary_parser.add_argument("--expected-revision", type=int)
+    import_boundary_parser.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="那条边界样本 JSON 的路径（examples/boundaries 的七字段）",
+    )
+    import_boundary_parser.add_argument(
+        "--project", help="写进哪个项目；跨项目的那条就不用给"
+    )
+    import_boundary_parser.add_argument(
+        "--expected-revision",
+        type=int,
+        help="默认读当前版本号，并发写才需要显式传",
+    )
     project = add_command("project", "登记项目与工作区；登记过，hook 与 check 才认得出这个目录")
     project.add_argument("--id", help="默认按 --name 折成小写连字符")
     project.add_argument(
@@ -5648,8 +5779,18 @@ def main() -> int:
         "--expected-revision", type=int, help="默认读当前版本号，并发写才需要显式传"
     )
     exporter = add_command("export", "按白名单导出判断库；public 不带原话")
-    exporter.add_argument("--mode", choices=("public", "private"), default="public")
-    exporter.add_argument("--output", type=Path, required=True)
+    exporter.add_argument(
+        "--mode",
+        choices=("public", "private"),
+        default="public",
+        help="public 不带原话；private 连原话一起导出；默认 public",
+    )
+    exporter.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="写成 exports/ 下的一个文件名；只给目录、或指到库外都会被拒",
+    )
     args = parser.parse_args(hoist_global_options(sys.argv[1:]))
     # pip 装完第一次跑的时候目录还不存在，建一个空目录再解析，
     # 免得用户先得 mkdir 才能 init。demo 不写库，连目录都不建。
