@@ -445,6 +445,7 @@ def validate_event(
     json_from: str | None = None,
     library: str | None = None,
     batch: str | None = None,
+    example_from: str | None = None,
 ) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。
 
@@ -462,6 +463,10 @@ def validate_event(
     这种时候同样不能点名旗标：import apply 只收 --input 与
     --expected-revision，没有 --statement / --when / --except，人照着敲
     只会被回一句 unrecognized arguments；该点的是那条候选里的栏名。
+
+    example_from 是「想看一份填满的样子」该敲哪条命令。默认就是 json_from
+    那条，但 assess 只有 --input、没有 --example：照着敲只会被回一句
+    unrecognized arguments。这种命令由调用方指到真有 --example 的那条。
     """
 
     def _label(name: str, flag: str) -> str:
@@ -478,7 +483,7 @@ def validate_event(
 
     json_like = bool(json_from or batch)
     if json_from:
-        template = f"  先看一份填满的样子：intent {json_from} --example"
+        template = f"  先看一份填满的样子：intent {example_from or json_from} --example"
     elif library:
         template = "  这一栏在库里的文件上，用编辑器补上；改完跑一次 intent check 复核"
     elif batch:
@@ -1649,7 +1654,9 @@ def assess_feedback(
 ) -> dict:
     """提供同范围词匹配查重线索；不会自动跳过反馈、合并原话或改变状态。"""
     if all(event.get(name) for name in ("reason", "conditions", "exclusions")):
-        validate_event(event)
+        # assess 只有 --input，没有 --statement / --when，也没有 --example：
+        # 缺栏时该点 JSON 栏名，示例指向真能打出 JSON 的 record --example。
+        validate_event(event, json_from="assess", example_from="record")
     else:
         validate_query(event)
     project_id = event.get("project_id")
