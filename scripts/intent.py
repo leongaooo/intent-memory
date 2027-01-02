@@ -2706,14 +2706,53 @@ def borrowed_id_conflict_message(project_id: str, existing: dict, name: str) -> 
     )
 
 
+def workspace_entries(values: list[str]) -> tuple[list[str], list[str]]:
+    """把 --workspace 逐项折成绝对路径，并把该说的话交回去（话由调用方走 stderr）。
+
+    空值不能存进库：库里存的是字符串，匹配时 `os.path.abspath("")` 就是「当前目录」，
+    于是这个项目在人以后敲命令的任何一个目录里都算命中——看着像绑上了，其实绑成了所有目录。
+    相对路径也要当场折成绝对路径：存「.」等于存了「谁问就是谁」，换台机器换个目录全变。
+    """
+    entries: list[str] = []
+    notes: list[str] = []
+    for value in values:
+        if not value.strip():
+            raise ValueError(
+                "project 的 --workspace 后面是空的：这一格要的是一个目录。\n"
+                "  空着会存成一个空字符串，而空字符串按「当前目录」解释——这个项目在你以后跑"
+                "命令的任何一个目录里都会算命中，看着像绑上了，其实绑成了所有目录。\n"
+                "  站在要绑的目录里跑、整个省掉 --workspace，绑的就是这个目录；"
+                "要指定就写全，比如 --workspace ~/code/demo。"
+            )
+        resolved = Path(os.path.abspath(value))
+        if str(resolved) != value.strip():
+            notes.append(
+                f"project 的 --workspace 给的是「{value}」，按现在这个目录解析成：{resolved}"
+                "（存的是这个绝对路径，之后在别的目录里跑也认得它）。"
+            )
+        if not resolved.is_dir():
+            notes.append(
+                f"project 的 --workspace 在这台机器上现在不是目录：{resolved}\n"
+                "  这一格存的是宿主以后用来把「当前目录」对到项目的路径。写歪了，登记照样成功，"
+                "之后 check 那一屏只会说「这个目录没对到项目」，看不出是这里写错了。\n"
+                "  还没建：建好再跑一次这条命令；本来就在别的机器或别的 clone：把那个路径写全，"
+                "或站在那个目录里整个省掉 --workspace。"
+            )
+        if str(resolved) not in entries:
+            entries.append(str(resolved))
+    return entries, notes
+
+
 def register_project(root: Path, args: argparse.Namespace) -> dict:
     # 站在仓库里登记却没给 --workspace（None）：直接绑当前目录。否则建成一个不绑任何
     # 目录的项目，之后在这仓库里 learn / brief 还是认不出它，等于白登记一次。
     # 显式给空列表 [] 是"刻意不绑"，照旧不绑。
     # 先定 workspaces 再折 id：折 id 要借目录名，站在仓库里没给 --workspace 时
     # 那个目录就是当前目录——两边用同一份，别一边借用、一边当"没给"。
-    workspaces = (
-        [str(Path(os.getcwd()))] if args.workspace is None else list(args.workspace)
+    workspaces, workspace_notes = (
+        ([str(Path(os.getcwd()))], [])
+        if args.workspace is None
+        else workspace_entries(list(args.workspace))
     )
     # --name / --intent 不再由 argparse 强制：给已在库里的项目补一个目录（或改个名字）
     # 时，人手上没有这两样，被迫重敲一遍就等于重新登记一次——名字写歪、intent 写丢，
@@ -2780,6 +2819,8 @@ def register_project(root: Path, args: argparse.Namespace) -> dict:
         }
         state["revision"] += 1
         commit_state(root, state)
+        for note in workspace_notes:
+            print(note, file=sys.stderr)
         result = {
             "revision": state["revision"],
             "project_id": project_id,
