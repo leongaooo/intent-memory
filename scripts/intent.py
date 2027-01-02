@@ -762,10 +762,16 @@ def rule_ids_line(state: dict, statuses: set, limit: int = 5) -> str:
     return f"有这些：{shown}"
 
 
-def plan_event(state: dict, event: dict) -> dict:
-    """纯函数：规划一次提交，旧规则替代和新规则生效位于同一状态中。"""
+def plan_event(state: dict, event: dict, library: str | None = None) -> dict:
+    """纯函数：规划一次提交，旧规则替代和新规则生效位于同一状态中。
+
+    library 是这条事件这次是从库里哪份文件读出来的（`apply` 读的是
+    `data/inbox/ev-….json`）。走到这里时人是打开编辑器改文件：`apply`
+    只收 `--event` 与 `--expected-revision`，点名 `--statement` 等于让人
+    去敲一个这命令没有的参数，来回来跑一趟；该点的是文件里那一栏。
+    """
     validate_state(state)
-    validate_event(event)
+    validate_event(event, library=library)
     if "assessment" in event:
         validate_application_links(state, event)
     require_id(event.get("event_id"), "event_id")
@@ -2486,7 +2492,7 @@ def apply(root: Path, event_id: str, expected_revision: int) -> dict:
         if event.get("event_id") != event_id:
             raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
         validate_feedback_sources(root, event)
-        planned = plan_event(state, event)
+        planned = plan_event(state, event, library=f"data/inbox/{event_id}.json")
         commit_state(root, planned)
         return {"revision": planned["revision"], "already_applied": False}
 
