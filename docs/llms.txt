@@ -57,7 +57,7 @@ A composite GitHub Action, `leongaooo/intent-memory@v0 (the major pointer; pin @
 - [Playground, Chinese](https://leongaooo.github.io/intent-memory/playground.html): eleven roles, six everyday tasks each, with and without the lookup, side by side
 - [Long form, English](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.en.html): why a conclusion alone is not enough, and three things the author got wrong
 - [Long form, Chinese](https://leongaooo.github.io/intent-memory/note-memory-of-judgement.html): the same story, written separately rather than translated
-- [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 255 unit tests, and a claims block stating what the project does not support
+- [Evidence, English](https://leongaooo.github.io/intent-memory/evidence.en.html): 20 contract checks x 5 seeds, 1045 unit tests, and a claims block stating what the project does not support
 - [Evidence, Chinese](https://leongaooo.github.io/intent-memory/evidence.html): same checks, Chinese narrative version
 - [One sentence with its exception](https://leongaooo.github.io/intent-memory/experiment-exception.en.html): the rule, its exception, a proposal only the exception answers, and what a rules file, a check and `gate` each return
 - [One sentence with its exception, Chinese](https://leongaooo.github.io/intent-memory/experiment-exception.html): the same case, written separately rather than translated
