@@ -416,6 +416,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-backup", action="store_true", help="跳过 data/ 打包（不推荐）")
     args = parser.parse_args(argv)
 
+    # `--target ""` 不是「没填」：`if args.target` 会把空串判成没填，直接装进默认位置；
+    # `--target "   "` 更糟，`Path("   ")` 会被折成当前目录下一个名字是空格的文件夾，
+    # 技能装进去，AI 宿主按目录扫技能时不会去那儿找。两种都得在动手前拦下来说清楚。
+    if args.target is not None and not args.target.strip():
+        print(
+            "--target 后面是空的：这一格要的是一个技能目录。\n"
+            f"  空着会被当成没填，直接装到默认位置（{default_target()}）——你以为指了别处，其实写进了自己的技能目录。\n"
+            "  只打空格更糟：它会被折成当前目录下的一个位置（POSIX 上是名字是空格的文件夾，"
+            "Windows 上尾随空格被吃掉、等于直接装进当前目录），宿主扫技能哪个都不会去。\n"
+            "  不想指定就别写这一格；要指定就写全，比如 --target ~/.claude/skills/intent-memory。",
+            file=sys.stderr,
+        )
+        return 2
+
     target = Path(args.target).expanduser().resolve() if args.target else default_target()
     # `--target` 指到一个文件上（`…/skills/intent-memory/SKILL.md`，或者随手敲出的
     # `notes.txt`）时，`iterdir()` 会抛 NotADirectoryError，整条命令崩成 traceback。
