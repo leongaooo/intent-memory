@@ -401,19 +401,38 @@ def require_project_id(value: object) -> None:
     _require_ref_id(value, "项目 id", "--project")
 
 
-def validate_event(event: dict, json_from: str | None = None) -> None:
+def validate_event(
+    event: dict, json_from: str | None = None, library: str | None = None
+) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。
 
     json_from 是这条事件从哪条命令的 --input 读进来的（"record" / "learn"）。
     从 JSON 进来时缺一栏不能再点名 --statement / --when 这类命令行旗标：
     record 根本没有这些旗标，人照着加只会被回一句 unrecognized arguments，
     来回来跑一趟；该点的是 JSON 里那一栏的名字。
+
+    library 是这条事件已经躺在库里的哪份文件（"data/inbox/ev-…json"、
+    "data/state.json 里「ev-…」那条判断"）。这种时候同样不能点名旗标：
+    人是打开编辑器改文件，命令行上一个参数也给不上，照着报错去敲命令
+    只会再撞一次同一句；该点的是文件里那一栏。
     """
 
     def _label(name: str, flag: str) -> str:
-        return f'--input 的 JSON 里 "{name}"' if json_from else flag
+        if json_from:
+            return f'--input 的 JSON 里 "{name}"'
+        if library:
+            # 整条路径结尾的（data/inbox/ev-…json）留一个空格再「里的」，
+            # 「…那条判断」这种中文字尾就不要再插空格，两种读起来都不夹生。
+            joiner = " 里的" if library.endswith(".json") else "里的"
+            return f'{library}{joiner} "{name}"'
+        return flag
 
-    template = f"intent {json_from} --example" if json_from else "intent learn --example"
+    if json_from:
+        template = f"  先看一份填满的样子：intent {json_from} --example"
+    elif library:
+        template = "  这一栏在库里的文件上，用编辑器补上；改完跑一次 intent check 复核"
+    else:
+        template = "  先看一份填满的样子：intent learn --example"
     kind = event.get("kind")
     if kind not in KINDS:
         raise ValueError(kind_error(kind))
@@ -452,7 +471,7 @@ def validate_event(event: dict, json_from: str | None = None) -> None:
         if value is None:
             raise ValueError(
                 f"{label} 没给：{gloss}得写出来，写不出这句说明这次还不该记。\n"
-                f"  先看一份填满的样子：{template}"
+                f"{template}"
             )
         if not isinstance(value, str):
             sample = f'"{name}": "{example}"' if json_from else f'{flag} "{example}"'
@@ -468,18 +487,20 @@ def validate_event(event: dict, json_from: str | None = None) -> None:
     ):
         value = event.get(name)
         label = _label(name, flag)
+        # 库里的文件只能改文件，不能说「可以给多次」——那是命令行才有的动作。
+        repeated = "" if (json_from or library) else "（可以给多次）"
         if value is None:
-            if json_from:
+            if json_from or library:
                 raise ValueError(
                     f"{label} 没给：{gloss}，至少要一条。\n"
                     f'  例："{name}": ["第一句", "第二句"]'
                 )
-            raise ValueError(f"{label} 没给：{gloss}，至少要一条（可以给多次）")
+            raise ValueError(f"{label} 没给：{gloss}，至少要一条{repeated}")
         if isinstance(value, str):
             # JSON 里把数组写成一句话，是最常见的一次：回「至少要一条」等于没听见他给了什么。
             tail = (
-                f'  --input 的 JSON 里写成 ["第一句", "第二句"]。'
-                if json_from
+                f'  写成 ["第一句", "第二句"]。'
+                if (json_from or library)
                 else f'  --input 的 JSON 里写成 ["第一句", "第二句"]；命令行里就给两次 {flag}。'
             )
             raise ValueError(
@@ -488,7 +509,7 @@ def validate_event(event: dict, json_from: str | None = None) -> None:
                 f"现在给的是「{value}」"
             )
         if not isinstance(value, list) or not value:
-            raise ValueError(f"{label} 至少要一条：{gloss}（可以给多次）")
+            raise ValueError(f"{label} 至少要一条：{gloss}{repeated}")
         for item in value:
             if not isinstance(item, str) or not item.strip():
                 raise ValueError(f"{label} 里有空的一条：{gloss}，把那一句话补上")
@@ -655,7 +676,7 @@ def validate_state(state: dict) -> None:
             )
         event = {**rule, "status": "candidate"}
         event["supersedes"] = None
-        validate_event(event)
+        validate_event(event, library=f'data/state.json 里「{rule["id"]}」这条判断')
         if rule["kind"] not in RULE_KINDS:
             raise state_error(
                 f"rule「{rule['id']}」的 kind 是 {shown_value(rule['kind'])}，不是判断类事件，不能当规则用。\n"
@@ -1186,7 +1207,7 @@ def read_events(root: Path, state: dict) -> list[dict]:
     events = []
     for event_id in state["applied_events"]:
         event = read_json(safe_path(root, root / "data/inbox" / f"{event_id}.json"))
-        validate_event(event)
+        validate_event(event, library=f'data/inbox/{event_id}.json')
         if event.get("event_id") != event_id:
             raise ValueError(filename_mismatch_message(event_id + ".json", event.get("event_id"), event_id))
         events.append(event)
@@ -3408,7 +3429,7 @@ def review(root: Path, reference: str, required_events: list[str]) -> dict:
     receipts = []
     for path in sorted(safe_path(root, root / "data/inbox").glob("*.json")):
         event = read_json(safe_path(root, path))
-        validate_event(event)
+        validate_event(event, library=f"data/inbox/{path.name}")
         if path.stem != event.get("event_id"):
             raise ValueError(filename_mismatch_message(path.name, event.get("event_id"), path.stem))
         if reference in event["source"]["reference"]:
@@ -4309,7 +4330,7 @@ def check(root: Path, repair: bool = False) -> dict:
     for path in safe_path(root, root / "data/inbox").glob("*.json"):
         safe_path(root, path)
         event = read_json(path)
-        validate_event(event)
+        validate_event(event, library=f"data/inbox/{path.name}")
         if path.stem != event.get("event_id"):
             raise ValueError(filename_mismatch_message(path.name, event.get("event_id"), path.stem))
         events[event["event_id"]] = event
