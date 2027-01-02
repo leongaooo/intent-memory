@@ -402,7 +402,10 @@ def require_project_id(value: object) -> None:
 
 
 def validate_event(
-    event: dict, json_from: str | None = None, library: str | None = None
+    event: dict,
+    json_from: str | None = None,
+    library: str | None = None,
+    batch: str | None = None,
 ) -> None:
     """校验可记录事件；语义真实性与使用范围由调用方根据原始对话负责。
 
@@ -415,6 +418,11 @@ def validate_event(
     "data/state.json 里「ev-…」那条判断"）。这种时候同样不能点名旗标：
     人是打开编辑器改文件，命令行上一个参数也给不上，照着报错去敲命令
     只会再撞一次同一句；该点的是文件里那一栏。
+
+    batch 是这条事件写在谁的批量文件里（"import apply 的候选文件里"）。
+    这种时候同样不能点名旗标：import apply 只收 --input 与
+    --expected-revision，没有 --statement / --when / --except，人照着敲
+    只会被回一句 unrecognized arguments；该点的是那条候选里的栏名。
     """
 
     def _label(name: str, flag: str) -> str:
@@ -425,12 +433,17 @@ def validate_event(
             # 「…那条判断」这种中文字尾就不要再插空格，两种读起来都不夹生。
             joiner = " 里的" if library.endswith(".json") else "里的"
             return f'{library}{joiner} "{name}"'
+        if batch:
+            return f'{batch}的 "{name}"'
         return flag
 
+    json_like = bool(json_from or batch)
     if json_from:
         template = f"  先看一份填满的样子：intent {json_from} --example"
     elif library:
         template = "  这一栏在库里的文件上，用编辑器补上；改完跑一次 intent check 复核"
+    elif batch:
+        template = "  这一栏写在那份候选文件每一条的 JSON 里，改完重新跑一次 import apply"
     else:
         template = "  先看一份填满的样子：intent learn --example"
     kind = event.get("kind")
@@ -474,7 +487,7 @@ def validate_event(
                 f"{template}"
             )
         if not isinstance(value, str):
-            sample = f'"{name}": "{example}"' if json_from else f'{flag} "{example}"'
+            sample = f'"{name}": "{example}"' if json_like else f'{flag} "{example}"'
             raise ValueError(
                 f"{label} 给的是{type_phrase(value)}，这一格要一句话（字符串）：{_said(value)}\n"
                 f"  例：{sample}"
@@ -487,10 +500,10 @@ def validate_event(
     ):
         value = event.get(name)
         label = _label(name, flag)
-        # 库里的文件只能改文件，不能说「可以给多次」——那是命令行才有的动作。
-        repeated = "" if (json_from or library) else "（可以给多次）"
+        # 库里的文件与批量候选都只能改文件，不能说「可以给多次」——那是命令行才有的动作。
+        repeated = "" if (json_like or library) else "（可以给多次）"
         if value is None:
-            if json_from or library:
+            if json_like or library:
                 raise ValueError(
                     f"{label} 没给：{gloss}，至少要一条。\n"
                     f'  例："{name}": ["第一句", "第二句"]'
@@ -500,7 +513,7 @@ def validate_event(
             # JSON 里把数组写成一句话，是最常见的一次：回「至少要一条」等于没听见他给了什么。
             tail = (
                 f'  写成 ["第一句", "第二句"]。'
-                if (json_from or library)
+                if (json_like or library)
                 else f'  --input 的 JSON 里写成 ["第一句", "第二句"]；命令行里就给两次 {flag}。'
             )
             raise ValueError(
@@ -2765,19 +2778,23 @@ def candidate_event(scope: str, project_id: object, item: dict) -> dict:
 
 
 def candidate_gaps(scope: str, project_id: object, item: dict) -> list[str]:
-    """一条候选现在还不能入库的所有原因；一次说全，别让人补一项跑一遍。"""
+    """一条候选现在还不能入库的所有原因；一次说全，别让人补一项跑一遍。
+
+    import apply 只收 --input 与 --expected-revision，没有 --when / --except /
+    --statement 这些旗标：这些缺口一律点 JSON 栏名，不教人敲一条这命令没有的命令。
+    """
     gaps: list[str] = []
     if not str(item.get("reason") or "").strip():
         gaps.append("reason 是空的——一句话说清这条为什么这么定，别拿结论本身当理由")
     if not item.get("conditions"):
         gaps.append(
             "conditions 是空列表（不是没填）——无条件规则也要写明适用范围，"
-            '比如 --when "所有用户可见文案"'
+            '比如 "conditions": ["所有用户可见文案"]'
         )
     if not item.get("exclusions"):
         gaps.append(
             "exclusions 是空列表（不是没填）——写明什么情况下不该照这条做，"
-            '比如 --except "代码标识符、日志键名"'
+            '比如 "exclusions": ["代码标识符、日志键名"]'
         )
     status = item.get("status", "active")
     if status not in STATUSES:
@@ -2789,7 +2806,9 @@ def candidate_gaps(scope: str, project_id: object, item: dict) -> list[str]:
         return gaps
     # 逐条按 learn 的校验先跑一遍：批里第 2 条字段不对，第 1 条不该先进库。
     try:
-        validate_event(candidate_event(scope, project_id, item))
+        validate_event(
+            candidate_event(scope, project_id, item), batch="import apply 的候选文件里"
+        )
     except ValueError as error:
         return [str(error)]
     return gaps

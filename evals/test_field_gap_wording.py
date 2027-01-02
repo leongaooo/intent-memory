@@ -78,7 +78,12 @@ class ImportApplyGapWordingTests(unittest.TestCase):
         broken["exclusions"] = []
         message = self.apply_message(self.payload(broken))
         self.assertIn("exclusions 是空列表（不是没填）", message)
-        self.assertIn("--except", message, "得给一个人能照着写的例子")
+        # 例子要写成 JSON 栏名：import apply 只有 --input / --expected-revision，
+        # 照着报错去敲 --except 只会被回一句 unrecognized arguments。
+        self.assertIn(
+            '"exclusions": ["代码标识符、日志键名"]', message, "得给一个人能照着写的例子"
+        )
+        self.assertNotIn("--except", message, "import apply 没有这个旗标")
 
     def test_blank_reason_says_what_a_reason_is_not(self) -> None:
         broken = complete_candidate()
